@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:vehnway/Pages/bazaar/bazaar_page.dart';
 import 'package:vehnway/Pages/dashboard/dashboard.dart';
 import 'package:vehnway/Pages/drive/drive_analyze_page.dart';
 import 'package:vehnway/Pages/reports/reports_map_page.dart';
@@ -54,6 +55,8 @@ class _HomeState extends State<Home> {
         return 'road reports';
       case 3:
         return 'your garage';
+      case 4:
+        return 'bazaar';
       default:
         return 'vehnWay';
     }
@@ -88,6 +91,7 @@ class _HomeState extends State<Home> {
                     DriveAnalyzePage(key: _driveAnalyzeKey),
                     ReportsMapPage(key: _reportsMapKey),
                     GaragePage(key: _garageKey),
+                    const BazaarPage(),
                   ],
                 ),
               ),
@@ -100,7 +104,7 @@ class _HomeState extends State<Home> {
         onTabChange: onTabChange,
       ),
       floatingActionButton:
-          selectedIndex == 0
+          selectedIndex == 0 || selectedIndex == 4
               ? null
               : Padding(
                 padding: const EdgeInsets.only(right: 12.0),
