@@ -143,7 +143,9 @@ class App extends StatelessWidget {
             return PageTransitions.fadeSlideUp(const CreateReportPage());
           case "/report-details":
             final report = settings.arguments as RoadReport;
-            return PageTransitions.fadeSlideUp(ReportDetailsPage(report: report));
+            return PageTransitions.fadeSlideUp(
+              ReportDetailsPage(report: report),
+            );
           case "/my-contributions":
             return PageTransitions.fadeSlideUp(const MyContributionsPage());
           case "/bazaar":

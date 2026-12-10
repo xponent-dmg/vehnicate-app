@@ -11,6 +11,7 @@ class AppConfig {
   static const String tableRoadReports = 'road_reports';
   static const String tableRoadReportMedia = 'road_report_media';
   static const String tableRoadReportVerifications = 'road_report_verifications';
+  static const String tableLedger = 'ledger';
 
   // Supabase Storage Buckets
   static const String bucketUserAvatars = 'user_avatars';
