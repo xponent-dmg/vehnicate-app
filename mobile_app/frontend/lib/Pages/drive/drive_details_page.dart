@@ -541,7 +541,7 @@ class _DriveDetailsPageState extends State<DriveDetailsPage>
           children: [
             Row(
               children: [
-                Icon(icon, color: Colors.grey[400], size: 18),
+                Icon(icon, color: AppColors.textMuted, size: 18),
                 const SizedBox(width: 8),
               ],
             ),
@@ -558,7 +558,7 @@ class _DriveDetailsPageState extends State<DriveDetailsPage>
                 ),
                 Text(
                   label,
-                  style: TextStyle(color: Colors.grey[400], fontSize: 12),
+                  style: TextStyle(color: AppColors.textMuted, fontSize: 12),
                 ),
               ],
             ),

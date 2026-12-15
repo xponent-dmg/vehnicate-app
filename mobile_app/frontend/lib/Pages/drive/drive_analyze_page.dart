@@ -348,7 +348,7 @@ class DriveAnalyzePageState extends State<DriveAnalyzePage> {
                 child: Center(
                   child: Icon(
                     Icons.arrow_right_rounded,
-                    color: Colors.grey[500],
+                    color: AppColors.textMuted,
                     size: 30,
                   ),
                 ),
@@ -405,7 +405,7 @@ class DriveAnalyzePageState extends State<DriveAnalyzePage> {
                   const SizedBox(height: 2),
                   Text(
                     _formatDate(drive.startTime),
-                    style: TextStyle(color: Colors.grey[400], fontSize: 12),
+                    style: TextStyle(color: AppColors.textMuted, fontSize: 12),
                   ),
                   const SizedBox(height: 10),
                   Row(
@@ -431,7 +431,7 @@ class DriveAnalyzePageState extends State<DriveAnalyzePage> {
               child: Center(
                 child: Icon(
                   Icons.arrow_right_rounded,
-                  color: Colors.grey[500],
+                  color: AppColors.textMuted,
                   size: 30,
                 ),
               ),
@@ -446,7 +446,7 @@ class DriveAnalyzePageState extends State<DriveAnalyzePage> {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Icon(icon, color: Colors.grey[400], size: 14),
+        Icon(icon, color: AppColors.textMuted, size: 14),
         const SizedBox(width: 6),
         Text(value, style: DriveAnalyzeConstants.metricStyle),
       ],

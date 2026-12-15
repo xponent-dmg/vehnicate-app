@@ -419,7 +419,7 @@ class GaragePageState extends State<GaragePage> {
                         Text(
                           vehicle.formattedRegistration,
                           style: TextStyle(
-                            color: Colors.grey[400],
+                            color: AppColors.textMuted,
                             fontSize: 12,
                           ),
                         ),
@@ -436,7 +436,7 @@ class GaragePageState extends State<GaragePage> {
                               child: VehicleLocationText(
                                 vehicleId: vehicle.id,
                                 style: TextStyle(
-                                  color: Colors.grey[400],
+                                  color: AppColors.textMuted,
                                   fontSize: 12,
                                 ),
                               ),
@@ -458,7 +458,7 @@ class GaragePageState extends State<GaragePage> {
 
             child: Icon(
               Icons.arrow_right_rounded,
-              color: Colors.grey[500],
+              color: AppColors.textMuted,
               size: 30,
             ),
           ),

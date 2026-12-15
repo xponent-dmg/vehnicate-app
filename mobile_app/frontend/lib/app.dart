@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:vehnway/core/theme/theme_controller.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:vehnway/core/constants/app_gradients.dart';
@@ -42,7 +43,14 @@ class App extends StatelessWidget {
       title: 'vehnWay',
       debugShowCheckedModeBanner: false,
       theme: _buildTheme(),
-      builder: (context, child) => ConnectivityWrapper(child: child!),
+      builder:
+          (context, child) => AnnotatedRegion<SystemUiOverlayStyle>(
+            value:
+                AppColors.isLight
+                    ? SystemUiOverlayStyle.dark
+                    : SystemUiOverlayStyle.light,
+            child: ConnectivityWrapper(child: child!),
+          ),
       onGenerateRoute: (settings) {
         switch (settings.name) {
           case "/splash":
@@ -155,6 +163,11 @@ ThemeData _buildTheme() {
       surface: AppColors.background,
       onSurface: AppColors.text,
       error: AppColors.error,
+    ),
+    appBarTheme: AppBarTheme(
+      systemOverlayStyle:
+          light ? SystemUiOverlayStyle.dark : SystemUiOverlayStyle.light,
+      foregroundColor: AppColors.text,
     ),
     dividerColor: AppColors.border,
     dividerTheme: DividerThemeData(color: AppColors.border, thickness: 1),

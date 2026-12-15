@@ -20,9 +20,9 @@ class DriveStarter {
         return AlertDialog(
           backgroundColor: AppColors.background,
           surfaceTintColor: Colors.transparent,
-          title: const Text(
+          title: Text(
             'Start drive',
-            style: TextStyle(color: Colors.white),
+            style: TextStyle(color: AppColors.text),
           ),
           content: Text(
             'Would you like to use the camera for this drive?',

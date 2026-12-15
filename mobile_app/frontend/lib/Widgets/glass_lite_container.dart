@@ -1,5 +1,6 @@
 import 'dart:ui';
 import 'package:flutter/material.dart';
+import 'package:vehnway/core/constants/app_gradients.dart';
 
 class GlassLiteContainer extends StatelessWidget {
   final Widget child;
@@ -35,7 +36,7 @@ class GlassLiteContainer extends StatelessWidget {
   Widget build(BuildContext context) {
     // Default matches vehnicate.com's .glass-card: 5% white fill with a
     // faint brand-pink hairline.
-    final baseColor = backgroundColor ?? const Color(0xFF16161C);
+    final baseColor = backgroundColor ?? AppColors.cardFill;
 
     Widget container = ClipRRect(
       borderRadius: borderRadius as BorderRadius,
@@ -47,7 +48,7 @@ class GlassLiteContainer extends StatelessWidget {
           padding: padding,
           margin: margin,
           decoration: BoxDecoration(
-            color: baseColor.withOpacity(0.55), // flat, readable frost
+            color: baseColor.withOpacity(AppColors.isLight ? 0.92 : 0.55),
             borderRadius: borderRadius,
             border:
                 hasBorder || borderColor == null

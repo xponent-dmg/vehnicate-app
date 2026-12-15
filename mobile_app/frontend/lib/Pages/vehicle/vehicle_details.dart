@@ -80,7 +80,7 @@ class _VehicleDetailsPageState extends State<VehicleDetailsPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFF000000),
+      backgroundColor: AppColors.darkBackground,
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         elevation: 0,
@@ -145,7 +145,7 @@ class _VehicleDetailsPageState extends State<VehicleDetailsPage> {
               child: Text(
                 "Document Center",
                 style: TextStyle(
-                  color: Colors.grey[400],
+                  color: AppColors.textMuted,
                   fontSize: 14,
                   fontWeight: FontWeight.w500,
                 ),
@@ -195,7 +195,7 @@ class _VehicleDetailsPageState extends State<VehicleDetailsPage> {
               child: Text(
                 "Last seen",
                 style: TextStyle(
-                  color: Colors.grey[400],
+                  color: AppColors.textMuted,
                   fontSize: 14,
                   fontWeight: FontWeight.w500,
                 ),
@@ -205,7 +205,7 @@ class _VehicleDetailsPageState extends State<VehicleDetailsPage> {
             GlassLiteContainer(
               height: 150,
               width: double.infinity,
-              backgroundColor: AppColors.darkGreyBackground,
+              backgroundColor: AppColors.cardFill,
               borderRadius: BorderRadius.circular(20),
               child: Stack(
                 children: [
@@ -232,7 +232,7 @@ class _VehicleDetailsPageState extends State<VehicleDetailsPage> {
                             return Text(
                               _formatRelativeTime(provider.lastSeenTime),
                               style: TextStyle(
-                                color: Colors.grey[500],
+                                color: AppColors.textMuted,
                                 fontSize: 12,
                               ),
                             );
@@ -318,7 +318,7 @@ class _VehicleDetailsPageState extends State<VehicleDetailsPage> {
       backgroundColor:
           isHighlighted
               ? AppColors.buttonBlue.withOpacity(0.2)
-              : AppColors.darkGreyBackground,
+              : AppColors.cardFill,
       borderColor:
           isHighlighted ? AppColors.buttonBlue : AppColors.ink.withOpacity(0.1),
       child: Padding(
@@ -329,7 +329,7 @@ class _VehicleDetailsPageState extends State<VehicleDetailsPage> {
           children: [
             Row(
               children: [
-                Icon(icon, color: Colors.grey[400], size: 18),
+                Icon(icon, color: AppColors.textMuted, size: 18),
                 const SizedBox(width: 8),
               ],
             ),
@@ -346,7 +346,7 @@ class _VehicleDetailsPageState extends State<VehicleDetailsPage> {
                 ),
                 Text(
                   label,
-                  style: TextStyle(color: Colors.grey[400], fontSize: 12),
+                  style: TextStyle(color: AppColors.textMuted, fontSize: 12),
                 ),
               ],
             ),
@@ -375,7 +375,7 @@ class _VehicleDetailsPageState extends State<VehicleDetailsPage> {
         }
       },
       child: GlassLiteContainer(
-        backgroundColor: AppColors.darkGreyBackground,
+        backgroundColor: AppColors.cardFill,
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
           child: Column(
@@ -400,7 +400,7 @@ class _VehicleDetailsPageState extends State<VehicleDetailsPage> {
                   if (hasEdit)
                     Icon(
                       Icons.chevron_right,
-                      color: Colors.grey[600],
+                      color: AppColors.textMuted,
                       size: 16,
                     ),
                 ],
@@ -452,7 +452,7 @@ class _VehicleDetailsPageState extends State<VehicleDetailsPage> {
 
   Widget _buildCallActionCard(BuildContext context) {
     return GlassLiteContainer(
-      backgroundColor: AppColors.darkGreyBackground,
+      backgroundColor: AppColors.cardFill,
       child: Padding(
         padding: const EdgeInsets.all(12),
         child: Column(
@@ -461,7 +461,7 @@ class _VehicleDetailsPageState extends State<VehicleDetailsPage> {
           children: [
             Row(
               children: [
-                Icon(Icons.two_wheeler, color: Colors.grey[500], size: 18),
+                Icon(Icons.two_wheeler, color: AppColors.textMuted, size: 18),
                 const SizedBox(width: 8),
                 Expanded(
                   child: Column(
@@ -479,7 +479,7 @@ class _VehicleDetailsPageState extends State<VehicleDetailsPage> {
                       ),
                       Text(
                         "Premium Plan",
-                        style: TextStyle(color: Colors.grey[500], fontSize: 10),
+                        style: TextStyle(color: AppColors.textMuted, fontSize: 10),
                       ),
                     ],
                   ),
@@ -568,7 +568,7 @@ class _VehicleDetailsPageState extends State<VehicleDetailsPage> {
             topLeft: Radius.circular(24),
             topRight: Radius.circular(24),
           ),
-          backgroundColor: AppColors.darkGreyBackground,
+          backgroundColor: AppColors.cardFill,
           padding: const EdgeInsets.symmetric(vertical: 24, horizontal: 20),
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -708,7 +708,7 @@ class _VehicleDetailsPageState extends State<VehicleDetailsPage> {
                       errorBuilder: (context, error, stackTrace) {
                         return Container(
                           padding: const EdgeInsets.all(20),
-                          color: AppColors.darkGreyBackground,
+                          color: AppColors.cardFill,
                           child: Column(
                             mainAxisSize: MainAxisSize.min,
                             children: [
@@ -751,7 +751,7 @@ class _VehicleDetailsPageState extends State<VehicleDetailsPage> {
         context: context,
         builder: (context) {
           return Dialog(
-            backgroundColor: const Color(0xFF13151A),
+            backgroundColor: AppColors.background,
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(20),
             ),
@@ -886,7 +886,7 @@ class _PdfWebViewPageState extends State<_PdfWebViewPage> {
     _controller =
         WebViewController()
           ..setJavaScriptMode(JavaScriptMode.unrestricted)
-          ..setBackgroundColor(const Color(0xFF000000))
+          ..setBackgroundColor(AppColors.darkBackground)
           ..setNavigationDelegate(
             NavigationDelegate(
               onPageStarted: (String url) {
@@ -907,7 +907,7 @@ class _PdfWebViewPageState extends State<_PdfWebViewPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFF000000),
+      backgroundColor: AppColors.darkBackground,
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         elevation: 0,
