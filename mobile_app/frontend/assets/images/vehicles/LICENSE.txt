@@ -1,2 +1,11 @@
-Vehicle images from Microsoft Fluent Emoji (https://github.com/microsoft/fluentui-emoji)
-MIT License, Copyright (c) Microsoft Corporation.
+Vehicle images are renders of the 3D models used on vehnicate.com.
+All models are licensed CC-BY-4.0 (https://creativecommons.org/licenses/by/4.0/):
+
+- creta23.png  "2023 Hyundai Creta" by 007 (https://sketchfab.com/tangwang920)
+- scorpio.png  "Indian car scorpio 3d model for free" by Gouravsuthar (https://sketchfab.com/Gouravsuthar)
+- tiago.png    "Tata Tiago Modified 2024 indian cars" by Nobel Tech (https://sketchfab.com/playmode280513)
+- spresso.png  "Suzuki S-Presso" by BHP3D (https://sketchfab.com/BHP3D)
+- hatch2.png, sedan1.png, sedan3.png, suv1.png, suv3.png, auto2.png
+               "Bus Simulator India - Traffic Cars" by Villanueva-Jonatan-32621 (https://sketchfab.com/vj32621)
+
+Rendered for the app with three.js; models were not modified.

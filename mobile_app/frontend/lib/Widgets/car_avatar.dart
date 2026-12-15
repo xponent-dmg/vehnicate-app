@@ -4,7 +4,7 @@ import 'package:vehnway/Widgets/brand/brand.dart';
 import 'package:vehnway/core/constants/app_gradients.dart';
 import 'package:vehnway/models/vehicle_model.dart';
 
-/// A selectable 3D vehicle illustration (Microsoft Fluent Emoji, MIT).
+/// A selectable 3D vehicle render (vehnicate.com models, CC-BY-4.0; see assets/images/vehicles/LICENSE.txt).
 class CarAvatarOption {
   const CarAvatarOption(this.id, this.label, this.asset);
   final String id;
@@ -15,14 +15,16 @@ class CarAvatarOption {
 const _dir = 'assets/images/vehicles';
 
 const List<CarAvatarOption> carAvatarOptions = [
-  CarAvatarOption('car', 'Car', '$_dir/automobile_3d.png'),
-  CarAvatarOption('suv', 'SUV', '$_dir/sport_utility_vehicle_3d.png'),
-  CarAvatarOption('sport', 'Sports', '$_dir/racing_car_3d.png'),
-  CarAvatarOption('taxi', 'Taxi', '$_dir/taxi_3d.png'),
-  CarAvatarOption('pickup', 'Pickup', '$_dir/pickup_truck_3d.png'),
-  CarAvatarOption('auto', 'Auto', '$_dir/auto_rickshaw_3d.png'),
-  CarAvatarOption('bike', 'Bike', '$_dir/motorcycle_3d.png'),
-  CarAvatarOption('scooter', 'Scooter', '$_dir/motor_scooter_3d.png'),
+  CarAvatarOption('creta', 'Creta', '$_dir/creta23.png'),
+  CarAvatarOption('scorpio', 'Scorpio', '$_dir/scorpio.png'),
+  CarAvatarOption('tiago', 'Tiago', '$_dir/tiago.png'),
+  CarAvatarOption('spresso', 'S-Presso', '$_dir/spresso.png'),
+  CarAvatarOption('hatch', 'Hatchback', '$_dir/hatch2.png'),
+  CarAvatarOption('sedan', 'Sedan', '$_dir/sedan1.png'),
+  CarAvatarOption('sedan_dark', 'Sedan II', '$_dir/sedan3.png'),
+  CarAvatarOption('suv', 'SUV', '$_dir/suv1.png'),
+  CarAvatarOption('suv_green', 'SUV II', '$_dir/suv3.png'),
+  CarAvatarOption('auto', 'Auto', '$_dir/auto2.png'),
 ];
 
 /// Stores each vehicle's chosen avatar on the device only (no database).
@@ -71,10 +73,10 @@ class CarAvatarStore {
   static CarAvatarOption _defaultFor(String? type) {
     final id = switch (type?.toLowerCase()) {
       'suv' => 'suv',
-      'bike' => 'bike',
-      'scooty' => 'scooter',
+      'sedan' => 'sedan',
+      'hatchback' => 'hatch',
       'auto' => 'auto',
-      _ => 'car',
+      _ => 'creta',
     };
     return carAvatarOptions.firstWhere((o) => o.id == id);
   }
@@ -119,50 +121,57 @@ Future<void> showCarAvatarPicker(BuildContext context, Vehicle vehicle) {
     context: context,
     backgroundColor: AppColors.background,
     showDragHandle: true,
+    isScrollControlled: true,
     builder: (ctx) {
       return SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text('Choose your ride', style: BrandText.display(size: 22)),
-              const SizedBox(height: 4),
-              Text(
-                'Shown for ${vehicle.model} across the app',
-                style: const TextStyle(
-                  color: AppColors.textMuted,
-                  fontSize: 13,
+        child: SingleChildScrollView(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('Choose your ride', style: BrandText.display(size: 22)),
+                const SizedBox(height: 4),
+                Text(
+                  'Shown for ${vehicle.model} across the app',
+                  style: const TextStyle(
+                    color: AppColors.textMuted,
+                    fontSize: 13,
+                  ),
                 ),
-              ),
-              const SizedBox(height: 18),
-              ValueListenableBuilder<int>(
-                valueListenable: CarAvatarStore.instance.changes,
-                builder: (context, _, __) {
-                  final current = CarAvatarStore.instance.optionFor(vehicle).id;
-                  return GridView.count(
-                    crossAxisCount: 4,
-                    shrinkWrap: true,
-                    mainAxisSpacing: 12,
-                    crossAxisSpacing: 12,
-                    childAspectRatio: 0.82,
-                    physics: const NeverScrollableScrollPhysics(),
-                    children: [
-                      for (final o in carAvatarOptions)
-                        _AvatarTile(
-                          option: o,
-                          selected: o.id == current,
-                          onTap: () async {
-                            await CarAvatarStore.instance.set(vehicle.id, o.id);
-                            if (ctx.mounted) Navigator.pop(ctx);
-                          },
-                        ),
-                    ],
-                  );
-                },
-              ),
-            ],
+                const SizedBox(height: 18),
+                ValueListenableBuilder<int>(
+                  valueListenable: CarAvatarStore.instance.changes,
+                  builder: (context, _, __) {
+                    final current =
+                        CarAvatarStore.instance.optionFor(vehicle).id;
+                    return GridView.count(
+                      crossAxisCount: 3,
+                      shrinkWrap: true,
+                      mainAxisSpacing: 12,
+                      crossAxisSpacing: 12,
+                      childAspectRatio: 1.05,
+                      physics: const NeverScrollableScrollPhysics(),
+                      children: [
+                        for (final o in carAvatarOptions)
+                          _AvatarTile(
+                            option: o,
+                            selected: o.id == current,
+                            onTap: () async {
+                              await CarAvatarStore.instance.set(
+                                vehicle.id,
+                                o.id,
+                              );
+                              if (ctx.mounted) Navigator.pop(ctx);
+                            },
+                          ),
+                      ],
+                    );
+                  },
+                ),
+              ],
+            ),
           ),
         ),
       );
