@@ -110,70 +110,68 @@ class _LeaderboardSectionState extends State<LeaderboardSection> {
   @override
   Widget build(BuildContext context) {
     return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 14, 16, 120),
+      padding: const EdgeInsets.fromLTRB(20, 18, 20, 120),
       children: [
         Row(
           children: [
-            Expanded(
-              child: PillSelector<_Scope>(
-                options: const [
-                  (_Scope.national, 'National'),
-                  (_Scope.regional, 'Regional'),
-                ],
-                selected: _scope,
-                onChanged: (s) {
-                  _scope = s;
+            _TextTab(
+              label: 'National',
+              active: _scope == _Scope.national,
+              onTap: () {
+                _scope = _Scope.national;
+                _reload();
+              },
+            ),
+            const SizedBox(width: 18),
+            _TextTab(
+              label: 'Regional',
+              active: _scope == _Scope.regional,
+              onTap: () {
+                _scope = _Scope.regional;
+                _reload();
+              },
+            ),
+            const Spacer(),
+            if (_scope == _Scope.regional)
+              GestureDetector(
+                onTap: _regions.isEmpty ? null : _pickRegion,
+                behavior: HitTestBehavior.opaque,
+                child: Row(
+                  children: [
+                    Text(
+                      _region ?? 'Region',
+                      style: const TextStyle(
+                        color: AppColors.textBody,
+                        fontSize: 13.5,
+                      ),
+                    ),
+                    const Icon(
+                      Icons.expand_more_rounded,
+                      size: 18,
+                      color: AppColors.textMuted,
+                    ),
+                  ],
+                ),
+              ),
+          ],
+        ),
+        const SizedBox(height: 14),
+        Row(
+          children: [
+            for (final (value, label) in _metrics) ...[
+              _Chip(
+                label: label,
+                active: value == _metric,
+                onTap: () {
+                  _metric = value;
                   _reload();
                 },
               ),
-            ),
-            if (_scope == _Scope.regional) ...[
               const SizedBox(width: 8),
-              GestureDetector(
-                onTap: _regions.isEmpty ? null : _pickRegion,
-                child: Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 14,
-                    vertical: 13,
-                  ),
-                  decoration: BoxDecoration(
-                    color: AppColors.cardFill,
-                    borderRadius: BorderRadius.circular(999),
-                    border: Border.all(color: AppColors.cardBorder),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(
-                        _region ?? 'Region',
-                        style: const TextStyle(
-                          color: AppColors.text,
-                          fontSize: 13,
-                        ),
-                      ),
-                      const SizedBox(width: 4),
-                      const Icon(
-                        Icons.expand_more_rounded,
-                        size: 18,
-                        color: AppColors.textMuted,
-                      ),
-                    ],
-                  ),
-                ),
-              ),
             ],
           ],
         ),
-        const SizedBox(height: 10),
-        PillSelector<String>(
-          options: _metrics,
-          selected: _metric,
-          onChanged: (m) {
-            _metric = m;
-            _reload();
-          },
-        ),
-        const SizedBox(height: 14),
+        const SizedBox(height: 18),
         FutureBuilder<List<LeaderboardEntry>>(
           future: _future,
           builder: (context, snap) {
@@ -184,17 +182,16 @@ class _LeaderboardSectionState extends State<LeaderboardSection> {
               );
             }
             if (snap.hasError) {
-              return _message(
-                "Couldn't load the leaderboard. Check your connection.",
-              );
+              return _message("Couldn't load the leaderboard.");
             }
             final rows = snap.data ?? const [];
             if (rows.isEmpty) return _message('No drivers here yet.');
             return Column(
               children: [
-                for (final e in rows) ...[
-                  _EntryTile(entry: e, value: _format(e.value)),
-                  const SizedBox(height: 8),
+                for (var i = 0; i < rows.length; i++) ...[
+                  if (i > 0)
+                    const Divider(height: 1, color: AppColors.cardBorder),
+                  _EntryRow(entry: rows[i], value: _format(rows[i].value)),
                 ],
               ],
             );
@@ -204,9 +201,8 @@ class _LeaderboardSectionState extends State<LeaderboardSection> {
     );
   }
 
-  Widget _message(String text) => GlassCard(
-    radius: 20,
-    padding: const EdgeInsets.all(18),
+  Widget _message(String text) => Padding(
+    padding: const EdgeInsets.symmetric(vertical: 24),
     child: Text(
       text,
       style: const TextStyle(color: AppColors.textMuted, fontSize: 13.5),
@@ -214,69 +210,113 @@ class _LeaderboardSectionState extends State<LeaderboardSection> {
   );
 }
 
-class _EntryTile extends StatelessWidget {
-  const _EntryTile({required this.entry, required this.value});
+class _TextTab extends StatelessWidget {
+  const _TextTab({
+    required this.label,
+    required this.active,
+    required this.onTap,
+  });
+  final String label;
+  final bool active;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => GestureDetector(
+    onTap: onTap,
+    behavior: HitTestBehavior.opaque,
+    child: Text(
+      label,
+      style: TextStyle(
+        color: active ? AppColors.text : AppColors.textMuted,
+        fontSize: 16,
+        fontWeight: active ? FontWeight.w600 : FontWeight.w400,
+      ),
+    ),
+  );
+}
+
+class _Chip extends StatelessWidget {
+  const _Chip({required this.label, required this.active, required this.onTap});
+  final String label;
+  final bool active;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => GestureDetector(
+    onTap: onTap,
+    child: AnimatedContainer(
+      duration: const Duration(milliseconds: 180),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(999),
+        color: active ? Colors.white.withValues(alpha: 0.10) : null,
+        border: Border.all(
+          color: active ? Colors.transparent : AppColors.cardBorder,
+        ),
+      ),
+      child: Text(
+        label,
+        style: TextStyle(
+          color: active ? AppColors.text : AppColors.textMuted,
+          fontSize: 12.5,
+        ),
+      ),
+    ),
+  );
+}
+
+class _EntryRow extends StatelessWidget {
+  const _EntryRow({required this.entry, required this.value});
   final LeaderboardEntry entry;
   final String value;
 
   @override
   Widget build(BuildContext context) {
-    final top = entry.rank <= 3;
-    return GlassCard(
-      radius: 20,
-      padding: const EdgeInsets.fromLTRB(12, 12, 16, 12),
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 14),
       child: Row(
         children: [
-          Container(
-            width: 40,
-            height: 40,
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              gradient: top ? AppGradients.cta : null,
-              color: top ? null : Colors.white.withValues(alpha: 0.06),
-            ),
+          SizedBox(
+            width: 30,
             child: Text(
               '${entry.rank}',
               style: TextStyle(
-                color: top ? Colors.white : AppColors.textBody,
-                fontWeight: FontWeight.w600,
-                fontSize: 15,
+                color:
+                    entry.rank == 1 ? AppColors.heroPink : AppColors.textMuted,
+                fontSize: 14,
+                fontWeight: FontWeight.w500,
+                fontFeatures: const [FontFeature.tabularFigures()],
               ),
             ),
           ),
-          const SizedBox(width: 12),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
                   entry.name,
-                  style: const TextStyle(
-                    color: AppColors.text,
-                    fontSize: 15,
-                    fontWeight: FontWeight.w500,
-                  ),
+                  style: const TextStyle(color: AppColors.text, fontSize: 15),
                 ),
-                if (entry.region.isNotEmpty) ...[
-                  const SizedBox(height: 2),
+                if (entry.region.isNotEmpty)
                   Text(
                     entry.region,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
                       color: AppColors.textMuted,
-                      fontSize: 12.5,
+                      fontSize: 12,
                     ),
                   ),
-                ],
               ],
             ),
           ),
-          const SizedBox(width: 8),
           Text(
             value,
-            style: BrandText.metric(size: 18, weight: FontWeight.w400),
+            style: const TextStyle(
+              color: AppColors.textBody,
+              fontSize: 14,
+              fontFeatures: [FontFeature.tabularFigures()],
+            ),
           ),
         ],
       ),
