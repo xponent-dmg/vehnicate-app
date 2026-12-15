@@ -84,7 +84,7 @@ class _SignupPageState extends State<SignupPage> {
       body: Container(
         width: double.infinity,
         height: double.infinity,
-        decoration: const BoxDecoration(
+        decoration: BoxDecoration(
           gradient: LinearGradient(
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
@@ -105,21 +105,21 @@ class _SignupPageState extends State<SignupPage> {
                   crossAxisAlignment: CrossAxisAlignment.center,
                   children: [
                     const SizedBox(height: 80),
-                    const Text(
+                    Text(
                       'vehnWay',
                       style: TextStyle(
                         fontSize: 32,
                         fontWeight: FontWeight.bold,
-                        color: Colors.white,
+                        color: AppColors.text,
                         letterSpacing: 1.2,
                       ),
                     ),
                     const SizedBox(height: 8),
-                    const Text(
+                    Text(
                       'Create your account',
                       style: TextStyle(
                         fontSize: 16,
-                        color: Colors.white70,
+                        color: AppColors.ink.withValues(alpha: 0.7),
                         letterSpacing: 0.5,
                       ),
                     ),
@@ -127,21 +127,21 @@ class _SignupPageState extends State<SignupPage> {
                     Container(
                       decoration: BoxDecoration(
                         borderRadius: BorderRadius.circular(25),
-                        color: Colors.white.withOpacity(0.1),
+                        color: AppColors.ink.withOpacity(0.1),
                       ),
                       child: TextFormField(
                         controller: _emailController,
                         keyboardType: TextInputType.emailAddress,
                         textInputAction: TextInputAction.next,
-                        style: const TextStyle(color: Colors.white),
+                        style: TextStyle(color: AppColors.text),
                         decoration: InputDecoration(
                           hintText: 'Email address',
                           hintStyle: TextStyle(
-                            color: Colors.white.withOpacity(0.6),
+                            color: AppColors.ink.withOpacity(0.6),
                           ),
                           prefixIcon: Icon(
                             Icons.email_outlined,
-                            color: Colors.white.withOpacity(0.6),
+                            color: AppColors.ink.withOpacity(0.6),
                           ),
                           border: OutlineInputBorder(
                             borderRadius: BorderRadius.circular(25),
@@ -173,28 +173,28 @@ class _SignupPageState extends State<SignupPage> {
                     Container(
                       decoration: BoxDecoration(
                         borderRadius: BorderRadius.circular(25),
-                        color: Colors.white.withOpacity(0.1),
+                        color: AppColors.ink.withOpacity(0.1),
                       ),
                       child: TextFormField(
                         controller: _passwordController,
                         obscureText: !_isPasswordVisible,
                         textInputAction: TextInputAction.done,
-                        style: const TextStyle(color: Colors.white),
+                        style: TextStyle(color: AppColors.text),
                         decoration: InputDecoration(
                           hintText: 'Password',
                           hintStyle: TextStyle(
-                            color: Colors.white.withOpacity(0.6),
+                            color: AppColors.ink.withOpacity(0.6),
                           ),
                           prefixIcon: Icon(
                             Icons.lock_outline,
-                            color: Colors.white.withOpacity(0.6),
+                            color: AppColors.ink.withOpacity(0.6),
                           ),
                           suffixIcon: IconButton(
                             icon: Icon(
                               _isPasswordVisible
                                   ? Icons.visibility
                                   : Icons.visibility_off,
-                              color: Colors.white.withOpacity(0.6),
+                              color: AppColors.ink.withOpacity(0.6),
                             ),
                             onPressed: () {
                               setState(() {
@@ -232,7 +232,7 @@ class _SignupPageState extends State<SignupPage> {
                         onPressed: _isLoading ? null : _signUp,
                         style: ElevatedButton.styleFrom(
                           backgroundColor: AppColors.buttonBlue,
-                          foregroundColor: Colors.white,
+                          foregroundColor: AppColors.text,
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(25),
                           ),
@@ -240,13 +240,13 @@ class _SignupPageState extends State<SignupPage> {
                         ),
                         child:
                             _isLoading
-                                ? const SizedBox(
+                                ? SizedBox(
                                   height: 20,
                                   width: 20,
                                   child: CircularProgressIndicator(
                                     strokeWidth: 2,
                                     valueColor: AlwaysStoppedAnimation<Color>(
-                                      Colors.white,
+                                      AppColors.text,
                                     ),
                                   ),
                                 )
@@ -263,9 +263,9 @@ class _SignupPageState extends State<SignupPage> {
                     Row(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        const Text(
+                        Text(
                           'Already have an account? ',
-                          style: TextStyle(color: Colors.white70),
+                          style: TextStyle(color: AppColors.ink.withValues(alpha: 0.7)),
                         ),
                         GestureDetector(
                           onTap: () {

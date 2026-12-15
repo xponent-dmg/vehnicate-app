@@ -32,17 +32,17 @@ class LastDriveStatsCard extends StatelessWidget {
         hasBorder: false,
         backgroundColor: AppColors.background,
         padding: const EdgeInsets.all(20),
-        child: const SizedBox(
+        child: SizedBox(
           height: 120,
           child: Center(
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                Icon(Icons.route_rounded, color: Colors.white54, size: 30),
+                Icon(Icons.route_rounded, color: AppColors.ink.withValues(alpha: 0.54), size: 30),
                 SizedBox(height: 10),
                 Text(
                   "Start a drive to see your analytics",
-                  style: TextStyle(color: Colors.white70, fontSize: 14),
+                  style: TextStyle(color: AppColors.ink.withValues(alpha: 0.7), fontSize: 14),
                   textAlign: TextAlign.center,
                 ),
               ],
@@ -101,7 +101,7 @@ class LastDriveStatsCard extends StatelessWidget {
           const SizedBox(height: 10),
           Text(
             formattedDate,
-            style: const TextStyle(color: AppColors.textMuted, fontSize: 13),
+            style: TextStyle(color: AppColors.textMuted, fontSize: 13),
           ),
           const SizedBox(height: 18),
           Row(
@@ -192,7 +192,7 @@ class _NewStatItem extends StatelessWidget {
               children: [
                 Text(
                   label,
-                  style: const TextStyle(
+                  style: TextStyle(
                     color: AppColors.textMuted,
                     fontSize: 12,
                   ),

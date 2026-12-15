@@ -3,8 +3,6 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter_native_splash/flutter_native_splash.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:vehnway/Widgets/brand/brand.dart';
-import 'package:vehnway/core/constants/app_gradients.dart';
 
 class SplashPage extends StatefulWidget {
   const SplashPage({super.key});
@@ -23,7 +21,7 @@ class _SplashPageState extends State<SplashPage>
   void initState() {
     super.initState();
     _controller = AnimationController(
-      duration: const Duration(milliseconds: 3000),
+      duration: const Duration(milliseconds: 3600),
       vsync: this,
     )..addStatusListener((status) {
       if (status == AnimationStatus.completed) {
@@ -33,9 +31,13 @@ class _SplashPageState extends State<SplashPage>
     });
     WidgetsBinding.instance.addPostFrameCallback((_) {
       FlutterNativeSplash.remove();
-      Future<void>.delayed(const Duration(milliseconds: 150), () {
-        if (mounted) _controller.forward();
-      });
+      // Make sure the serif face is ready so the first frame isn't a fallback.
+      GoogleFonts.pendingFonts([GoogleFonts.tinos()])
+          .timeout(const Duration(seconds: 2), onTimeout: () => const [])
+          .catchError((_) => const <void>[])
+          .whenComplete(() {
+            if (mounted) _controller.forward();
+          });
     });
   }
 
@@ -78,94 +80,61 @@ class _SplashPageState extends State<SplashPage>
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.darkBackground,
-      body: BrandBackground(
-        child: Center(
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 28),
-            child: AnimatedBuilder(
-              animation: _controller,
-              builder: (context, _) {
-                final appear = _phase(0.0, 0.28, Curves.easeOutCubic);
-                final merge = _phase(0.42, 0.72, Curves.easeInOutCubic);
-                final settle = _phase(0.72, 1.0, Curves.easeOutCubic);
-                final style = GoogleFonts.ledger(
-                  fontSize: 46,
-                  height: 1.1,
-                  color: Colors.white,
-                  letterSpacing: -0.5,
-                );
+      backgroundColor: Colors.black,
+      body: Center(
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 28),
+          child: AnimatedBuilder(
+            animation: _controller,
+            builder: (context, _) {
+              // 0–1.0s full words, 1.0–2.2s pieces collapse, then the
+              // merged word settles in (same timing as the web intro).
+              final collapse = _phase(0.28, 0.61, Curves.easeInOutCubic);
+              final fade = _phase(0.28, 0.58, Curves.easeOut);
+              final settle = _phase(0.61, 0.80, Curves.easeOutCubic);
+              // Tinos is metric-compatible with Times New Roman (web intro).
+              final style = GoogleFonts.tinos(
+                fontSize: 32,
+                height: 1,
+                color: Colors.white,
+              );
 
-                Widget kept(String text) => Text(text, style: style);
-
-                Widget dropped(String text, {Color? color}) => ClipRect(
-                  child: Align(
-                    alignment: Alignment.centerLeft,
-                    widthFactor: 1 - merge,
-                    child: Opacity(
-                      opacity: (1 - merge * 1.6).clamp(0.0, 1.0),
-                      child: Text(text, style: style.copyWith(color: color)),
-                    ),
+              Widget piece(String text) => ClipRect(
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  widthFactor: 1 - collapse,
+                  child: Opacity(
+                    opacity: 1 - fade,
+                    child: Text(text, style: style),
                   ),
-                );
+                ),
+              );
 
+              if (settle > 0) {
                 return Opacity(
-                  opacity: appear,
-                  child: Transform.translate(
-                    offset: Offset(0, 18 * (1 - appear)),
-                    child: Transform.scale(
-                      scale: 1 + 0.04 * settle,
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          FittedBox(
-                            fit: BoxFit.scaleDown,
-                            child: ShaderMask(
-                              blendMode: BlendMode.srcIn,
-                              shaderCallback:
-                                  (rect) => LinearGradient(
-                                    colors: [
-                                      for (final c in const [
-                                        AppColors.heroViolet,
-                                        AppColors.heroPink,
-                                        AppColors.heroBlush,
-                                      ])
-                                        Color.lerp(Colors.white, c, merge)!,
-                                    ],
-                                  ).createShader(rect),
-                              child: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                crossAxisAlignment: CrossAxisAlignment.baseline,
-                                textBaseline: TextBaseline.alphabetic,
-                                children: [
-                                  kept('veh'),
-                                  dropped('icle'),
-                                  dropped(' + ', color: AppColors.heroPink),
-                                  dropped('commu'),
-                                  kept('nicate'),
-                                ],
-                              ),
-                            ),
-                          ),
-                          const SizedBox(height: 14),
-                          Opacity(
-                            opacity: settle,
-                            child: Text(
-                              'vehicle + communication',
-                              style: GoogleFonts.inter(
-                                color: AppColors.textMuted,
-                                fontSize: 13,
-                                letterSpacing: 0.4,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
+                  opacity: settle,
+                  child: Transform.scale(
+                    scale: 0.96 + 0.04 * settle,
+                    child: Text('vehnicate', style: style),
                   ),
                 );
-              },
-            ),
+              }
+              return FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.baseline,
+                  textBaseline: TextBaseline.alphabetic,
+                  children: [
+                    Text('veh', style: style),
+                    piece('icles'),
+                    piece(' + '),
+                    piece('commu'),
+                    Text('nicate', style: style),
+                  ],
+                ),
+              );
+            },
           ),
         ),
       ),

@@ -89,7 +89,7 @@ class _CircleBtn extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Material(
     color: const Color(0xEE16161A),
-    shape: const CircleBorder(side: BorderSide(color: AppColors.cardBorder)),
+    shape: CircleBorder(side: BorderSide(color: AppColors.cardBorder)),
     child: InkWell(
       customBorder: const CircleBorder(),
       onTap: onTap,
@@ -120,7 +120,7 @@ class BumpLegend extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 6),
-        const Row(
+        Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
             Text(
@@ -363,7 +363,7 @@ class _RoadMapViewState extends State<RoadMapView> {
                 ),
                 child: Text(
                   _tooFar ? 'Zoom in to see road dots' : 'Loading roads…',
-                  style: const TextStyle(
+                  style: TextStyle(
                     color: AppColors.textBody,
                     fontSize: 12.5,
                   ),

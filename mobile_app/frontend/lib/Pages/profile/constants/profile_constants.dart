@@ -4,43 +4,43 @@ import 'package:vehnway/core/constants/app_gradients.dart';
 class ProfileConstants {
   // Colors
   static const Color primaryBackground = AppColors.deepBlack;
-  static const Color cardBackground = AppColors.darkBackground;
+  static Color cardBackground = AppColors.darkBackground;
   static const Color accentPurple = AppColors.mutedPurple;
   static const Color lightPurple = AppColors.vividPurple;
   static const Color darkPurple = AppColors.deepPurpleAccent;
   static const Color logoutRed = AppColors.logout;
   static const Color deleteRed = AppColors.delete;
-  static const Color dividerColor = AppColors.divider;
+  static Color dividerColor = AppColors.divider;
 
-  static const LinearGradient gradient = AppGradients.mainBackground;
+  static LinearGradient gradient = AppGradients.mainBackground;
 
   // Text Styles
-  static const TextStyle nameStyle = TextStyle(
-    color: Colors.white,
+  static TextStyle nameStyle = TextStyle(
+    color: AppColors.text,
     fontSize: 20,
     fontWeight: FontWeight.w700,
   );
 
-  static const TextStyle usernameStyle = TextStyle(
-    color: Colors.white,
+  static TextStyle usernameStyle = TextStyle(
+    color: AppColors.text,
     fontSize: 13,
     fontWeight: FontWeight.w500,
   );
 
-  static const TextStyle sectionTitleStyle = TextStyle(
-    color: Colors.white,
+  static TextStyle sectionTitleStyle = TextStyle(
+    color: AppColors.text,
     fontSize: 18,
     fontWeight: FontWeight.w700,
   );
 
-  static const TextStyle labelStyle = TextStyle(
-    color: Colors.white70,
+  static TextStyle labelStyle = TextStyle(
+    color: AppColors.ink.withValues(alpha: 0.7),
     fontSize: 14,
     fontWeight: FontWeight.w500,
   );
 
-  static const TextStyle valueStyle = TextStyle(
-    color: Colors.white,
+  static TextStyle valueStyle = TextStyle(
+    color: AppColors.text,
     fontSize: 14,
     fontWeight: FontWeight.w500,
   );
@@ -57,14 +57,14 @@ class ProfileConstants {
     fontWeight: FontWeight.w600,
   );
 
-  static const TextStyle metricValueStyle = TextStyle(
-    color: Colors.white,
+  static TextStyle metricValueStyle = TextStyle(
+    color: AppColors.text,
     fontSize: 15,
     fontWeight: FontWeight.w700,
   );
 
-  static const TextStyle metricLabelStyle = TextStyle(
-    color: Colors.white,
+  static TextStyle metricLabelStyle = TextStyle(
+    color: AppColors.text,
     fontSize: 10,
     fontWeight: FontWeight.w700,
   );

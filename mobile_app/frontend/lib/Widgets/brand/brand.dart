@@ -11,12 +11,12 @@ import 'package:vehnway/core/constants/app_gradients.dart';
 class BrandText {
   static TextStyle mono({
     double size = 11,
-    Color color = AppColors.textMuted,
+    Color? color,
     FontWeight weight = FontWeight.w500,
     double spacing = 1.1,
   }) => GoogleFonts.jetBrainsMono(
     fontSize: size,
-    color: color,
+    color: color ?? AppColors.textMuted,
     fontWeight: weight,
     letterSpacing: spacing,
   );
@@ -24,11 +24,11 @@ class BrandText {
   /// Big light numerals, as in the reference dashboard tiles.
   static TextStyle metric({
     double size = 34,
-    Color color = AppColors.text,
+    Color? color,
     FontWeight weight = FontWeight.w300,
   }) => GoogleFonts.inter(
     fontSize: size,
-    color: color,
+    color: color ?? AppColors.text,
     fontWeight: weight,
     height: 1.0,
     letterSpacing: -size * 0.03,
@@ -36,10 +36,10 @@ class BrandText {
   );
 
   /// Headings: Ledger serif, as used for h1–h3 on vehnicate.com.
-  static TextStyle display({double size = 30, Color color = AppColors.text}) =>
+  static TextStyle display({double size = 30, Color? color}) =>
       GoogleFonts.ledger(
         fontSize: size,
-        color: color,
+        color: color ?? AppColors.text,
         fontWeight: FontWeight.w400,
         height: 1.15,
         letterSpacing: -size * 0.01,
@@ -59,7 +59,7 @@ class BrandBackground extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return DecoratedBox(
-      decoration: const BoxDecoration(gradient: AppGradients.mainBackground),
+      decoration: BoxDecoration(gradient: AppGradients.mainBackground),
       child: Stack(
         children: [
           if (showGrid)
@@ -335,7 +335,7 @@ class GlassCard extends StatelessWidget {
         color: AppColors.cardFill,
         shape: RoundedRectangleBorder(
           borderRadius: br,
-          side: const BorderSide(color: AppColors.cardBorder),
+          side: BorderSide(color: AppColors.cardBorder),
         ),
         clipBehavior: Clip.antiAlias,
         child: InkWell(

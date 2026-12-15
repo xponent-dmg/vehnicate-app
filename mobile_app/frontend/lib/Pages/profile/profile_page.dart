@@ -1,5 +1,6 @@
 import 'dart:io';
 import 'package:flutter/material.dart';
+import 'package:vehnway/core/theme/theme_controller.dart';
 import 'package:vehnway/Pages/dashboard/widgets/home_widgets.dart';
 import 'package:vehnway/Widgets/brand/brand.dart';
 import 'package:file_picker/file_picker.dart';
@@ -83,7 +84,7 @@ class _ProfilePageState extends State<ProfilePage> {
         context: context,
         barrierDismissible: false,
         builder: (BuildContext context) {
-          return const CustomLoadingDialog(
+          return CustomLoadingDialog(
             message: 'Logging out...',
             backgroundColor: AppColors.background,
           );
@@ -191,7 +192,7 @@ class _ProfilePageState extends State<ProfilePage> {
           context: context,
           barrierDismissible: false,
           builder: (BuildContext context) {
-            return const CustomLoadingDialog(
+            return CustomLoadingDialog(
               message: 'Confirming login...',
               backgroundColor: AppColors.background,
             );
@@ -286,7 +287,7 @@ class _ProfilePageState extends State<ProfilePage> {
           context: context,
           barrierDismissible: false,
           builder: (BuildContext context) {
-            return const CustomLoadingDialog(
+            return CustomLoadingDialog(
               message: 'Uploading profile picture...',
               backgroundColor: AppColors.background,
             );
@@ -501,7 +502,7 @@ class _ProfilePageState extends State<ProfilePage> {
                     Text(
                       '@${user?.username ?? 'guest'}',
                       textAlign: TextAlign.center,
-                      style: const TextStyle(
+                      style: TextStyle(
                         color: AppColors.textMuted,
                         fontSize: 14,
                       ),
@@ -568,12 +569,9 @@ class _ProfilePageState extends State<ProfilePage> {
                           icon: Icons.dark_mode_outlined,
                           label: 'Dark mode',
                           trailing: Switch(
-                            value: true,
+                            value: !AppColors.isLight,
                             onChanged:
-                                (_) => CustomSnackBar.showInfo(
-                                  context,
-                                  'Feature not yet implemented',
-                                ),
+                                (dark) => ThemeController.setLight(!dark),
                           ),
                         ),
                       ],
@@ -617,7 +615,7 @@ class _CircleButton extends StatelessWidget {
   Widget build(BuildContext context) {
     return Material(
       color: AppColors.cardFill,
-      shape: const CircleBorder(side: BorderSide(color: AppColors.border)),
+      shape: CircleBorder(side: BorderSide(color: AppColors.border)),
       child: InkWell(
         customBorder: const CircleBorder(),
         onTap: onTap,
@@ -640,7 +638,7 @@ class _GroupTitle extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(6, 0, 6, 10),
       child: Text(
         text,
-        style: const TextStyle(
+        style: TextStyle(
           color: AppColors.textMuted,
           fontSize: 13,
           fontWeight: FontWeight.w600,
@@ -664,7 +662,7 @@ class _Group extends StatelessWidget {
           for (var i = 0; i < children.length; i++) ...[
             children[i],
             if (i < children.length - 1)
-              const Divider(height: 1, indent: 62, color: AppColors.border),
+              Divider(height: 1, indent: 62, color: AppColors.border),
           ],
         ],
       ),
@@ -725,7 +723,7 @@ class _Row extends StatelessWidget {
                         textAlign: TextAlign.right,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
+                        style: TextStyle(
                           color: AppColors.textMuted,
                           fontSize: 14,
                         ),
@@ -734,7 +732,7 @@ class _Row extends StatelessWidget {
             if (trailing != null)
               trailing!
             else if (onTap != null)
-              const Padding(
+              Padding(
                 padding: EdgeInsets.only(left: 6),
                 child: Icon(
                   Icons.chevron_right_rounded,

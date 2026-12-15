@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:vehnway/core/theme/theme_controller.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:vehnway/core/constants/app_gradients.dart';
 import 'package:vehnway/Pages/onboarding/onboarding_page.dart';
@@ -30,6 +31,13 @@ class App extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    return ValueListenableBuilder<bool>(
+      valueListenable: ThemeController.light,
+      builder: (context, _, __) => _app(),
+    );
+  }
+
+  Widget _app() {
     return MaterialApp(
       title: 'vehnWay',
       debugShowCheckedModeBanner: false,
@@ -124,7 +132,11 @@ TextTheme _textTheme(TextTheme base) {
 }
 
 ThemeData _buildTheme() {
-  final base = ThemeData(brightness: Brightness.dark, useMaterial3: true);
+  final light = AppColors.isLight;
+  final base = ThemeData(
+    brightness: light ? Brightness.light : Brightness.dark,
+    useMaterial3: true,
+  );
   final pill = RoundedRectangleBorder(borderRadius: BorderRadius.circular(999));
   OutlineInputBorder field(Color c) => OutlineInputBorder(
     borderRadius: BorderRadius.circular(14),
@@ -135,7 +147,7 @@ ThemeData _buildTheme() {
     scaffoldBackgroundColor: AppColors.darkBackground,
     canvasColor: AppColors.darkBackground,
     textTheme: _textTheme(base.textTheme),
-    colorScheme: const ColorScheme.dark(
+    colorScheme: (light ? ColorScheme.light : ColorScheme.dark)(
       primary: AppColors.heroPink,
       onPrimary: Colors.white,
       secondary: AppColors.heroViolet,
@@ -145,23 +157,23 @@ ThemeData _buildTheme() {
       error: AppColors.error,
     ),
     dividerColor: AppColors.border,
-    dividerTheme: const DividerThemeData(color: AppColors.border, thickness: 1),
+    dividerTheme: DividerThemeData(color: AppColors.border, thickness: 1),
     cardTheme: CardThemeData(
       color: AppColors.cardFill,
       elevation: 0,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(18),
-        side: const BorderSide(color: AppColors.cardBorder),
+        side: BorderSide(color: AppColors.cardBorder),
       ),
     ),
     dialogTheme: DialogThemeData(
       backgroundColor: AppColors.background,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(20),
-        side: const BorderSide(color: AppColors.border),
+        side: BorderSide(color: AppColors.border),
       ),
     ),
-    bottomSheetTheme: const BottomSheetThemeData(
+    bottomSheetTheme: BottomSheetThemeData(
       backgroundColor: AppColors.background,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
@@ -186,7 +198,7 @@ ThemeData _buildTheme() {
     outlinedButtonTheme: OutlinedButtonThemeData(
       style: OutlinedButton.styleFrom(
         foregroundColor: AppColors.text,
-        side: const BorderSide(color: AppColors.borderStrong),
+        side: BorderSide(color: AppColors.borderStrong),
         shape: pill,
       ),
     ),
@@ -201,8 +213,8 @@ ThemeData _buildTheme() {
     inputDecorationTheme: InputDecorationTheme(
       filled: true,
       fillColor: AppColors.cardFill,
-      hintStyle: const TextStyle(color: AppColors.textMuted),
-      labelStyle: const TextStyle(color: AppColors.textMuted),
+      hintStyle: TextStyle(color: AppColors.textMuted),
+      labelStyle: TextStyle(color: AppColors.textMuted),
       border: field(AppColors.border),
       enabledBorder: field(AppColors.border),
       focusedBorder: field(AppColors.brandPinkSoft),
@@ -217,7 +229,7 @@ ThemeData _buildTheme() {
       behavior: SnackBarBehavior.floating,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(14),
-        side: const BorderSide(color: AppColors.border),
+        side: BorderSide(color: AppColors.border),
       ),
     ),
     textSelectionTheme: const TextSelectionThemeData(

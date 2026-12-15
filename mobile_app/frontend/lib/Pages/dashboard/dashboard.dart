@@ -123,19 +123,19 @@ class _DashboardPageState extends State<DashboardPage> {
                           Row(
                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: [
-                              const Text(
+                              Text(
                                 'Add Vehicle',
                                 style: TextStyle(
-                                  color: Colors.white,
+                                  color: AppColors.text,
                                   fontSize: 24,
                                   fontWeight: FontWeight.bold,
                                 ),
                               ),
                               if (!isSubmitting)
                                 IconButton(
-                                  icon: const Icon(
+                                  icon: Icon(
                                     Icons.close,
-                                    color: Colors.white70,
+                                    color: AppColors.ink.withValues(alpha: 0.7),
                                   ),
                                   onPressed: () {
                                     Navigator.pop(context);
@@ -155,10 +155,10 @@ class _DashboardPageState extends State<DashboardPage> {
                           ),
                           const SizedBox(height: 16),
                           // Type Dropdown
-                          const Text(
+                          Text(
                             'Vehicle Type *',
                             style: TextStyle(
-                              color: Colors.white70,
+                              color: AppColors.ink.withValues(alpha: 0.7),
                               fontSize: 14,
                               fontWeight: FontWeight.w500,
                             ),
@@ -171,13 +171,13 @@ class _DashboardPageState extends State<DashboardPage> {
                               isExpanded: true,
                               dropdownColor: AppColors.surface,
                               borderRadius: BorderRadius.circular(16),
-                              icon: const Icon(
+                              icon: Icon(
                                 Icons.keyboard_arrow_down_rounded,
-                                color: Colors.white70,
+                                color: AppColors.ink.withValues(alpha: 0.7),
                               ),
                               elevation: 4,
-                              style: const TextStyle(
-                                color: Colors.white,
+                              style: TextStyle(
+                                color: AppColors.text,
                                 fontSize: 14,
                               ),
                               decoration: InputDecoration(
@@ -213,15 +213,15 @@ class _DashboardPageState extends State<DashboardPage> {
                                               Icon(
                                                 VehicleTypeHelper.getIcon(type),
                                                 size: 18,
-                                                color: Colors.white70,
+                                                color: AppColors.ink.withValues(alpha: 0.7),
                                               ),
                                               const SizedBox(width: 12),
                                               Text(
                                                 VehicleTypeHelper.formatName(
                                                   type,
                                                 ),
-                                                style: const TextStyle(
-                                                  color: Colors.white,
+                                                style: TextStyle(
+                                                  color: AppColors.text,
                                                   fontSize: 14,
                                                 ),
                                               ),
@@ -247,8 +247,8 @@ class _DashboardPageState extends State<DashboardPage> {
                                               VehicleTypeHelper.formatName(
                                                 type,
                                               ),
-                                              style: const TextStyle(
-                                                color: Colors.white,
+                                              style: TextStyle(
+                                                color: AppColors.text,
                                                 fontSize: 14,
                                               ),
                                               overflow: TextOverflow.ellipsis,
@@ -268,10 +268,10 @@ class _DashboardPageState extends State<DashboardPage> {
                           ),
                           const SizedBox(height: 16),
                           // Fuel Type Dropdown
-                          const Text(
+                          Text(
                             'Fuel Type *',
                             style: TextStyle(
-                              color: Colors.white70,
+                              color: AppColors.ink.withValues(alpha: 0.7),
                               fontSize: 14,
                               fontWeight: FontWeight.w500,
                             ),
@@ -284,13 +284,13 @@ class _DashboardPageState extends State<DashboardPage> {
                               isExpanded: true,
                               dropdownColor: AppColors.surface,
                               borderRadius: BorderRadius.circular(16),
-                              icon: const Icon(
+                              icon: Icon(
                                 Icons.keyboard_arrow_down_rounded,
-                                color: Colors.white70,
+                                color: AppColors.ink.withValues(alpha: 0.7),
                               ),
                               elevation: 4,
-                              style: const TextStyle(
-                                color: Colors.white,
+                              style: TextStyle(
+                                color: AppColors.text,
                                 fontSize: 14,
                               ),
                               decoration: InputDecoration(
@@ -323,8 +323,8 @@ class _DashboardPageState extends State<DashboardPage> {
                                           value: type,
                                           child: Text(
                                             type,
-                                            style: const TextStyle(
-                                              color: Colors.white,
+                                            style: TextStyle(
+                                              color: AppColors.text,
                                               fontSize: 14,
                                             ),
                                           ),
@@ -434,18 +434,18 @@ class _DashboardPageState extends State<DashboardPage> {
                               ),
                               child:
                                   isSubmitting
-                                      ? const SizedBox(
+                                      ? SizedBox(
                                         width: 20,
                                         height: 20,
                                         child: CircularProgressIndicator(
-                                          color: Colors.white,
+                                          color: AppColors.text,
                                           strokeWidth: 2,
                                         ),
                                       )
-                                      : const Text(
+                                      : Text(
                                         'Add Vehicle',
                                         style: TextStyle(
-                                          color: Colors.white,
+                                          color: AppColors.text,
                                           fontSize: 16,
                                           fontWeight: FontWeight.bold,
                                         ),
@@ -481,8 +481,8 @@ class _DashboardPageState extends State<DashboardPage> {
       children: [
         Text(
           isRequired ? '$label *' : label,
-          style: const TextStyle(
-            color: Colors.white70,
+          style: TextStyle(
+            color: AppColors.ink.withValues(alpha: 0.7),
             fontSize: 14,
             fontWeight: FontWeight.w500,
           ),
@@ -490,21 +490,21 @@ class _DashboardPageState extends State<DashboardPage> {
         const SizedBox(height: 8),
         TextFormField(
           controller: controller,
-          style: const TextStyle(color: Colors.white),
+          style: TextStyle(color: AppColors.text),
           keyboardType:
               isNumber
                   ? const TextInputType.numberWithOptions(decimal: true)
                   : TextInputType.text,
           decoration: InputDecoration(
             hintText: hint,
-            hintStyle: const TextStyle(color: Colors.white24),
+            hintStyle: TextStyle(color: AppColors.ink.withValues(alpha: 0.24)),
             prefixIcon: Icon(
               icon,
               color: Theme.of(context).primaryColor,
               size: 20,
             ),
             suffixText: suffixText,
-            suffixStyle: const TextStyle(color: Colors.white70),
+            suffixStyle: TextStyle(color: AppColors.ink.withValues(alpha: 0.7)),
             filled: true,
             fillColor: AppColors.surface,
             border: OutlineInputBorder(
@@ -559,12 +559,12 @@ class _DashboardPageState extends State<DashboardPage> {
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Padding(
+                  Padding(
                     padding: EdgeInsets.only(bottom: 16.0, left: 8.0),
                     child: Text(
                       'Select Vehicle',
                       style: TextStyle(
-                        color: Colors.white,
+                        color: AppColors.text,
                         fontSize: 20,
                         fontWeight: FontWeight.bold,
                       ),
@@ -607,14 +607,14 @@ class _DashboardPageState extends State<DashboardPage> {
                                     color:
                                         isSelected
                                             ? Theme.of(context).primaryColor
-                                            : Colors.white12,
+                                            : AppColors.ink.withValues(alpha: 0.12),
                                   ),
                                 ),
                                 child: Row(
                                   children: [
-                                    const Icon(
+                                    Icon(
                                       Icons.directions_car,
-                                      color: Colors.white70,
+                                      color: AppColors.ink.withValues(alpha: 0.7),
                                     ),
                                     const SizedBox(width: 12),
                                     Expanded(
@@ -624,16 +624,16 @@ class _DashboardPageState extends State<DashboardPage> {
                                         children: [
                                           VehicleName(
                                             vehicle,
-                                            style: const TextStyle(
-                                              color: Colors.white,
+                                            style: TextStyle(
+                                              color: AppColors.text,
                                               fontWeight: FontWeight.w600,
                                               fontSize: 16,
                                             ),
                                           ),
                                           Text(
                                             vehicle.formattedRegistration,
-                                            style: const TextStyle(
-                                              color: Colors.white54,
+                                            style: TextStyle(
+                                              color: AppColors.ink.withValues(alpha: 0.54),
                                               fontSize: 12,
                                             ),
                                           ),
@@ -704,13 +704,13 @@ class _HomeStats extends StatelessWidget {
             children: [
               Row(
                 children: [
-                  const Icon(
+                  Icon(
                     Icons.bar_chart_rounded,
                     size: 16,
                     color: AppColors.textMuted,
                   ),
                   const SizedBox(width: 7),
-                  const Text(
+                  Text(
                     'Recent distance',
                     style: TextStyle(
                       color: AppColors.textMuted,
@@ -720,7 +720,7 @@ class _HomeStats extends StatelessWidget {
                   const Spacer(),
                   Text(
                     'Last ${recent.length} drives',
-                    style: const TextStyle(
+                    style: TextStyle(
                       color: AppColors.textMuted,
                       fontSize: 12,
                     ),
@@ -737,7 +737,7 @@ class _HomeStats extends StatelessWidget {
                     style: BrandText.metric(size: 40),
                   ),
                   const SizedBox(width: 4),
-                  const Text(
+                  Text(
                     'km',
                     style: TextStyle(color: AppColors.textMuted, fontSize: 14),
                   ),
@@ -790,7 +790,7 @@ class _RecentDrives extends StatelessWidget {
   Widget build(BuildContext context) {
     final drives = context.watch<VehicleProvider>().drives.take(3).toList();
     if (drives.isEmpty) {
-      return const GlassCard(
+      return GlassCard(
         radius: 20,
         padding: EdgeInsets.all(18),
         child: Text(
@@ -817,10 +817,10 @@ class _RecentDrives extends StatelessWidget {
                   width: 42,
                   height: 42,
                   decoration: BoxDecoration(
-                    color: Colors.white.withValues(alpha: 0.06),
+                    color: AppColors.ink.withValues(alpha: 0.06),
                     borderRadius: BorderRadius.circular(12),
                   ),
-                  child: const Icon(
+                  child: Icon(
                     Icons.route_rounded,
                     color: AppColors.textBody,
                     size: 20,
@@ -833,7 +833,7 @@ class _RecentDrives extends StatelessWidget {
                     children: [
                       Text(
                         '${d.distance.toStringAsFixed(1)} km drive',
-                        style: const TextStyle(
+                        style: TextStyle(
                           color: AppColors.text,
                           fontSize: 15,
                           fontWeight: FontWeight.w500,
@@ -842,7 +842,7 @@ class _RecentDrives extends StatelessWidget {
                       const SizedBox(height: 3),
                       Text(
                         '${d.roadDefects} road defects · ${d.duration.inMinutes} min',
-                        style: const TextStyle(
+                        style: TextStyle(
                           color: AppColors.textMuted,
                           fontSize: 12.5,
                         ),
@@ -852,7 +852,7 @@ class _RecentDrives extends StatelessWidget {
                 ),
                 Text(
                   DateFormat('d MMM').format(d.startTime.toIst()),
-                  style: const TextStyle(
+                  style: TextStyle(
                     color: AppColors.textMuted,
                     fontSize: 12,
                   ),

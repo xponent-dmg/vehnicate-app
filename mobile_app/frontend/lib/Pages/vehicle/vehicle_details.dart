@@ -85,7 +85,7 @@ class _VehicleDetailsPageState extends State<VehicleDetailsPage> {
         backgroundColor: Colors.transparent,
         elevation: 0,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back, color: Colors.white),
+          icon: Icon(Icons.arrow_back, color: AppColors.text),
           onPressed: () => Navigator.pop(context),
         ),
       ),
@@ -109,8 +109,8 @@ class _VehicleDetailsPageState extends State<VehicleDetailsPage> {
               onTap: () => showRenameVehicle(context, widget.vehicle),
               child: VehicleName(
                 widget.vehicle,
-                style: const TextStyle(
-                  color: Colors.white,
+                style: TextStyle(
+                  color: AppColors.text,
                   fontSize: 24,
                   fontWeight: FontWeight.bold,
                 ),
@@ -222,8 +222,8 @@ class _VehicleDetailsPageState extends State<VehicleDetailsPage> {
                         VehicleLocationText(
                           vehicleId: widget.vehicle.id,
                           prefix: 'Parked near ',
-                          style: const TextStyle(
-                            color: Colors.white70,
+                          style: TextStyle(
+                            color: AppColors.ink.withValues(alpha: 0.7),
                             fontSize: 14,
                           ),
                         ),
@@ -320,7 +320,7 @@ class _VehicleDetailsPageState extends State<VehicleDetailsPage> {
               ? AppColors.buttonBlue.withOpacity(0.2)
               : AppColors.darkGreyBackground,
       borderColor:
-          isHighlighted ? AppColors.buttonBlue : Colors.white.withOpacity(0.1),
+          isHighlighted ? AppColors.buttonBlue : AppColors.ink.withOpacity(0.1),
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
         child: Column(
@@ -338,8 +338,8 @@ class _VehicleDetailsPageState extends State<VehicleDetailsPage> {
               children: [
                 Text(
                   value,
-                  style: const TextStyle(
-                    color: Colors.white,
+                  style: TextStyle(
+                    color: AppColors.text,
                     fontSize: 20,
                     fontWeight: FontWeight.bold,
                   ),
@@ -388,8 +388,8 @@ class _VehicleDetailsPageState extends State<VehicleDetailsPage> {
                   Expanded(
                     child: Text(
                       title,
-                      style: const TextStyle(
-                        color: Colors.white,
+                      style: TextStyle(
+                        color: AppColors.text,
                         fontSize: 12,
                         fontWeight: FontWeight.w600,
                       ),
@@ -467,10 +467,10 @@ class _VehicleDetailsPageState extends State<VehicleDetailsPage> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Text(
+                      Text(
                         "Roadside Assist",
                         style: TextStyle(
-                          color: Colors.white,
+                          color: AppColors.text,
                           fontSize: 13,
                           fontWeight: FontWeight.bold,
                         ),
@@ -495,15 +495,15 @@ class _VehicleDetailsPageState extends State<VehicleDetailsPage> {
                 padding: const EdgeInsets.symmetric(vertical: 8),
                 backgroundColor: AppColors.buttonBlue,
                 borderRadius: BorderRadius.circular(12),
-                child: const Row(
+                child: Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    Icon(Icons.call, color: Colors.white, size: 14),
+                    Icon(Icons.call, color: AppColors.text, size: 14),
                     SizedBox(width: 6),
                     Text(
                       "Tap to Call",
                       style: TextStyle(
-                        color: Colors.white,
+                        color: AppColors.text,
                         fontSize: 12,
                         fontWeight: FontWeight.bold,
                       ),
@@ -580,15 +580,15 @@ class _VehicleDetailsPageState extends State<VehicleDetailsPage> {
                   height: 4,
                   margin: const EdgeInsets.only(bottom: 20),
                   decoration: BoxDecoration(
-                    color: Colors.white24,
+                    color: AppColors.ink.withValues(alpha: 0.24),
                     borderRadius: BorderRadius.circular(2),
                   ),
                 ),
               ),
               Text(
                 title,
-                style: const TextStyle(
-                  color: Colors.white,
+                style: TextStyle(
+                  color: AppColors.text,
                   fontSize: 20,
                   fontWeight: FontWeight.bold,
                 ),
@@ -597,7 +597,7 @@ class _VehicleDetailsPageState extends State<VehicleDetailsPage> {
               const SizedBox(height: 6),
               Text(
                 originalFileName,
-                style: const TextStyle(color: Colors.white54, fontSize: 12),
+                style: TextStyle(color: AppColors.ink.withValues(alpha: 0.54), fontSize: 12),
                 textAlign: TextAlign.center,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
@@ -612,7 +612,7 @@ class _VehicleDetailsPageState extends State<VehicleDetailsPage> {
                 label: const Text('View Document'),
                 style: ElevatedButton.styleFrom(
                   backgroundColor: AppColors.buttonBlue,
-                  foregroundColor: Colors.white,
+                  foregroundColor: AppColors.text,
                   padding: const EdgeInsets.symmetric(vertical: 14),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(12),
@@ -634,8 +634,8 @@ class _VehicleDetailsPageState extends State<VehicleDetailsPage> {
                 icon: const Icon(Icons.edit_document),
                 label: const Text('Replace / Edit File'),
                 style: OutlinedButton.styleFrom(
-                  foregroundColor: Colors.white,
-                  side: const BorderSide(color: Colors.white30),
+                  foregroundColor: AppColors.text,
+                  side: BorderSide(color: AppColors.ink.withValues(alpha: 0.3)),
                   padding: const EdgeInsets.symmetric(vertical: 14),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(12),
@@ -709,7 +709,7 @@ class _VehicleDetailsPageState extends State<VehicleDetailsPage> {
                         return Container(
                           padding: const EdgeInsets.all(20),
                           color: AppColors.darkGreyBackground,
-                          child: const Column(
+                          child: Column(
                             mainAxisSize: MainAxisSize.min,
                             children: [
                               Icon(
@@ -720,7 +720,7 @@ class _VehicleDetailsPageState extends State<VehicleDetailsPage> {
                               SizedBox(height: 8),
                               Text(
                                 'Error loading image',
-                                style: TextStyle(color: Colors.white),
+                                style: TextStyle(color: AppColors.text),
                               ),
                             ],
                           ),
@@ -733,9 +733,9 @@ class _VehicleDetailsPageState extends State<VehicleDetailsPage> {
                   top: 20,
                   right: 20,
                   child: IconButton(
-                    icon: const Icon(
+                    icon: Icon(
                       Icons.close,
-                      color: Colors.white,
+                      color: AppColors.text,
                       size: 30,
                     ),
                     onPressed: () => Navigator.pop(context),
@@ -768,16 +768,16 @@ class _VehicleDetailsPageState extends State<VehicleDetailsPage> {
                   const SizedBox(height: 16),
                   Text(
                     title,
-                    style: const TextStyle(
-                      color: Colors.white,
+                    style: TextStyle(
+                      color: AppColors.text,
                       fontSize: 18,
                       fontWeight: FontWeight.bold,
                     ),
                   ),
                   const SizedBox(height: 8),
-                  const Text(
+                  Text(
                     'This is a PDF/Non-Image document. Would you like to view it inside a web browser?',
-                    style: TextStyle(color: Colors.white60, fontSize: 13),
+                    style: TextStyle(color: AppColors.ink.withValues(alpha: 0.6), fontSize: 13),
                     textAlign: TextAlign.center,
                   ),
                   const SizedBox(height: 24),
@@ -786,9 +786,9 @@ class _VehicleDetailsPageState extends State<VehicleDetailsPage> {
                       Expanded(
                         child: TextButton(
                           onPressed: () => Navigator.pop(context),
-                          child: const Text(
+                          child: Text(
                             'Cancel',
-                            style: TextStyle(color: Colors.white60),
+                            style: TextStyle(color: AppColors.ink.withValues(alpha: 0.6)),
                           ),
                         ),
                       ),
@@ -913,10 +913,10 @@ class _PdfWebViewPageState extends State<_PdfWebViewPage> {
         elevation: 0,
         title: Text(
           widget.title,
-          style: const TextStyle(color: Colors.white, fontSize: 18),
+          style: TextStyle(color: AppColors.text, fontSize: 18),
         ),
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back, color: Colors.white),
+          icon: Icon(Icons.arrow_back, color: AppColors.text),
           onPressed: () => Navigator.pop(context),
         ),
       ),

@@ -118,24 +118,24 @@ class _UploadDocumentSheetState extends State<UploadDocumentSheet> {
                 height: 4,
                 margin: const EdgeInsets.only(bottom: 20),
                 decoration: BoxDecoration(
-                  color: Colors.white24,
+                  color: AppColors.ink.withValues(alpha: 0.24),
                   borderRadius: BorderRadius.circular(2),
                 ),
               ),
             ),
             Text(
               '${widget.existingDocumentId != null ? 'Replace' : 'Upload'} ${widget.typeName}',
-              style: const TextStyle(
-                color: Colors.white,
+              style: TextStyle(
+                color: AppColors.text,
                 fontSize: 20,
                 fontWeight: FontWeight.bold,
               ),
               textAlign: TextAlign.center,
             ),
             const SizedBox(height: 6),
-            const Text(
+            Text(
               'Supported formats: PDF, DOC, DOCX',
-              style: TextStyle(color: Colors.white54, fontSize: 12),
+              style: TextStyle(color: AppColors.ink.withValues(alpha: 0.54), fontSize: 12),
               textAlign: TextAlign.center,
             ),
             const SizedBox(height: 24),
@@ -148,13 +148,13 @@ class _UploadDocumentSheetState extends State<UploadDocumentSheet> {
                   horizontal: 20,
                 ),
                 decoration: BoxDecoration(
-                  color: Colors.white.withOpacity(0.05),
+                  color: AppColors.ink.withOpacity(0.05),
                   borderRadius: BorderRadius.circular(20),
                   border: Border.all(
                     color:
                         _selectedFile != null
                             ? AppColors.buttonBlue
-                            : Colors.white12,
+                            : AppColors.ink.withValues(alpha: 0.12),
                     width: 1.5,
                   ),
                 ),
@@ -168,7 +168,7 @@ class _UploadDocumentSheetState extends State<UploadDocumentSheet> {
                       color:
                           _selectedFile != null
                               ? AppColors.buttonBlue
-                              : Colors.white70,
+                              : AppColors.ink.withValues(alpha: 0.7),
                       size: 36,
                     ),
                     const SizedBox(height: 12),
@@ -177,8 +177,8 @@ class _UploadDocumentSheetState extends State<UploadDocumentSheet> {
                       style: TextStyle(
                         color:
                             _selectedFile != null
-                                ? Colors.white
-                                : Colors.white70,
+                                ? AppColors.text
+                                : AppColors.ink.withValues(alpha: 0.7),
                         fontSize: 14,
                         fontWeight: FontWeight.bold,
                       ),
@@ -205,7 +205,7 @@ class _UploadDocumentSheetState extends State<UploadDocumentSheet> {
                   ),
                   style: ElevatedButton.styleFrom(
                     backgroundColor: AppColors.buttonBlue,
-                    foregroundColor: Colors.white,
+                    foregroundColor: AppColors.text,
                     padding: const EdgeInsets.symmetric(vertical: 14),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(12),

@@ -103,7 +103,7 @@ class InsightHeading extends StatelessWidget {
           Expanded(
             child: Text(
               text,
-              style: const TextStyle(
+              style: TextStyle(
                 color: AppColors.textBody,
                 fontSize: 15,
                 fontWeight: FontWeight.w500,
@@ -139,7 +139,7 @@ class InsightRow extends StatelessWidget {
             width: 34,
             height: 34,
             decoration: BoxDecoration(
-              color: Colors.white.withValues(alpha: 0.06),
+              color: AppColors.ink.withValues(alpha: 0.06),
               borderRadius: BorderRadius.circular(10),
             ),
             child: Icon(icon, size: 17, color: AppColors.textBody),
@@ -148,12 +148,12 @@ class InsightRow extends StatelessWidget {
           Expanded(
             child: Text(
               label,
-              style: const TextStyle(color: AppColors.textMuted, fontSize: 14),
+              style: TextStyle(color: AppColors.textMuted, fontSize: 14),
             ),
           ),
           Text(
             value,
-            style: const TextStyle(
+            style: TextStyle(
               color: AppColors.text,
               fontSize: 14.5,
               fontWeight: FontWeight.w500,

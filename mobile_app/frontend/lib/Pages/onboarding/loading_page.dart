@@ -37,7 +37,7 @@ class _LoadingPageState extends State<LoadingPage> {
     // Determine background color based on theme
     // final isDark = Theme.of(context).brightness == Brightness.dark;
     final bgColor = Colors.transparent;
-    final textColor = Colors.white70;
+    final textColor = AppColors.ink.withValues(alpha: 0.7);
 
     return Scaffold(
       backgroundColor: bgColor,

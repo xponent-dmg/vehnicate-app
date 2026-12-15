@@ -85,7 +85,7 @@ class _OfflinePageState extends State<OfflinePage>
   Widget build(BuildContext context) {
     return Scaffold(
       body: Container(
-        decoration: const BoxDecoration(gradient: AppGradients.mainBackground),
+        decoration: BoxDecoration(gradient: AppGradients.mainBackground),
         child: SafeArea(
           child: FadeTransition(
             opacity: _fadeAnim,
@@ -112,10 +112,10 @@ class _OfflinePageState extends State<OfflinePage>
                     const SizedBox(height: 40),
 
                     // ── Title ───────────────────────────────────────────────
-                    const Text(
+                    Text(
                       'You\'re offline',
                       style: TextStyle(
-                        color: Colors.white,
+                        color: AppColors.text,
                         fontSize: 28,
                         fontWeight: FontWeight.bold,
                         letterSpacing: -0.5,
@@ -126,10 +126,10 @@ class _OfflinePageState extends State<OfflinePage>
                     const SizedBox(height: 12),
 
                     // ── Subtitle ────────────────────────────────────────────
-                    const Text(
+                    Text(
                       'No internet connection detected.\nCheck your Wi-Fi or mobile data and try again.',
                       style: TextStyle(
-                        color: Colors.white54,
+                        color: AppColors.ink.withValues(alpha: 0.54),
                         fontSize: 15,
                         height: 1.6,
                       ),
@@ -147,7 +147,7 @@ class _OfflinePageState extends State<OfflinePage>
                     Text(
                       'vehnicate@2026',
                       style: TextStyle(
-                        color: Colors.white.withOpacity(0.18),
+                        color: AppColors.ink.withOpacity(0.18),
                         fontSize: 13,
                       ),
                     ),
@@ -177,7 +177,7 @@ class _IconCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: AppColors.background,
         borderRadius: BorderRadius.circular(36),
-        border: Border.all(color: Colors.white.withOpacity(0.07), width: 1.2),
+        border: Border.all(color: AppColors.ink.withOpacity(0.07), width: 1.2),
         boxShadow: [
           BoxShadow(
             color: AppColors.primary.withOpacity(0.25),
@@ -262,19 +262,19 @@ class _RetryButton extends StatelessWidget {
                       ),
                     ),
                   )
-                  : const Row(
+                  : Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       Icon(
                         Icons.refresh_rounded,
-                        color: Colors.white,
+                        color: AppColors.text,
                         size: 20,
                       ),
                       SizedBox(width: 8),
                       Text(
                         'Try again',
                         style: TextStyle(
-                          color: Colors.white,
+                          color: AppColors.text,
                           fontSize: 16,
                           fontWeight: FontWeight.w600,
                           letterSpacing: 0.3,

@@ -125,7 +125,7 @@ class CustomSnackBar {
                   Container(
                     padding: const EdgeInsets.all(8),
                     decoration: BoxDecoration(
-                      color: Colors.white.withOpacity(0.2),
+                      color: AppColors.ink.withOpacity(0.2),
                       shape: BoxShape.circle,
                     ),
                     child: Icon(icon, color: iconColor, size: 20),
@@ -172,7 +172,7 @@ class CustomSnackBar {
                                 style: TextStyle(
                                   color:
                                       textColor?.withOpacity(0.8) ??
-                                      Colors.white70,
+                                      AppColors.ink.withValues(alpha: 0.7),
                                   fontSize: 12,
                                   fontWeight: FontWeight.bold,
                                   decoration: TextDecoration.underline,
@@ -197,7 +197,7 @@ class CustomSnackBar {
                       padding: const EdgeInsets.all(4),
                       child: Icon(
                         Icons.copy_rounded,
-                        color: textColor?.withOpacity(0.8) ?? Colors.white70,
+                        color: textColor?.withOpacity(0.8) ?? AppColors.ink.withValues(alpha: 0.7),
                         size: 20,
                       ),
                     ),
@@ -213,7 +213,7 @@ class CustomSnackBar {
                     padding: const EdgeInsets.all(4),
                     child: Icon(
                       Icons.close_rounded,
-                      color: textColor?.withOpacity(0.8) ?? Colors.white70,
+                      color: textColor?.withOpacity(0.8) ?? AppColors.ink.withValues(alpha: 0.7),
                       size: 20,
                     ),
                   ),

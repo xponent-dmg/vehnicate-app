@@ -85,7 +85,7 @@ class _LeaderboardSectionState extends State<LeaderboardSection> {
                     ListTile(
                       title: Text(
                         r,
-                        style: const TextStyle(color: AppColors.text),
+                        style: TextStyle(color: AppColors.text),
                       ),
                       trailing:
                           r == _region
@@ -140,12 +140,12 @@ class _LeaderboardSectionState extends State<LeaderboardSection> {
                   children: [
                     Text(
                       _region ?? 'Region',
-                      style: const TextStyle(
+                      style: TextStyle(
                         color: AppColors.textBody,
                         fontSize: 13.5,
                       ),
                     ),
-                    const Icon(
+                    Icon(
                       Icons.expand_more_rounded,
                       size: 18,
                       color: AppColors.textMuted,
@@ -190,7 +190,7 @@ class _LeaderboardSectionState extends State<LeaderboardSection> {
               children: [
                 for (var i = 0; i < rows.length; i++) ...[
                   if (i > 0)
-                    const Divider(height: 1, color: AppColors.cardBorder),
+                    Divider(height: 1, color: AppColors.cardBorder),
                   _EntryRow(entry: rows[i], value: _format(rows[i].value)),
                 ],
               ],
@@ -205,7 +205,7 @@ class _LeaderboardSectionState extends State<LeaderboardSection> {
     padding: const EdgeInsets.symmetric(vertical: 24),
     child: Text(
       text,
-      style: const TextStyle(color: AppColors.textMuted, fontSize: 13.5),
+      style: TextStyle(color: AppColors.textMuted, fontSize: 13.5),
     ),
   );
 }
@@ -249,7 +249,7 @@ class _Chip extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(999),
-        color: active ? Colors.white.withValues(alpha: 0.10) : null,
+        color: active ? AppColors.ink.withValues(alpha: 0.10) : null,
         border: Border.all(
           color: active ? Colors.transparent : AppColors.cardBorder,
         ),
@@ -295,14 +295,14 @@ class _EntryRow extends StatelessWidget {
               children: [
                 Text(
                   entry.name,
-                  style: const TextStyle(color: AppColors.text, fontSize: 15),
+                  style: TextStyle(color: AppColors.text, fontSize: 15),
                 ),
                 if (entry.region.isNotEmpty)
                   Text(
                     entry.region,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
+                    style: TextStyle(
                       color: AppColors.textMuted,
                       fontSize: 12,
                     ),
@@ -312,7 +312,7 @@ class _EntryRow extends StatelessWidget {
           ),
           Text(
             value,
-            style: const TextStyle(
+            style: TextStyle(
               color: AppColors.textBody,
               fontSize: 14,
               fontFeatures: [FontFeature.tabularFigures()],

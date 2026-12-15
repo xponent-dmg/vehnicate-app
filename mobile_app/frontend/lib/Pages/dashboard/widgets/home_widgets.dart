@@ -79,7 +79,7 @@ class StatTile extends StatelessWidget {
     required this.label,
     required this.value,
     this.unit,
-    this.iconColor = AppColors.textMuted,
+    this.iconColor,
     this.trailing,
     this.onTap,
   });
@@ -88,7 +88,7 @@ class StatTile extends StatelessWidget {
   final String label;
   final String value;
   final String? unit;
-  final Color iconColor;
+  final Color? iconColor;
   final Widget? trailing;
   final VoidCallback? onTap;
 
@@ -103,14 +103,14 @@ class StatTile extends StatelessWidget {
         children: [
           Row(
             children: [
-              Icon(icon, size: 16, color: iconColor),
+              Icon(icon, size: 16, color: iconColor ?? AppColors.textMuted),
               const SizedBox(width: 7),
               Expanded(
                 child: Text(
                   label,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
+                  style: TextStyle(
                     color: AppColors.textMuted,
                     fontSize: 12.5,
                   ),
@@ -132,7 +132,7 @@ class StatTile extends StatelessWidget {
                   const SizedBox(width: 4),
                   Text(
                     unit!,
-                    style: const TextStyle(
+                    style: TextStyle(
                       color: AppColors.textMuted,
                       fontSize: 14,
                     ),
@@ -170,7 +170,7 @@ class PillBarChart extends StatelessWidget {
                   children: [
                     Container(
                       decoration: BoxDecoration(
-                        color: Colors.white.withValues(alpha: 0.07),
+                        color: AppColors.ink.withValues(alpha: 0.07),
                         borderRadius: BorderRadius.circular(8),
                       ),
                     ),
@@ -247,7 +247,7 @@ class _QuickActionButton extends StatelessWidget {
             const SizedBox(height: 8),
             Text(
               a.label,
-              style: const TextStyle(color: AppColors.textBody, fontSize: 12),
+              style: TextStyle(color: AppColors.textBody, fontSize: 12),
             ),
           ],
         ),
@@ -271,7 +271,7 @@ class SectionHeader extends StatelessWidget {
         children: [
           Text(
             title,
-            style: const TextStyle(
+            style: TextStyle(
               color: AppColors.textBody,
               fontSize: 15,
               fontWeight: FontWeight.w500,

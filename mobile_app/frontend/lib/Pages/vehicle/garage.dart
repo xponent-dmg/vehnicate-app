@@ -75,9 +75,9 @@ class GaragePageState extends State<GaragePage> {
                           Row(
                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: [
-                              const Text('Add Vehicle', style: TextStyle(color: Colors.white, fontSize: 24, fontWeight: FontWeight.bold)),
+                              Text('Add Vehicle', style: TextStyle(color: AppColors.text, fontSize: 24, fontWeight: FontWeight.bold)),
                               if (!isSubmitting)
-                                IconButton(icon: const Icon(Icons.close, color: Colors.white70), onPressed: () {
+                                IconButton(icon: Icon(Icons.close, color: AppColors.ink.withValues(alpha: 0.7)), onPressed: () {
                                   Navigator.pop(context);
                                 }),
                             ],
@@ -86,7 +86,7 @@ class GaragePageState extends State<GaragePage> {
                           _buildCustomTextField(context, 'Model', 'e.g. Honda City', Icons.directions_car, vehicleModelController, isRequired: true),
                           const SizedBox(height: 16),
                           // Type Dropdown
-                          const Text('Vehicle Type *', style: TextStyle(color: Colors.white70, fontSize: 14, fontWeight: FontWeight.w500)),
+                          Text('Vehicle Type *', style: TextStyle(color: AppColors.ink.withValues(alpha: 0.7), fontSize: 14, fontWeight: FontWeight.w500)),
                           const SizedBox(height: 8),
                           ButtonTheme(
                             alignedDropdown: true,
@@ -95,9 +95,9 @@ class GaragePageState extends State<GaragePage> {
                               isExpanded: true,
                               dropdownColor: AppColors.surface,
                               borderRadius: BorderRadius.circular(16),
-                              icon: const Icon(Icons.keyboard_arrow_down_rounded, color: Colors.white70),
+                              icon: Icon(Icons.keyboard_arrow_down_rounded, color: AppColors.ink.withValues(alpha: 0.7)),
                               elevation: 4,
-                              style: const TextStyle(color: Colors.white, fontSize: 14),
+                              style: TextStyle(color: AppColors.text, fontSize: 14),
                               decoration: InputDecoration(
                                 filled: true,
                                 fillColor: AppColors.surface,
@@ -125,12 +125,12 @@ class GaragePageState extends State<GaragePage> {
                                     Icon(
                                       VehicleTypeHelper.getIcon(type),
                                       size: 18,
-                                      color: Colors.white70,
+                                      color: AppColors.ink.withValues(alpha: 0.7),
                                     ),
                                     const SizedBox(width: 12),
                                     Text(
                                       VehicleTypeHelper.formatName(type),
-                                      style: const TextStyle(color: Colors.white, fontSize: 14),
+                                      style: TextStyle(color: AppColors.text, fontSize: 14),
                                     ),
                                   ],
                                 ),
@@ -147,7 +147,7 @@ class GaragePageState extends State<GaragePage> {
                                     Expanded(
                                       child: Text(
                                         VehicleTypeHelper.formatName(type),
-                                        style: const TextStyle(color: Colors.white, fontSize: 14),
+                                        style: TextStyle(color: AppColors.text, fontSize: 14),
                                         overflow: TextOverflow.ellipsis,
                                       ),
                                     ),
@@ -161,7 +161,7 @@ class GaragePageState extends State<GaragePage> {
                           ),
                           const SizedBox(height: 16),
                           // Fuel Type Dropdown
-                          const Text('Fuel Type *', style: TextStyle(color: Colors.white70, fontSize: 14, fontWeight: FontWeight.w500)),
+                          Text('Fuel Type *', style: TextStyle(color: AppColors.ink.withValues(alpha: 0.7), fontSize: 14, fontWeight: FontWeight.w500)),
                           const SizedBox(height: 8),
                           ButtonTheme(
                             alignedDropdown: true,
@@ -170,9 +170,9 @@ class GaragePageState extends State<GaragePage> {
                               isExpanded: true,
                               dropdownColor: AppColors.surface,
                               borderRadius: BorderRadius.circular(16),
-                              icon: const Icon(Icons.keyboard_arrow_down_rounded, color: Colors.white70),
+                              icon: Icon(Icons.keyboard_arrow_down_rounded, color: AppColors.ink.withValues(alpha: 0.7)),
                               elevation: 4,
-                              style: const TextStyle(color: Colors.white, fontSize: 14),
+                              style: TextStyle(color: AppColors.text, fontSize: 14),
                               decoration: InputDecoration(
                                 filled: true,
                                 fillColor: AppColors.surface,
@@ -195,7 +195,7 @@ class GaragePageState extends State<GaragePage> {
                               ),
                               items: ['Petrol', 'Diesel', 'CNG', 'Electric'].map((type) => DropdownMenuItem(
                                 value: type,
-                                child: Text(type, style: const TextStyle(color: Colors.white, fontSize: 14)),
+                                child: Text(type, style: TextStyle(color: AppColors.text, fontSize: 14)),
                               )).toList(),
                               onChanged: (val) {
                                 if (val != null) setState(() => selectedFuelType = val);
@@ -242,7 +242,7 @@ class GaragePageState extends State<GaragePage> {
                                 padding: const EdgeInsets.symmetric(vertical: 16),
                                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                               ),
-                              child: isSubmitting ? const SizedBox(width:20, height:20, child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2)) : const Text('Add Vehicle', style: TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold)),
+                              child: isSubmitting ? SizedBox(width:20, height:20, child: CircularProgressIndicator(color: AppColors.text, strokeWidth: 2)) : Text('Add Vehicle', style: TextStyle(color: AppColors.text, fontSize: 16, fontWeight: FontWeight.bold)),
                             ),
                           ),
                         ],
@@ -262,18 +262,18 @@ class GaragePageState extends State<GaragePage> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(isRequired ? '$label *' : label, style: const TextStyle(color: Colors.white70, fontSize: 14, fontWeight: FontWeight.w500)),
+        Text(isRequired ? '$label *' : label, style: TextStyle(color: AppColors.ink.withValues(alpha: 0.7), fontSize: 14, fontWeight: FontWeight.w500)),
         const SizedBox(height: 8),
         TextFormField(
           controller: controller,
-          style: const TextStyle(color: Colors.white),
+          style: TextStyle(color: AppColors.text),
           keyboardType: isNumber ? const TextInputType.numberWithOptions(decimal: true) : TextInputType.text,
           decoration: InputDecoration(
             hintText: hint,
-            hintStyle: const TextStyle(color: Colors.white24),
+            hintStyle: TextStyle(color: AppColors.ink.withValues(alpha: 0.24)),
             prefixIcon: Icon(icon, color: Theme.of(context).primaryColor, size: 20),
             suffixText: suffixText,
-            suffixStyle: const TextStyle(color: Colors.white70),
+            suffixStyle: TextStyle(color: AppColors.ink.withValues(alpha: 0.7)),
             filled: true,
             fillColor: AppColors.surface,
             border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
@@ -325,20 +325,20 @@ class GaragePageState extends State<GaragePage> {
             children: [
               SizedBox(
                 height: visibleHeight,
-                child: const Center(
+                child: Center(
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       Icon(
                         Icons.directions_car_filled_rounded,
-                        color: Colors.white54,
+                        color: AppColors.ink.withValues(alpha: 0.54),
                         size: 42,
                       ),
                       SizedBox(height: 14),
                       Text(
                         'Add your first car',
                         style: TextStyle(
-                          color: Colors.white,
+                          color: AppColors.text,
                           fontSize: 20,
                           fontWeight: FontWeight.bold,
                         ),
@@ -347,7 +347,7 @@ class GaragePageState extends State<GaragePage> {
                       SizedBox(height: 8),
                       Text(
                         'Your garage will appear here once you add a vehicle.',
-                        style: TextStyle(color: Colors.white70, fontSize: 14),
+                        style: TextStyle(color: AppColors.ink.withValues(alpha: 0.7), fontSize: 14),
                         textAlign: TextAlign.center,
                       ),
                     ],
@@ -407,8 +407,8 @@ class GaragePageState extends State<GaragePage> {
                       children: [
                         VehicleName(
                           vehicle,
-                          style: const TextStyle(
-                            color: Colors.white,
+                          style: TextStyle(
+                            color: AppColors.text,
                             fontSize: 20,
                             fontWeight: FontWeight.bold,
                           ),

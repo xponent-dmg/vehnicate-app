@@ -94,8 +94,8 @@ class _VehicleInfoContent extends StatelessWidget {
                 children: [
                   Text(
                     model,
-                    style: const TextStyle(
-                      color: Colors.white,
+                    style: TextStyle(
+                      color: AppColors.text,
                       fontWeight: FontWeight.bold,
                       fontSize: 16,
                     ),
@@ -104,7 +104,7 @@ class _VehicleInfoContent extends StatelessWidget {
                   ),
                   Text(
                     registration,
-                    style: const TextStyle(color: Colors.white54, fontSize: 11),
+                    style: TextStyle(color: AppColors.ink.withValues(alpha: 0.54), fontSize: 11),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                   ),
@@ -113,12 +113,12 @@ class _VehicleInfoContent extends StatelessWidget {
             ),
             GestureDetector(
               onTap: onSwap,
-              child: const Column(
+              child: Column(
                 children: [
-                  Icon(Icons.swap_horiz_rounded, color: Colors.white),
+                  Icon(Icons.swap_horiz_rounded, color: AppColors.text),
                   Text(
                     'Swap',
-                    style: TextStyle(color: Colors.white70, fontSize: 10),
+                    style: TextStyle(color: AppColors.ink.withValues(alpha: 0.7), fontSize: 10),
                   ),
                 ],
               ),
@@ -170,15 +170,15 @@ class _NoVehicleContent extends StatelessWidget {
                 width: 1,
               ),
             ),
-            child: const Row(
+            child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(Icons.add_circle_outline, color: Colors.white),
+                Icon(Icons.add_circle_outline, color: AppColors.text),
                 SizedBox(width: 6),
                 Text(
                   'Add Vehicle',
                   style: TextStyle(
-                    color: Colors.white,
+                    color: AppColors.text,
                     fontWeight: FontWeight.w600,
                     fontSize: 13,
                   ),
@@ -188,9 +188,9 @@ class _NoVehicleContent extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 16),
-        const Text(
+        Text(
           'Tap to add your vehicle',
-          style: TextStyle(color: Colors.white54, fontSize: 11),
+          style: TextStyle(color: AppColors.ink.withValues(alpha: 0.54), fontSize: 11),
         ),
         const SizedBox(height: 8),
       ],
@@ -247,12 +247,12 @@ class _CarCardShimmer extends StatelessWidget {
                   ),
                 ),
                 // swap icon + label placeholder
-                const Column(
+                Column(
                   children: [
-                    Icon(Icons.swap_horiz_rounded, color: Colors.white),
+                    Icon(Icons.swap_horiz_rounded, color: AppColors.text),
                     Text(
                       'Swap',
-                      style: TextStyle(color: Colors.white70, fontSize: 10),
+                      style: TextStyle(color: AppColors.ink.withValues(alpha: 0.7), fontSize: 10),
                     ),
                   ],
                 ),

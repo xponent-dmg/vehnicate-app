@@ -76,7 +76,7 @@ class _StartCardState extends State<StartCard> {
           children: [
             Text('No vehicle yet', style: BrandText.display(size: 26)),
             const SizedBox(height: 6),
-            const Text(
+            Text(
               'Add your vehicle to start tracking drives.',
               style: TextStyle(color: AppColors.textMuted, fontSize: 14),
             ),
@@ -118,7 +118,7 @@ class _StartCardState extends State<StartCard> {
                             ),
                           ),
                           const SizedBox(width: 8),
-                          const Icon(
+                          Icon(
                             Icons.edit_outlined,
                             size: 18,
                             color: AppColors.textMuted,
@@ -129,7 +129,7 @@ class _StartCardState extends State<StartCard> {
                     const SizedBox(height: 2),
                     Text(
                       vehicle.formattedRegistration,
-                      style: const TextStyle(
+                      style: TextStyle(
                         color: AppColors.textMuted,
                         fontSize: 13,
                         letterSpacing: 0.6,
@@ -226,7 +226,7 @@ class _StartCardState extends State<StartCard> {
                       color:
                           v.id == vehicle.id
                               ? null
-                              : Colors.white.withValues(alpha: 0.18),
+                              : AppColors.ink.withValues(alpha: 0.18),
                     ),
                   ),
               ],
@@ -261,7 +261,7 @@ class _StatusDot extends StatelessWidget {
           const SizedBox(width: 6),
           Text(
             label,
-            style: const TextStyle(color: AppColors.textBody, fontSize: 12.5),
+            style: TextStyle(color: AppColors.textBody, fontSize: 12.5),
           ),
         ],
       ),
@@ -285,7 +285,7 @@ class _MiniIconButton extends StatelessWidget {
       message: tooltip,
       child: Material(
         color: AppColors.cardFill,
-        shape: const CircleBorder(
+        shape: CircleBorder(
           side: BorderSide(color: AppColors.cardBorder),
         ),
         child: InkWell(

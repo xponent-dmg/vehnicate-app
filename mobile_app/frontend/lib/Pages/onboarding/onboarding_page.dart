@@ -80,7 +80,7 @@ class _OnboardingPageState extends State<OnboardingPage> {
                   alignment: Alignment.centerRight,
                   child: TextButton(
                     onPressed: _completeOnboarding,
-                    child: const Text(
+                    child: Text(
                       'Skip',
                       style: TextStyle(
                         color: AppColors.textBody,
@@ -118,7 +118,7 @@ class _OnboardingPageState extends State<OnboardingPage> {
                         color:
                             isActive
                                 ? null
-                                : Colors.white.withValues(alpha: 0.2),
+                                : AppColors.ink.withValues(alpha: 0.2),
                         borderRadius: BorderRadius.circular(12),
                       ),
                     );
@@ -202,7 +202,7 @@ class _OnboardingCard extends StatelessWidget {
         const SizedBox(height: 16),
         Text(
           item.description,
-          style: const TextStyle(
+          style: TextStyle(
             color: AppColors.textMuted,
             fontSize: 15.5,
             height: 1.7,

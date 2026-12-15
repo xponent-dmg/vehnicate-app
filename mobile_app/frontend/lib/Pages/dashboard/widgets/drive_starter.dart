@@ -24,9 +24,9 @@ class DriveStarter {
             'Start drive',
             style: TextStyle(color: Colors.white),
           ),
-          content: const Text(
+          content: Text(
             'Would you like to use the camera for this drive?',
-            style: TextStyle(color: Colors.white70),
+            style: TextStyle(color: AppColors.ink.withValues(alpha: 0.7)),
           ),
           actions: [
             TextButton(

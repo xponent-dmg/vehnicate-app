@@ -54,7 +54,10 @@ class GnavBar extends StatelessWidget {
             padding: const EdgeInsets.all(6),
             decoration: BoxDecoration(
               borderRadius: radius,
-              color: const Color(0xFF1C1C21).withValues(alpha: 0.92),
+              color: (AppColors.isLight
+                      ? Colors.white
+                      : const Color(0xFF1C1C21))
+                  .withValues(alpha: 0.94),
               border: Border.all(color: AppColors.cardBorder),
             ),
             child: GNav(

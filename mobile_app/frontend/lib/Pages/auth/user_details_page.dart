@@ -105,7 +105,7 @@ class _UserDetailsPageState extends State<UserDetailsPage> {
       body: Container(
         width: double.infinity,
         height: double.infinity,
-        decoration: const BoxDecoration(
+        decoration: BoxDecoration(
           gradient: LinearGradient(
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
@@ -126,12 +126,12 @@ class _UserDetailsPageState extends State<UserDetailsPage> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     const SizedBox(height: 40),
-                    const Text(
+                    Text(
                       'Complete Your Profile',
                       style: TextStyle(
                         fontSize: 28,
                         fontWeight: FontWeight.bold,
-                        color: Colors.white,
+                        color: AppColors.text,
                       ),
                     ),
                     const SizedBox(height: 8),
@@ -139,7 +139,7 @@ class _UserDetailsPageState extends State<UserDetailsPage> {
                       'Tell us more about yourself',
                       style: TextStyle(
                         fontSize: 16,
-                        color: Colors.white.withOpacity(0.7),
+                        color: AppColors.ink.withOpacity(0.7),
                       ),
                     ),
                     const SizedBox(height: 40),
@@ -235,7 +235,7 @@ class _UserDetailsPageState extends State<UserDetailsPage> {
                         onPressed: _isLoading ? null : _saveUserDetails,
                         style: ElevatedButton.styleFrom(
                           backgroundColor: AppColors.buttonBlue,
-                          foregroundColor: Colors.white,
+                          foregroundColor: AppColors.text,
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(25),
                           ),
@@ -243,13 +243,13 @@ class _UserDetailsPageState extends State<UserDetailsPage> {
                         ),
                         child:
                             _isLoading
-                                ? const SizedBox(
+                                ? SizedBox(
                                   height: 20,
                                   width: 20,
                                   child: CircularProgressIndicator(
                                     strokeWidth: 2,
                                     valueColor: AlwaysStoppedAnimation<Color>(
-                                      Colors.white,
+                                      AppColors.text,
                                     ),
                                   ),
                                 )
@@ -279,7 +279,7 @@ class _UserDetailsPageState extends State<UserDetailsPage> {
                         child: Text(
                           'Skip for now',
                           style: TextStyle(
-                            color: Colors.white.withOpacity(0.7),
+                            color: AppColors.ink.withOpacity(0.7),
                             fontSize: 16,
                           ),
                         ),
@@ -308,18 +308,18 @@ class _UserDetailsPageState extends State<UserDetailsPage> {
     return Container(
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(25),
-        color: Colors.white.withOpacity(0.1),
+        color: AppColors.ink.withOpacity(0.1),
       ),
       child: TextFormField(
         controller: controller,
         keyboardType: keyboardType ?? TextInputType.text,
         textInputAction: textInputAction,
         onChanged: onChanged,
-        style: const TextStyle(color: Colors.white),
+        style: TextStyle(color: AppColors.text),
         decoration: InputDecoration(
           labelText: label,
-          labelStyle: TextStyle(color: Colors.white.withOpacity(0.7)),
-          prefixIcon: Icon(icon, color: Colors.white.withOpacity(0.7)),
+          labelStyle: TextStyle(color: AppColors.ink.withOpacity(0.7)),
+          prefixIcon: Icon(icon, color: AppColors.ink.withOpacity(0.7)),
           suffixIcon: suffixIcon,
           border: OutlineInputBorder(
             borderRadius: BorderRadius.circular(25),

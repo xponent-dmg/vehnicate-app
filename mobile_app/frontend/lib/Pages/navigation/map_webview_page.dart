@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:vehnway/core/constants/app_gradients.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 
 class MapWebviewScreen extends StatefulWidget {
@@ -57,9 +58,9 @@ class _MapWebviewScreenState extends State<MapWebviewScreen> {
               top: 10,
               left: 10,
               child: IconButton(
-                icon: const Icon(
+                icon: Icon(
                   Icons.arrow_back_ios_new_rounded,
-                  color: Colors.white,
+                  color: AppColors.text,
                 ),
                 onPressed: () async {
                   if (await _controller.canGoBack()) {

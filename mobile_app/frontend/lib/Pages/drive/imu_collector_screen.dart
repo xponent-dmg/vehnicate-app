@@ -445,13 +445,13 @@ class _ImuCollectorState extends State<ImuCollector>
         children: [
           Material(
             color: AppColors.cardFill,
-            shape: const CircleBorder(
+            shape: CircleBorder(
               side: BorderSide(color: AppColors.cardBorder),
             ),
             child: InkWell(
               customBorder: const CircleBorder(),
               onTap: () => Navigator.maybePop(context),
-              child: const Padding(
+              child: Padding(
                 padding: EdgeInsets.all(10),
                 child: Icon(
                   Icons.arrow_back_rounded,
@@ -588,7 +588,7 @@ class _ImuCollectorState extends State<ImuCollector>
             const SizedBox(height: 8),
             Text(
               widget.useCamera ? 'Starting camera…' : 'Camera off',
-              style: const TextStyle(color: AppColors.textMuted),
+              style: TextStyle(color: AppColors.textMuted),
             ),
           ],
         ),
@@ -706,7 +706,7 @@ class _ImuCollectorState extends State<ImuCollector>
           const SizedBox(width: 7),
           Text(
             isCollecting ? 'Recording' : 'Stopped',
-            style: const TextStyle(color: AppColors.textBody, fontSize: 12.5),
+            style: TextStyle(color: AppColors.textBody, fontSize: 12.5),
           ),
         ],
       ),
@@ -734,7 +734,7 @@ class _ImuCollectorState extends State<ImuCollector>
                   title,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 12.5,
                     color: AppColors.textMuted,
                   ),
@@ -747,7 +747,7 @@ class _ImuCollectorState extends State<ImuCollector>
           const SizedBox(height: 4),
           Text(
             note,
-            style: const TextStyle(fontSize: 11.5, color: AppColors.textMuted),
+            style: TextStyle(fontSize: 11.5, color: AppColors.textMuted),
           ),
         ],
       ),

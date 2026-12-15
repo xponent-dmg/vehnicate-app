@@ -72,8 +72,8 @@ class CustomConfirmationDialog extends StatelessWidget {
               title,
               style:
                   titleStyle ??
-                  const TextStyle(
-                    color: Colors.white,
+                  TextStyle(
+                    color: AppColors.text,
                     fontSize: 20,
                     fontWeight: FontWeight.w700,
                   ),
@@ -83,8 +83,8 @@ class CustomConfirmationDialog extends StatelessWidget {
               content,
               style:
                   contentStyle ??
-                  const TextStyle(
-                    color: Colors.white70,
+                  TextStyle(
+                    color: AppColors.ink.withValues(alpha: 0.7),
                     fontSize: 14,
                     fontWeight: FontWeight.w500,
                   ),
@@ -176,7 +176,7 @@ class CustomLoadingDialog extends StatelessWidget {
             const SizedBox(width: 20),
             Text(
               message,
-              style: messageStyle ?? const TextStyle(color: Colors.white),
+              style: messageStyle ?? TextStyle(color: AppColors.text),
             ),
           ],
         ),

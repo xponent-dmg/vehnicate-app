@@ -72,7 +72,7 @@ class Header extends StatelessWidget {
                 children: [
                   Text(
                     top,
-                    style: const TextStyle(
+                    style: TextStyle(
                       color: AppColors.textMuted,
                       fontSize: 13,
                     ),
@@ -121,7 +121,7 @@ class _HeaderIcon extends StatelessWidget {
   Widget build(BuildContext context) {
     return Material(
       color: AppColors.cardFill,
-      shape: const CircleBorder(side: BorderSide(color: AppColors.border)),
+      shape: CircleBorder(side: BorderSide(color: AppColors.border)),
       child: InkWell(
         customBorder: const CircleBorder(),
         onTap: onTap,

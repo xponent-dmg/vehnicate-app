@@ -7,6 +7,13 @@
 import 'package:flutter/material.dart';
 
 class AppColors {
+  /// Set from the saved theme before the app builds (see ThemeController).
+  static bool isLight = false;
+
+  /// Foreground "ink": white on dark, near-black on light. Use with alpha
+  /// for subtle fills and lines.
+  static Color get ink => isLight ? const Color(0xFF111114) : Colors.white;
+
   // ── Brand (vehnicate.com --brand-*) ────────────────────────────────────────
   static const Color brandPurple = Color(0xFF32055C);
   static const Color brandPink = Color(0xFFBE326C);
@@ -19,32 +26,32 @@ class AppColors {
   static const Color liveGreen = Color(0xFF74DDA6);
 
   // Text
-  static const Color text = Color(0xFFFFFFFF);
-  static const Color textBody = Color(0xFFD1D5DB);
-  static const Color textMuted = Color(0xFF9CA3AF);
+  static Color get text => isLight ? const Color(0xFF111114) : const Color(0xFFFFFFFF);
+  static Color get textBody => isLight ? const Color(0xFF3F3F46) : const Color(0xFFD1D5DB);
+  static Color get textMuted => isLight ? const Color(0xFF6B6B76) : const Color(0xFF9CA3AF);
 
   // Hairlines / glass
-  static const Color border = Color(0x1FFFFFFF); // 12% white
-  static const Color borderStrong = Color(0x3DFFFFFF); // 24% white
-  static const Color cardFill = Color(0xFF16161A); // flat card surface
-  static const Color cardBorder = Color(0x0FFFFFFF); // faint hairline
+  static Color get border => isLight ? const Color(0x1A000000) : const Color(0x1FFFFFFF);
+  static Color get borderStrong => isLight ? const Color(0x33000000) : const Color(0x3DFFFFFF);
+  static Color get cardFill => isLight ? const Color(0xFFFFFFFF) : const Color(0xFF16161A);
+  static Color get cardBorder => isLight ? const Color(0x12000000) : const Color(0x0FFFFFFF);
 
   // ── Legacy names, re-pointed at the new palette ───────────────────────────
   static const Color primary = heroPink;
-  static const Color secondary = Color(0xFF101014);
+  static Color get secondary => isLight ? const Color(0xFFFFFFFF) : const Color(0xFF101014);
   static const Color accent = heroViolet;
   static const Color logoPurple = brandPurpleSoft;
   static const Color lightPurple = Color(0xFFC587F0);
-  static const Color darkPurple = Color(0xFF0A0A0C);
+  static Color get darkPurple => isLight ? const Color(0xFFF4F4F7) : const Color(0xFF0A0A0C);
 
   // Backgrounds
-  static const Color background = Color(0xFF101014); // --bg-elevated
-  static const Color darkBackground = Color(0xFF000000); // --bg
-  static const Color surface = Color(0xFF18181D);
-  static const Color cardBackground = Color(0xFF101014);
+  static Color get background => isLight ? const Color(0xFFFFFFFF) : const Color(0xFF101014);
+  static Color get darkBackground => isLight ? const Color(0xFFF2F2F5) : const Color(0xFF000000);
+  static Color get surface => isLight ? const Color(0xFFFFFFFF) : const Color(0xFF18181D);
+  static Color get cardBackground => isLight ? const Color(0xFFFFFFFF) : const Color(0xFF101014);
   static const Color deepBlack = Color(0xFF000000);
-  static const Color deepBlueBackground = Color(0xFF0A0A0C); // --bg-subtle
-  static const Color darkGreyBackground = Color(0xFF0A0A0C);
+  static Color get deepBlueBackground => isLight ? const Color(0xFFF4F4F7) : const Color(0xFF0A0A0C);
+  static Color get darkGreyBackground => isLight ? const Color(0xFFF4F4F7) : const Color(0xFF0A0A0C);
 
   // Status Colors
   static const Color error = Color(0xFFF87171);
@@ -61,7 +68,7 @@ class AppColors {
   static const Color vibrantPurple = brandPink;
   static const Color deepPurpleAccent = Color(0xFF37115D);
   static const Color buttonBlue = brandPink; // primary CTA colour
-  static const Color divider = border;
+  static Color get divider => border;
 
   // Severity/Event Colors (from Drive Details)
   static const Color severityCritical = Color(0xFFEF4444);
@@ -79,11 +86,10 @@ class AppColors {
 
 class AppGradients {
   /// Page canvas: black with a faint purple lift toward the bottom.
-  static const LinearGradient mainBackground = LinearGradient(
+  static LinearGradient get mainBackground => LinearGradient(
     begin: Alignment.topCenter,
     end: Alignment.bottomCenter,
-    stops: [0, 1],
-    colors: [Color(0xFF0B0B0E), Color(0xFF0B0B0E)],
+    colors: [AppColors.darkBackground, AppColors.darkBackground],
   );
 
   /// --gradient-brand
@@ -112,6 +118,8 @@ class AppGradients {
 }
 
 class ShimmerConstants {
-  static const shimmerBase = Color(0xFF0A0A0C);
-  static const shimmerHighlight = Color(0xFF1F1F26);
+  static Color get shimmerBase =>
+      AppColors.isLight ? const Color(0xFFE4E4EA) : const Color(0xFF0A0A0C);
+  static Color get shimmerHighlight =>
+      AppColors.isLight ? const Color(0xFFF4F4F7) : const Color(0xFF1F1F26);
 }

@@ -232,13 +232,13 @@ class _OverviewState extends State<_Overview> {
             children: [
               Row(
                 children: [
-                  const Icon(
+                  Icon(
                     Icons.bar_chart_rounded,
                     size: 16,
                     color: AppColors.textMuted,
                   ),
                   const SizedBox(width: 7),
-                  const Text(
+                  Text(
                     'Activity',
                     style: TextStyle(
                       color: AppColors.textMuted,
@@ -262,7 +262,7 @@ class _OverviewState extends State<_Overview> {
                     const SizedBox(width: 5),
                     Text(
                       unit,
-                      style: const TextStyle(
+                      style: TextStyle(
                         color: AppColors.textMuted,
                         fontSize: 14,
                       ),
@@ -279,7 +279,7 @@ class _OverviewState extends State<_Overview> {
                   for (final i in _labelIndexes(buckets.length))
                     Text(
                       buckets[i].label,
-                      style: const TextStyle(
+                      style: TextStyle(
                         color: AppColors.textMuted,
                         fontSize: 11,
                       ),
@@ -386,7 +386,7 @@ class _Habits extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (trips.isEmpty) {
-      return const GlassCard(
+      return GlassCard(
         radius: 20,
         padding: EdgeInsets.all(18),
         child: Text(
@@ -533,7 +533,7 @@ class _RewardsState extends State<_Rewards> {
                 height: 170,
                 child:
                     trend.isEmpty
-                        ? const Center(
+                        ? Center(
                           child: Text(
                             'No drives in this period.',
                             style: TextStyle(
@@ -549,7 +549,7 @@ class _RewardsState extends State<_Rewards> {
                               drawVerticalLine: false,
                               getDrawingHorizontalLine:
                                   (_) => FlLine(
-                                    color: Colors.white.withValues(alpha: 0.05),
+                                    color: AppColors.ink.withValues(alpha: 0.05),
                                     strokeWidth: 1,
                                   ),
                             ),
@@ -573,7 +573,7 @@ class _RewardsState extends State<_Rewards> {
                   const Spacer(),
                   Text(
                     '${trend.length} drives',
-                    style: const TextStyle(
+                    style: TextStyle(
                       color: AppColors.textMuted,
                       fontSize: 12,
                     ),
@@ -621,7 +621,7 @@ class _LegendDot extends StatelessWidget {
       const SizedBox(width: 6),
       Text(
         label,
-        style: const TextStyle(color: AppColors.textMuted, fontSize: 12),
+        style: TextStyle(color: AppColors.textMuted, fontSize: 12),
       ),
     ],
   );
@@ -664,7 +664,7 @@ class _RoadsSection extends StatelessWidget {
                             style: BrandText.display(size: 22),
                           ),
                           const SizedBox(height: 4),
-                          const Text(
+                          Text(
                             'Bumps and potholes found by everyone driving with vehnWay.',
                             style: TextStyle(
                               color: AppColors.textMuted,
@@ -695,7 +695,7 @@ class _RoadsSection extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 12),
-        const GlassCard(
+        GlassCard(
           radius: 20,
           padding: EdgeInsets.all(16),
           child: Column(

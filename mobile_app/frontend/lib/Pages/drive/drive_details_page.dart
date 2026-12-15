@@ -136,13 +136,13 @@ class _DriveDetailsPageState extends State<DriveDetailsPage>
         elevation: 0,
         toolbarHeight: 80,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back, color: Colors.white),
+          icon: Icon(Icons.arrow_back, color: AppColors.text),
           onPressed: () => Navigator.pop(context),
         ),
         title: Text(
           vehicleName,
-          style: const TextStyle(
-            color: Colors.white,
+          style: TextStyle(
+            color: AppColors.text,
             fontSize: 20,
             fontWeight: FontWeight.bold,
           ),
@@ -158,8 +158,8 @@ class _DriveDetailsPageState extends State<DriveDetailsPage>
                   DateFormat(
                     'dd MMM yyyy',
                   ).format(widget.drive.startTime.toIst()),
-                  style: const TextStyle(
-                    color: Colors.white70,
+                  style: TextStyle(
+                    color: AppColors.ink.withValues(alpha: 0.7),
                     fontSize: 13,
                     fontWeight: FontWeight.w500,
                   ),
@@ -219,17 +219,17 @@ class _DriveDetailsPageState extends State<DriveDetailsPage>
       borderRadius: BorderRadius.circular(20),
       backgroundColor: AppColors.darkGreyBackground,
       hasBorder: true,
-      borderColor: Colors.white.withOpacity(0.1),
+      borderColor: AppColors.ink.withOpacity(0.1),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              const Text(
+              Text(
                 "Route Preview",
                 style: TextStyle(
-                  color: Colors.white,
+                  color: AppColors.text,
                   fontWeight: FontWeight.bold,
                   fontSize: 16,
                 ),
@@ -258,9 +258,9 @@ class _DriveDetailsPageState extends State<DriveDetailsPage>
 
                   _animatedMapMove(targetCenter, targetZoom, 0.0);
                 },
-                icon: const Icon(
+                icon: Icon(
                   Icons.fit_screen_rounded,
-                  color: Colors.white54,
+                  color: AppColors.ink.withValues(alpha: 0.54),
                   size: 20,
                 ),
               ),
@@ -271,7 +271,7 @@ class _DriveDetailsPageState extends State<DriveDetailsPage>
             height: 300,
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(20),
-              border: Border.all(color: Colors.white10),
+              border: Border.all(color: AppColors.ink.withValues(alpha: 0.1)),
             ),
             child: ClipRRect(
               borderRadius: BorderRadius.circular(20),
@@ -279,10 +279,10 @@ class _DriveDetailsPageState extends State<DriveDetailsPage>
             ),
           ),
           const SizedBox(height: 12),
-          const Text(
+          Text(
             "Event Legend",
             style: TextStyle(
-              color: Colors.white,
+              color: AppColors.text,
               fontWeight: FontWeight.bold,
               fontSize: 14,
             ),
@@ -342,7 +342,7 @@ class _DriveDetailsPageState extends State<DriveDetailsPage>
                   color:
                       _currentChartIndex == index
                           ? Theme.of(context).primaryColor
-                          : Colors.white30,
+                          : AppColors.ink.withValues(alpha: 0.3),
                 ),
               );
             }),
@@ -550,8 +550,8 @@ class _DriveDetailsPageState extends State<DriveDetailsPage>
               children: [
                 Text(
                   value,
-                  style: const TextStyle(
-                    color: Colors.white,
+                  style: TextStyle(
+                    color: AppColors.text,
                     fontSize: 20,
                     fontWeight: FontWeight.bold,
                   ),
@@ -649,7 +649,7 @@ class _DriveDetailsPageState extends State<DriveDetailsPage>
                     decoration: BoxDecoration(
                       color: _getEventColor(e.type),
                       shape: BoxShape.circle,
-                      border: Border.all(color: Colors.white, width: 2),
+                      border: Border.all(color: AppColors.text, width: 2),
                       boxShadow: [
                         BoxShadow(color: Colors.black26, blurRadius: 4),
                       ],
@@ -706,7 +706,7 @@ class _DriveDetailsPageState extends State<DriveDetailsPage>
                 SizedBox(width: 8),
                 Text(
                   event.type.replaceAll('_', ' ').toUpperCase(),
-                  style: TextStyle(color: Colors.white, fontSize: 16),
+                  style: TextStyle(color: AppColors.text, fontSize: 16),
                 ),
               ],
             ),
@@ -765,7 +765,7 @@ class _DriveDetailsPageState extends State<DriveDetailsPage>
     if (presentTypes.isEmpty && legendItems.length == 2) {
       return Text(
         "No events detected in this drive.",
-        style: TextStyle(color: Colors.white54, fontSize: 12),
+        style: TextStyle(color: AppColors.ink.withValues(alpha: 0.54), fontSize: 12),
       );
     }
 
@@ -788,7 +788,7 @@ class _DriveDetailsPageState extends State<DriveDetailsPage>
                 SizedBox(width: 6),
                 Text(
                   e.key,
-                  style: TextStyle(color: Colors.white70, fontSize: 12),
+                  style: TextStyle(color: AppColors.ink.withValues(alpha: 0.7), fontSize: 12),
                 ),
               ],
             );
@@ -830,7 +830,7 @@ class _DriveDetailsPageState extends State<DriveDetailsPage>
                         Text(
                           "[${p.latitude.toStringAsFixed(6)}, ${p.longitude.toStringAsFixed(6)}]",
                           style: TextStyle(
-                            color: Colors.white70,
+                            color: AppColors.ink.withValues(alpha: 0.7),
                             fontFamily: 'monospace',
                             fontSize: 12,
                           ),

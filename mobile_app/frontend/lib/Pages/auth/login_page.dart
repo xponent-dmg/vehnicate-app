@@ -132,24 +132,24 @@ class _LoginPageState extends State<LoginPage> {
       builder:
           (context) => AlertDialog(
             backgroundColor: AppColors.background,
-            title: const Text(
+            title: Text(
               "Reset Password",
-              style: TextStyle(color: Colors.white),
+              style: TextStyle(color: AppColors.text),
             ),
             content: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                const Text(
+                Text(
                   "Enter your email address to receive a password reset link.",
-                  style: TextStyle(color: Colors.white70),
+                  style: TextStyle(color: AppColors.ink.withValues(alpha: 0.7)),
                 ),
                 const SizedBox(height: 20),
                 TextField(
                   controller: emailResetController,
-                  style: const TextStyle(color: Colors.white),
+                  style: TextStyle(color: AppColors.text),
                   decoration: InputDecoration(
                     hintText: "Email",
-                    hintStyle: TextStyle(color: Colors.white.withOpacity(0.5)),
+                    hintStyle: TextStyle(color: AppColors.ink.withOpacity(0.5)),
                     enabledBorder: OutlineInputBorder(
                       borderSide: BorderSide(color: AppColors.border),
                     ),
@@ -163,9 +163,9 @@ class _LoginPageState extends State<LoginPage> {
             actions: [
               TextButton(
                 onPressed: () => Navigator.pop(context),
-                child: const Text(
+                child: Text(
                   "Cancel",
-                  style: TextStyle(color: Colors.white70),
+                  style: TextStyle(color: AppColors.ink.withValues(alpha: 0.7)),
                 ),
               ),
               ElevatedButton(
@@ -201,9 +201,9 @@ class _LoginPageState extends State<LoginPage> {
                 style: ElevatedButton.styleFrom(
                   backgroundColor: AppColors.buttonBlue,
                 ),
-                child: const Text(
+                child: Text(
                   "Send Link",
-                  style: TextStyle(color: Colors.white),
+                  style: TextStyle(color: AppColors.text),
                 ),
               ),
             ],
@@ -236,7 +236,7 @@ class _LoginPageState extends State<LoginPage> {
                     const SizedBox(height: 24),
                     Text('vehnWay', style: BrandText.display(size: 40)),
                     const SizedBox(height: 6),
-                    const Text(
+                    Text(
                       'calm in the chaos',
                       style: TextStyle(
                         fontSize: 16,
@@ -257,15 +257,15 @@ class _LoginPageState extends State<LoginPage> {
                         controller: _emailController,
                         keyboardType: TextInputType.emailAddress,
                         textInputAction: TextInputAction.next,
-                        style: const TextStyle(color: Colors.white),
+                        style: TextStyle(color: AppColors.text),
                         decoration: InputDecoration(
                           hintText: 'Email address',
                           hintStyle: TextStyle(
-                            color: Colors.white.withOpacity(0.6),
+                            color: AppColors.ink.withOpacity(0.6),
                           ),
                           prefixIcon: Icon(
                             Icons.email_outlined,
-                            color: Colors.white.withOpacity(0.6),
+                            color: AppColors.ink.withOpacity(0.6),
                           ),
                           border: InputBorder.none,
                           enabledBorder: InputBorder.none,
@@ -304,22 +304,22 @@ class _LoginPageState extends State<LoginPage> {
                         controller: _passwordController,
                         obscureText: !_isPasswordVisible,
                         textInputAction: TextInputAction.done,
-                        style: const TextStyle(color: Colors.white),
+                        style: TextStyle(color: AppColors.text),
                         decoration: InputDecoration(
                           hintText: 'Password',
                           hintStyle: TextStyle(
-                            color: Colors.white.withOpacity(0.6),
+                            color: AppColors.ink.withOpacity(0.6),
                           ),
                           prefixIcon: Icon(
                             Icons.lock_outline,
-                            color: Colors.white.withOpacity(0.6),
+                            color: AppColors.ink.withOpacity(0.6),
                           ),
                           suffixIcon: IconButton(
                             icon: Icon(
                               _isPasswordVisible
                                   ? Icons.visibility
                                   : Icons.visibility_off,
-                              color: Colors.white.withOpacity(0.6),
+                              color: AppColors.ink.withOpacity(0.6),
                             ),
                             onPressed: () {
                               setState(() {
@@ -387,7 +387,7 @@ class _LoginPageState extends State<LoginPage> {
                     Row(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        const Text(
+                        Text(
                           "New here? ",
                           style: TextStyle(color: AppColors.textMuted),
                         ),

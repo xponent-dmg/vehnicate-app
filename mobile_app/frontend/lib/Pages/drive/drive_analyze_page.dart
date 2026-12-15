@@ -15,7 +15,7 @@ import 'package:vehnway/Widgets/glass_lite_container.dart';
 class DriveAnalyzeConstants {
   // Colors
   // static const Color primaryBackground = Color(0xFF01010D);
-  static const Color cardBackground = AppColors.background;
+  static Color cardBackground = AppColors.background;
   static const Color accentPurple = AppColors.mutedPurple;
   static const Color lightPurple = AppColors.vividPurple;
   static const Color darkPurple = AppColors.deepPurpleAccent;
@@ -24,38 +24,38 @@ class DriveAnalyzeConstants {
   static const Color warningRed = AppColors.danger;
 
   // Text Styles
-  static const TextStyle titleStyle = TextStyle(
-    color: Colors.white,
+  static TextStyle titleStyle = TextStyle(
+    color: AppColors.text,
     fontSize: 24,
     fontWeight: FontWeight.w700,
   );
 
-  static const TextStyle subtitleStyle = TextStyle(
-    color: Colors.white70,
+  static TextStyle subtitleStyle = TextStyle(
+    color: AppColors.ink.withValues(alpha: 0.7),
     fontSize: 16,
     fontWeight: FontWeight.w500,
   );
 
-  static const TextStyle carNameStyle = TextStyle(
-    color: Colors.white,
+  static TextStyle carNameStyle = TextStyle(
+    color: AppColors.text,
     fontSize: 16,
     fontWeight: FontWeight.w600,
   );
 
-  static const TextStyle dateStyle = TextStyle(
-    color: Colors.white70,
+  static TextStyle dateStyle = TextStyle(
+    color: AppColors.ink.withValues(alpha: 0.7),
     fontSize: 12,
     fontWeight: FontWeight.w500,
   );
 
-  static const TextStyle metricStyle = TextStyle(
-    color: Colors.white,
+  static TextStyle metricStyle = TextStyle(
+    color: AppColors.text,
     fontSize: 14,
     fontWeight: FontWeight.w500,
   );
 
-  static const TextStyle scoreStyle = TextStyle(
-    color: Colors.white,
+  static TextStyle scoreStyle = TextStyle(
+    color: AppColors.text,
     fontSize: 18,
     fontWeight: FontWeight.w700,
   );
@@ -193,20 +193,20 @@ class DriveAnalyzePageState extends State<DriveAnalyzePage> {
                           children: [
                             SizedBox(
                               height: visibleHeight,
-                              child: const Center(
+                              child: Center(
                                 child: Column(
                                   mainAxisSize: MainAxisSize.min,
                                   children: [
                                     Icon(
                                       Icons.route_rounded,
-                                      color: Colors.white54,
+                                      color: AppColors.ink.withValues(alpha: 0.54),
                                       size: 42,
                                     ),
                                     SizedBox(height: 14),
                                     Text(
                                       'Start a drive to see your analytics',
                                       style: TextStyle(
-                                        color: Colors.white,
+                                        color: AppColors.text,
                                         fontSize: 20,
                                         fontWeight: FontWeight.bold,
                                       ),
@@ -216,7 +216,7 @@ class DriveAnalyzePageState extends State<DriveAnalyzePage> {
                                     Text(
                                       'Your drive stats and trends will appear here.',
                                       style: TextStyle(
-                                        color: Colors.white70,
+                                        color: AppColors.ink.withValues(alpha: 0.7),
                                         fontSize: 14,
                                       ),
                                       textAlign: TextAlign.center,
@@ -394,8 +394,8 @@ class DriveAnalyzePageState extends State<DriveAnalyzePage> {
                 children: [
                   Text(
                     carName,
-                    style: const TextStyle(
-                      color: Colors.white,
+                    style: TextStyle(
+                      color: AppColors.text,
                       fontSize: 18,
                       fontWeight: FontWeight.bold,
                     ),
