@@ -76,14 +76,7 @@ class LastDriveStatsCard extends StatelessWidget {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              const Text(
-                "Last drive",
-                style: TextStyle(
-                  color: AppColors.text,
-                  fontSize: 18,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
+              Text("Last drive", style: BrandText.display(size: 20)),
               Container(
                 padding: const EdgeInsets.symmetric(
                   horizontal: 10,

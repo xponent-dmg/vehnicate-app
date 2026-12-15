@@ -35,14 +35,14 @@ class BrandText {
     fontFeatures: const [FontFeature.tabularFigures()],
   );
 
-  /// Display headings (.display-heading).
+  /// Headings: Ledger serif, as used for h1–h3 on vehnicate.com.
   static TextStyle display({double size = 30, Color color = AppColors.text}) =>
-      GoogleFonts.inter(
+      GoogleFonts.ledger(
         fontSize: size,
         color: color,
-        fontWeight: FontWeight.w600,
-        height: 1.05,
-        letterSpacing: -size * 0.04,
+        fontWeight: FontWeight.w400,
+        height: 1.15,
+        letterSpacing: -size * 0.01,
       );
 }
 

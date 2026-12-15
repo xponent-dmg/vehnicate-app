@@ -104,6 +104,25 @@ class App extends StatelessWidget {
   }
 }
 
+TextTheme _textTheme(TextTheme base) {
+  // Body copy in Inter; headings in Ledger, matching vehnicate.com.
+  final body = GoogleFonts.interTextTheme(
+    base,
+  ).apply(bodyColor: AppColors.textBody, displayColor: AppColors.text);
+  final head = GoogleFonts.ledgerTextTheme(
+    base,
+  ).apply(bodyColor: AppColors.text, displayColor: AppColors.text);
+  return body.copyWith(
+    displayLarge: head.displayLarge,
+    displayMedium: head.displayMedium,
+    displaySmall: head.displaySmall,
+    headlineLarge: head.headlineLarge,
+    headlineMedium: head.headlineMedium,
+    headlineSmall: head.headlineSmall,
+    titleLarge: head.titleLarge,
+  );
+}
+
 ThemeData _buildTheme() {
   final base = ThemeData(brightness: Brightness.dark, useMaterial3: true);
   final pill = RoundedRectangleBorder(borderRadius: BorderRadius.circular(999));
@@ -115,9 +134,7 @@ ThemeData _buildTheme() {
     primaryColor: AppColors.primary,
     scaffoldBackgroundColor: AppColors.darkBackground,
     canvasColor: AppColors.darkBackground,
-    textTheme: GoogleFonts.interTextTheme(
-      base.textTheme,
-    ).apply(bodyColor: AppColors.textBody, displayColor: AppColors.text),
+    textTheme: _textTheme(base.textTheme),
     colorScheme: const ColorScheme.dark(
       primary: AppColors.heroPink,
       onPrimary: Colors.white,

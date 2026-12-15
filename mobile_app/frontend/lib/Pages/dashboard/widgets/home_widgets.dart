@@ -180,14 +180,7 @@ class SectionHeader extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(4, 0, 4, 10),
       child: Row(
         children: [
-          Text(
-            title,
-            style: const TextStyle(
-              color: AppColors.text,
-              fontSize: 17,
-              fontWeight: FontWeight.w600,
-            ),
-          ),
+          Text(title, style: BrandText.display(size: 20)),
           const Spacer(),
           if (action != null)
             GestureDetector(

@@ -1,9 +1,10 @@
 import 'dart:io';
 import 'package:flutter/material.dart';
+import 'package:vehnway/Pages/dashboard/widgets/home_widgets.dart';
+import 'package:vehnway/Widgets/brand/brand.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:image_cropper/image_cropper.dart';
 
-import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:provider/provider.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:vehnway/Providers/user_provider.dart';
@@ -420,412 +421,327 @@ class _ProfilePageState extends State<ProfilePage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: Container(
-        height: MediaQuery.of(context).size.height,
-        width: MediaQuery.of(context).size.width,
-        decoration: BoxDecoration(gradient: ProfileConstants.gradient),
+      backgroundColor: AppColors.darkBackground,
+      body: BrandBackground(
         child: SafeArea(
           child: RefreshIndicator(
             onRefresh: () async {
               await Provider.of<UserProvider>(context, listen: false).refresh();
             },
-            color: ProfileConstants.accentPurple,
-            backgroundColor: ProfileConstants.cardBackground,
-            child: SingleChildScrollView(
-              physics: const AlwaysScrollableScrollPhysics(),
-              padding: EdgeInsets.only(bottom: 25),
-              child: Column(
-                children: [
-                  _buildHeader(context),
-                  _buildProfileSection(context),
-                  _buildStatsSection(),
-                  const SizedBox(height: 14),
-                  _buildPersonalInfoSection(context),
-                  const SizedBox(height: 30),
-                  _buildSettingsSection(),
-                ],
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
+            child: Consumer<UserProvider>(
+              builder: (context, userProvider, _) {
+                final user = userProvider.currentUser;
+                return ListView(
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  padding: const EdgeInsets.fromLTRB(16, 4, 16, 32),
+                  children: [
+                    // ── Top bar ──────────────────────────────────────────
+                    Row(
+                      children: [
+                        _CircleButton(
+                          icon: Icons.arrow_back_ios_new_rounded,
+                          onTap: () => Navigator.pop(context),
+                        ),
+                        Expanded(
+                          child: Text(
+                            'Profile',
+                            textAlign: TextAlign.center,
+                            style: BrandText.display(size: 22),
+                          ),
+                        ),
+                        const SizedBox(width: 44),
+                      ],
+                    ),
+                    const SizedBox(height: 24),
 
-  Widget _buildHeader(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 8),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          IconButton(
-            onPressed: () => Navigator.pop(context),
-            icon: Icon(Icons.arrow_back_ios_new_rounded, color: Colors.white),
-          ),
-          _buildLogoutButton(context),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildLogoutButton(BuildContext context) {
-    return GestureDetector(
-      onTap: () => _showLogoutDialog(context),
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-        decoration: BoxDecoration(
-          border: Border.all(color: ProfileConstants.logoutRed),
-          borderRadius: BorderRadius.circular(10),
-        ),
-        child: const Text('Log out', style: ProfileConstants.logoutStyle),
-      ),
-    );
-  }
-
-  Widget _buildProfileSection(BuildContext context) {
-    return Consumer<UserProvider>(
-      builder: (context, userProvider, child) {
-        final user = userProvider.currentUser;
-        return Column(
-          children: [
-            _buildAvatar(),
-            const SizedBox(height: 16),
-            Text(user?.name ?? 'Guest', style: ProfileConstants.nameStyle),
-            const SizedBox(height: 4),
-            Text(
-              '@${user?.username ?? 'Guest'}',
-              style: ProfileConstants.usernameStyle,
-            ),
-          ],
-        );
-      },
-    );
-  }
-
-  Widget _buildAvatar() {
-    return Consumer<UserProvider>(
-      builder: (context, userProvider, child) {
-        final user = userProvider.currentUser;
-        final profilePic = user?.profilePictureUrl;
-
-        return Stack(
-          clipBehavior: Clip.none,
-          children: [
-            Hero(
-              tag: 'profile-avatar',
-              child: Avatar(
-                imageUrl: profilePic,
-                size: ProfileConstants.avatarSize,
-              ),
-            ),
-            Positioned(
-              bottom: -10,
-              right: -10,
-              child: IconButton(
-                onPressed: _pickAndUploadImage,
-                icon: const Icon(FontAwesomeIcons.penToSquare),
-                color: Colors.white,
-                iconSize: 18,
-              ),
-            ),
-          ],
-        );
-      },
-    );
-  }
-
-  Widget _buildStatsSection() {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
-      child: Consumer<UserProvider>(
-        builder: (context, userProvider, child) {
-          final user = userProvider.currentUser;
-          final liquid = user?.liquidEllar ?? 0;
-          final frozen = user?.frozenEllar ?? 0;
-
-          return Column(
-            children: [
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                children: [
-                  _buildStatMetric(
-                    icon: FontAwesomeIcons.road,
-                    iconColor: Colors.blueGrey,
-                    value: (user?.distance ?? 0).toInt(),
-                    unit: 'km',
-                    label: 'Covered',
-                    backgroundColor: Theme.of(
-                      context,
-                    ).primaryColor.withAlpha(70),
-                  ),
-                  _buildStatMetric(
-                    icon: FontAwesomeIcons.droplet,
-                    iconColor: Colors.cyan,
-                    value: liquid,
-                    unit: '',
-                    label: 'Liquid Ellar',
-                    backgroundColor: Theme.of(
-                      context,
-                    ).primaryColor.withAlpha(70),
-                  ),
-                  _buildStatMetric(
-                    icon: FontAwesomeIcons.snowflake,
-                    iconColor: Colors.lightBlueAccent,
-                    value: frozen,
-                    unit: '',
-                    label: 'Frozen Ellar',
-                    backgroundColor: Theme.of(
-                      context,
-                    ).primaryColor.withAlpha(70),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 30),
-              Container(
-                height: 2,
-                decoration: BoxDecoration(
-                  color: ProfileConstants.dividerColor,
-                  borderRadius: BorderRadius.circular(67),
-                ),
-              ),
-            ],
-          );
-        },
-      ),
-    );
-  }
-
-  Widget _buildStatMetric({
-    required IconData icon,
-    required int value,
-    required String unit,
-    required String label,
-    required Color backgroundColor,
-    required Color iconColor,
-  }) {
-    return Column(
-      children: [
-        Container(
-          width: ProfileConstants.metricCircleSize,
-          height: ProfileConstants.metricCircleSize,
-          decoration: BoxDecoration(
-            color: backgroundColor,
-            shape: BoxShape.circle,
-          ),
-          child: Center(
-            child: Icon(
-              icon,
-              color:
-                  (value > 0)
-                      ? iconColor
-                      : const Color.fromARGB(255, 218, 218, 218),
-              size: 32,
-            ),
-          ),
-        ),
-        const SizedBox(height: 8),
-        SizedBox(
-          width: 64,
-          child: Text(
-            unit.isEmpty ? value.toString() : '${value.toString()} $unit',
-            textAlign: TextAlign.center,
-            style: ProfileConstants.metricLabelStyle,
-          ),
-        ),
-        SizedBox(
-          width: 64,
-          child: Text(
-            label,
-            textAlign: TextAlign.center,
-            style: ProfileConstants.metricLabelStyle,
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildPersonalInfoSection(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 30),
-      child: Consumer<UserProvider>(
-        builder: (context, userProvider, child) {
-          final user = userProvider.currentUser;
-          return Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  const Text(
-                    'Personal Information',
-                    style: ProfileConstants.sectionTitleStyle,
-                  ),
-                  TextButton(
-                    onPressed: () => _showEditUserDetailsOverlay(context),
-                    child: Text(
-                      'Edit',
-                      style: ProfileConstants.labelStyle.copyWith(
-                        color: Theme.of(context).primaryColor,
-                        fontWeight: FontWeight.bold,
+                    // ── Identity ─────────────────────────────────────────
+                    Center(
+                      child: Stack(
+                        clipBehavior: Clip.none,
+                        children: [
+                          Hero(
+                            tag: 'profile-avatar',
+                            child: Avatar(
+                              imageUrl: user?.profilePictureUrl,
+                              size: 104,
+                            ),
+                          ),
+                          Positioned(
+                            right: -2,
+                            bottom: -2,
+                            child: Material(
+                              shape: const CircleBorder(
+                                side: BorderSide(color: Colors.black, width: 3),
+                              ),
+                              color: AppColors.brandPink,
+                              child: InkWell(
+                                customBorder: const CircleBorder(),
+                                onTap: _pickAndUploadImage,
+                                child: const Padding(
+                                  padding: EdgeInsets.all(8),
+                                  child: Icon(
+                                    Icons.camera_alt_rounded,
+                                    size: 16,
+                                    color: Colors.white,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
                     ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 8),
-              _buildInfoRow(
-                'Email',
-                user?.email ?? 'not provided',
-                isFirst: true,
-              ),
-              SizedBox(height: 3),
-              _buildInfoRow('Phone', user?.phone ?? 'not provided'),
-              SizedBox(height: 3),
-              _buildInfoRow(
-                'Address',
-                user?.address ?? 'not provided',
-                isLast: true,
-              ),
-            ],
-          );
-        },
+                    const SizedBox(height: 16),
+                    Text(
+                      user?.name ?? 'Guest',
+                      textAlign: TextAlign.center,
+                      style: BrandText.display(size: 28),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      '@${user?.username ?? 'guest'}',
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(
+                        color: AppColors.textMuted,
+                        fontSize: 14,
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                    Center(
+                      child: SizedBox(
+                        width: 160,
+                        child: BrandButton(
+                          label: 'Edit profile',
+                          icon: Icons.edit_outlined,
+                          height: 44,
+                          secondary: true,
+                          onPressed: () => _showEditUserDetailsOverlay(context),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 26),
+                    const StatsStrip(),
+                    const SizedBox(height: 28),
+
+                    // ── Account ──────────────────────────────────────────
+                    const _GroupTitle('Account'),
+                    _Group(
+                      children: [
+                        _Row(
+                          icon: Icons.mail_outline_rounded,
+                          label: 'Email',
+                          value: user?.email ?? 'Not provided',
+                        ),
+                        _Row(
+                          icon: Icons.phone_outlined,
+                          label: 'Phone',
+                          value: user?.phone ?? 'Not provided',
+                          onTap: () => _showEditUserDetailsOverlay(context),
+                        ),
+                        _Row(
+                          icon: Icons.home_outlined,
+                          label: 'Address',
+                          value: user?.address ?? 'Not provided',
+                          onTap: () => _showEditUserDetailsOverlay(context),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 24),
+
+                    // ── Preferences ──────────────────────────────────────
+                    const _GroupTitle('Preferences'),
+                    _Group(
+                      children: [
+                        _Row(
+                          icon: Icons.notifications_none_rounded,
+                          label: 'Notifications',
+                          trailing: Switch(
+                            value: false,
+                            onChanged:
+                                (_) => CustomSnackBar.showInfo(
+                                  context,
+                                  'Feature not yet implemented',
+                                ),
+                          ),
+                        ),
+                        _Row(
+                          icon: Icons.dark_mode_outlined,
+                          label: 'Dark mode',
+                          trailing: Switch(
+                            value: true,
+                            onChanged:
+                                (_) => CustomSnackBar.showInfo(
+                                  context,
+                                  'Feature not yet implemented',
+                                ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 24),
+
+                    // ── Session ──────────────────────────────────────────
+                    _Group(
+                      children: [
+                        _Row(
+                          icon: Icons.logout_rounded,
+                          label: 'Log out',
+                          danger: true,
+                          onTap: () => _showLogoutDialog(context),
+                        ),
+                        _Row(
+                          icon: Icons.delete_outline_rounded,
+                          label: 'Delete account',
+                          danger: true,
+                          onTap: () => _showDeleteAccountDialog(context),
+                        ),
+                      ],
+                    ),
+                  ],
+                );
+              },
+            ),
+          ),
+        ),
       ),
     );
   }
+}
 
-  Widget _buildSettingsSection() {
+class _CircleButton extends StatelessWidget {
+  const _CircleButton({required this.icon, required this.onTap});
+  final IconData icon;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: AppColors.cardFill,
+      shape: const CircleBorder(side: BorderSide(color: AppColors.border)),
+      child: InkWell(
+        customBorder: const CircleBorder(),
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.all(12),
+          child: Icon(icon, size: 18, color: AppColors.textBody),
+        ),
+      ),
+    );
+  }
+}
+
+class _GroupTitle extends StatelessWidget {
+  const _GroupTitle(this.text);
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 30),
+      padding: const EdgeInsets.fromLTRB(6, 0, 6, 10),
+      child: Text(
+        text,
+        style: const TextStyle(
+          color: AppColors.textMuted,
+          fontSize: 13,
+          fontWeight: FontWeight.w600,
+        ),
+      ),
+    );
+  }
+}
+
+class _Group extends StatelessWidget {
+  const _Group({required this.children});
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) {
+    return GlassCard(
+      radius: 20,
+      padding: EdgeInsets.zero,
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text('Settings', style: ProfileConstants.sectionTitleStyle),
-          const SizedBox(height: 8),
-          _buildSettingRow('Notification', false, isFirst: true),
-          SizedBox(height: 3),
-          _buildSettingRow('Dark Mode', true),
-          SizedBox(height: 3),
-          // GestureDetector(
-          //   onTap: () => _showUpdateVehicleOverlay(context),
-          //   child: _buildInfoRow('Update Vehicle Details', '', isLast: false),
-          // ),
-          // SizedBox(height: 3),
-          _buildDeleteAccountRow(),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildInfoRow(
-    String label,
-    String value, {
-    bool isFirst = false,
-    bool isLast = false,
-  }) {
-    return Container(
-      height: ProfileConstants.cardHeight,
-      padding: const EdgeInsets.symmetric(horizontal: 15),
-      decoration: BoxDecoration(
-        color: const Color.fromARGB(255, 14, 14, 26),
-        borderRadius: BorderRadius.only(
-          topLeft: Radius.circular(isFirst ? ProfileConstants.cardRadius : 0),
-          topRight: Radius.circular(isFirst ? ProfileConstants.cardRadius : 0),
-          bottomLeft: Radius.circular(isLast ? ProfileConstants.cardRadius : 0),
-          bottomRight: Radius.circular(
-            isLast ? ProfileConstants.cardRadius : 0,
-          ),
-        ),
-      ),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          Text(label, style: ProfileConstants.labelStyle),
-          Flexible(
-            child: Text(
-              value,
-              style: ProfileConstants.valueStyle,
-              textAlign: TextAlign.right,
-              overflow: TextOverflow.ellipsis,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildSettingRow(
-    String label,
-    bool isEnabled, {
-    bool isFirst = false,
-  }) {
-    return GestureDetector(
-      onTap: () {
-        CustomSnackBar.showInfo(context, 'Feature not yet implemented');
-      },
-      child: Container(
-        height: ProfileConstants.cardHeight,
-        padding: const EdgeInsets.symmetric(horizontal: 15),
-        decoration: BoxDecoration(
-          color: ProfileConstants.cardBackground,
-          borderRadius: BorderRadius.only(
-            topLeft: Radius.circular(isFirst ? ProfileConstants.cardRadius : 0),
-            topRight: Radius.circular(
-              isFirst ? ProfileConstants.cardRadius : 0,
-            ),
-          ),
-        ),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Text(label, style: ProfileConstants.labelStyle),
-            _buildToggleSwitch(isEnabled),
+          for (var i = 0; i < children.length; i++) ...[
+            children[i],
+            if (i < children.length - 1)
+              const Divider(height: 1, indent: 62, color: AppColors.border),
           ],
-        ),
+        ],
       ),
     );
   }
+}
 
-  Widget _buildToggleSwitch(bool isEnabled) {
-    return Container(
-      width: 38,
-      height: 20,
-      decoration: BoxDecoration(
-        color:
-            isEnabled
-                ? Theme.of(context).primaryColor.withAlpha(70)
-                : Colors.grey.withAlpha(70),
-        borderRadius: BorderRadius.circular(20),
-      ),
-      child: Align(
-        alignment: isEnabled ? Alignment.centerRight : Alignment.centerLeft,
-        child: Container(
-          width: 14,
-          height: 14,
-          margin: const EdgeInsets.symmetric(horizontal: 3),
-          decoration: BoxDecoration(
-            color: isEnabled ? Theme.of(context).primaryColor : Colors.grey,
-            shape: BoxShape.circle,
-          ),
-        ),
-      ),
-    );
-  }
+class _Row extends StatelessWidget {
+  const _Row({
+    required this.icon,
+    required this.label,
+    this.value,
+    this.trailing,
+    this.onTap,
+    this.danger = false,
+  });
 
-  Widget _buildDeleteAccountRow() {
-    return GestureDetector(
-      onTap: () => _showDeleteAccountDialog(context),
-      child: Container(
-        height: ProfileConstants.cardHeight,
-        padding: const EdgeInsets.symmetric(horizontal: 16),
-        decoration: BoxDecoration(
-          color: ProfileConstants.cardBackground,
-          borderRadius: BorderRadius.only(
-            bottomLeft: Radius.circular(ProfileConstants.cardRadius),
-            bottomRight: Radius.circular(ProfileConstants.cardRadius),
-          ),
-        ),
-        child: const Center(
-          child: Text('Delete Account', style: ProfileConstants.deleteStyle),
+  final IconData icon;
+  final String label;
+  final String? value;
+  final Widget? trailing;
+  final VoidCallback? onTap;
+  final bool danger;
+
+  @override
+  Widget build(BuildContext context) {
+    final accent = danger ? AppColors.error : AppColors.lightPurple;
+    return InkWell(
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+        child: Row(
+          children: [
+            Container(
+              padding: const EdgeInsets.all(8),
+              decoration: BoxDecoration(
+                color: accent.withValues(alpha: 0.14),
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: Icon(icon, size: 18, color: accent),
+            ),
+            const SizedBox(width: 14),
+            Text(
+              label,
+              style: TextStyle(
+                color: danger ? AppColors.error : AppColors.text,
+                fontSize: 15,
+                fontWeight: FontWeight.w500,
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child:
+                  value == null
+                      ? const SizedBox()
+                      : Text(
+                        value!,
+                        textAlign: TextAlign.right,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          color: AppColors.textMuted,
+                          fontSize: 14,
+                        ),
+                      ),
+            ),
+            if (trailing != null)
+              trailing!
+            else if (onTap != null)
+              const Padding(
+                padding: EdgeInsets.only(left: 6),
+                child: Icon(
+                  Icons.chevron_right_rounded,
+                  color: AppColors.textMuted,
+                ),
+              ),
+          ],
         ),
       ),
     );
