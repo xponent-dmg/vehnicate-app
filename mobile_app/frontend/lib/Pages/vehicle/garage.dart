@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:vehnway/Widgets/car_avatar.dart';
 import 'package:vehnway/Widgets/glass_lite_container.dart';
 import 'package:vehnway/Widgets/star_refresh_indicator.dart';
 import 'package:provider/provider.dart';
@@ -370,9 +371,6 @@ class GaragePageState extends State<GaragePage> {
   }
 
   Widget _buildVehicleCard(Vehicle vehicle) {
-    // Placeholder data
-    final String image = 'assets/images/vehicle_def.png';
-
     return GlassLiteContainer(
       margin: const EdgeInsets.only(bottom: 20),
       height: 150,
@@ -391,15 +389,10 @@ class GaragePageState extends State<GaragePage> {
                 // Car Image Area
                 Hero(
                   tag: 'vehicle_image_${vehicle.id}',
-                  child: Container(
+                  child: SizedBox(
                     width: 110,
                     height: 100,
-                    decoration: BoxDecoration(
-                      image: DecorationImage(
-                        image: AssetImage(image),
-                        fit: BoxFit.contain,
-                      ),
-                    ),
+                    child: CarAvatar(vehicle: vehicle),
                   ),
                 ),
                 const SizedBox(width: 16),

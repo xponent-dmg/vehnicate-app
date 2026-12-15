@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:vehnway/Widgets/car_avatar.dart';
 import 'package:vehnway/Widgets/glass_lite_container.dart';
 import 'package:provider/provider.dart';
 import 'package:vehnway/Providers/vehicle_provider.dart';
@@ -95,13 +96,11 @@ class _VehicleDetailsPageState extends State<VehicleDetailsPage> {
           children: [
             Hero(
               tag: 'vehicle_image_${widget.vehicle.id}',
-              child: Container(
-                height: 200,
-                decoration: const BoxDecoration(
-                  image: DecorationImage(
-                    image: AssetImage("assets/images/vehicle_def.png"),
-                    fit: BoxFit.contain,
-                  ),
+              child: GestureDetector(
+                onTap: () => showCarAvatarPicker(context, widget.vehicle),
+                child: SizedBox(
+                  height: 200,
+                  child: CarAvatar(vehicle: widget.vehicle),
                 ),
               ),
             ),

@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:vehnway/Widgets/car_avatar.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_foreground_task/flutter_foreground_task.dart';
 import 'package:permission_handler/permission_handler.dart';
@@ -248,19 +249,42 @@ class _StartCardState extends State<StartCard> {
                 ),
                 if (vehicle != null)
                   Positioned(
-                    right: -10,
-                    bottom: 6,
-                    width: 230,
+                    right: 14,
+                    bottom: 0,
+                    width: 140,
+                    height: 120,
                     child: GestureDetector(
-                      onTap:
-                          () => Navigator.pushNamed(
-                            context,
-                            '/vehicle-details',
-                            arguments: vehicle,
+                      onTap: () => showCarAvatarPicker(context, vehicle),
+                      child: Stack(
+                        clipBehavior: Clip.none,
+                        children: [
+                          Positioned.fill(
+                            child: Hero(
+                              tag: 'vehicle_image_${vehicle.id}',
+                              child: CarAvatar(vehicle: vehicle),
+                            ),
                           ),
-                      child: Hero(
-                        tag: 'vehicle_image_${vehicle.id}',
-                        child: Image.asset('assets/images/vehicle_def.png'),
+                          Positioned(
+                            right: 0,
+                            bottom: 4,
+                            child: Container(
+                              padding: const EdgeInsets.all(6),
+                              decoration: BoxDecoration(
+                                shape: BoxShape.circle,
+                                color: AppColors.brandPink,
+                                border: Border.all(
+                                  color: Colors.black,
+                                  width: 2,
+                                ),
+                              ),
+                              child: const Icon(
+                                Icons.edit_rounded,
+                                size: 13,
+                                color: Colors.white,
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
                     ),
                   ),
