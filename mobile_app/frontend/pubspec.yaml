@@ -157,9 +157,10 @@ flutter:
   # see https://flutter.dev/to/font-from-package
 flutter_launcher_icons:
   android: true
-  image_path: "assets/images/vehnway_logo_padded.png"
-  adaptive_icon_background: "#1a1a1a"
-  adaptive_icon_foreground: "assets/images/vehnway_logo_padded.png"
+  image_path: "assets/images/vehnicate_icon.png"
+  adaptive_icon_background: "#000000"
+  adaptive_icon_foreground: "assets/images/vehnicate_icon_fg.png"
+  adaptive_icon_monochrome: "assets/images/vehnicate_icon_fg.png"
   min_sdk_android: 21
 flutter_intl:
   enabled: true
