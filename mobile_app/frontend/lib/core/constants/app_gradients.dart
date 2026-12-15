@@ -26,8 +26,8 @@ class AppColors {
   // Hairlines / glass
   static const Color border = Color(0x1FFFFFFF); // 12% white
   static const Color borderStrong = Color(0x3DFFFFFF); // 24% white
-  static const Color cardFill = Color(0x0DFFFFFF); // 5% white
-  static const Color cardBorder = Color(0x33BE326C); // 20% brand pink
+  static const Color cardFill = Color(0xFF16161A); // flat card surface
+  static const Color cardBorder = Color(0x0FFFFFFF); // faint hairline
 
   // ── Legacy names, re-pointed at the new palette ───────────────────────────
   static const Color primary = heroPink;
@@ -82,8 +82,8 @@ class AppGradients {
   static const LinearGradient mainBackground = LinearGradient(
     begin: Alignment.topCenter,
     end: Alignment.bottomCenter,
-    stops: [0, 0.65, 1],
-    colors: [Color(0xFF000000), Color(0xFF07040C), Color(0xFF14061F)],
+    stops: [0, 1],
+    colors: [Color(0xFF0B0B0E), Color(0xFF0B0B0E)],
   );
 
   /// --gradient-brand

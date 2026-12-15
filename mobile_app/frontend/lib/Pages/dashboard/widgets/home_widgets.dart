@@ -62,49 +62,138 @@ class _StatTile extends StatelessWidget {
   final String? unit;
 
   @override
+  Widget build(BuildContext context) => StatTile(
+    icon: icon,
+    label: label,
+    value: value,
+    unit: unit,
+    iconColor: color,
+  );
+}
+
+/// Reference-style tile: small icon + label on top, big light number below.
+class StatTile extends StatelessWidget {
+  const StatTile({
+    super.key,
+    required this.icon,
+    required this.label,
+    required this.value,
+    this.unit,
+    this.iconColor = AppColors.textMuted,
+    this.trailing,
+    this.onTap,
+  });
+
+  final IconData icon;
+  final String label;
+  final String value;
+  final String? unit;
+  final Color iconColor;
+  final Widget? trailing;
+  final VoidCallback? onTap;
+
+  @override
   Widget build(BuildContext context) {
     return GlassCard(
-      radius: 18,
-      padding: const EdgeInsets.fromLTRB(14, 14, 12, 14),
+      radius: 22,
+      onTap: onTap,
+      padding: const EdgeInsets.fromLTRB(16, 16, 14, 18),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Container(
-            padding: const EdgeInsets.all(7),
-            decoration: BoxDecoration(
-              color: color.withValues(alpha: 0.16),
-              borderRadius: BorderRadius.circular(10),
-            ),
-            child: Icon(icon, color: color, size: 18),
+          Row(
+            children: [
+              Icon(icon, size: 16, color: iconColor),
+              const SizedBox(width: 7),
+              Expanded(
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    color: AppColors.textMuted,
+                    fontSize: 12.5,
+                  ),
+                ),
+              ),
+              if (trailing != null) trailing!,
+            ],
           ),
-          const SizedBox(height: 14),
+          const SizedBox(height: 18),
           FittedBox(
             fit: BoxFit.scaleDown,
             alignment: Alignment.centerLeft,
             child: Row(
-              crossAxisAlignment: CrossAxisAlignment.end,
+              crossAxisAlignment: CrossAxisAlignment.baseline,
+              textBaseline: TextBaseline.alphabetic,
               children: [
-                Text(value, style: BrandText.metric(size: 24)),
+                Text(value, style: BrandText.metric(size: 34)),
                 if (unit != null) ...[
-                  const SizedBox(width: 3),
+                  const SizedBox(width: 4),
                   Text(
                     unit!,
                     style: const TextStyle(
                       color: AppColors.textMuted,
-                      fontSize: 12,
+                      fontSize: 14,
                     ),
                   ),
                 ],
               ],
             ),
           ),
-          const SizedBox(height: 4),
-          Text(
-            label,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: const TextStyle(color: AppColors.textMuted, fontSize: 11.5),
-          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Vertical pill bars (reference "battery level" style), brand gradient.
+class PillBarChart extends StatelessWidget {
+  const PillBarChart({super.key, required this.values, this.height = 64});
+  final List<double> values;
+  final double height;
+
+  @override
+  Widget build(BuildContext context) {
+    final maxV = values.fold<double>(0, (m, v) => v > m ? v : m);
+    return SizedBox(
+      height: height,
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.end,
+        children: [
+          for (final v in values)
+            Expanded(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 2.5),
+                child: Stack(
+                  alignment: Alignment.bottomCenter,
+                  children: [
+                    Container(
+                      decoration: BoxDecoration(
+                        color: Colors.white.withValues(alpha: 0.07),
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                    ),
+                    FractionallySizedBox(
+                      heightFactor: maxV <= 0 ? 0 : (v / maxV).clamp(0.08, 1.0),
+                      child: Container(
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(8),
+                          gradient: const LinearGradient(
+                            begin: Alignment.bottomCenter,
+                            end: Alignment.topCenter,
+                            colors: [
+                              AppColors.brandPurpleSoft,
+                              AppColors.brandPinkSoft,
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
         ],
       ),
     );
@@ -180,7 +269,14 @@ class SectionHeader extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(4, 0, 4, 10),
       child: Row(
         children: [
-          Text(title, style: BrandText.display(size: 20)),
+          Text(
+            title,
+            style: const TextStyle(
+              color: AppColors.textBody,
+              fontSize: 15,
+              fontWeight: FontWeight.w500,
+            ),
+          ),
           const Spacer(),
           if (action != null)
             GestureDetector(

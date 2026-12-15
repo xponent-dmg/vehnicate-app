@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:vehnway/Widgets/brand/brand.dart';
+import 'package:vehnway/utils/ist_date_time.dart';
+import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 import 'package:vehnway/Pages/onboarding/permissions_page.dart';
 import 'package:vehnway/Providers/user_provider.dart';
@@ -8,7 +11,6 @@ import 'package:vehnway/Widgets/star_refresh_indicator.dart';
 import 'package:vehnway/core/constants/app_gradients.dart';
 import 'package:vehnway/Pages/dashboard/widgets/start_card.dart';
 import 'package:vehnway/Pages/dashboard/widgets/home_widgets.dart';
-import 'package:vehnway/Pages/dashboard/widgets/last_drive_stats_card.dart';
 import 'package:vehnway/utils/vehicle_type_helper.dart';
 import 'package:vehnway/utils/vehicle_validation.dart';
 
@@ -54,43 +56,15 @@ class _DashboardPageState extends State<DashboardPage> {
                   onSwap: () => _showVehicleSelectionSheet(context),
                   onAddVehicle: () => _showAddVehicleOverlay(context),
                 ),
-                const SizedBox(height: 22),
-                QuickActions(
-                  items: [
-                    QuickAction(Icons.directions_car_outlined, 'My car', () {
-                      final v = context.read<VehicleProvider>().selectedVehicle;
-                      if (v == null) {
-                        _showAddVehicleOverlay(context);
-                      } else {
-                        Navigator.pushNamed(
-                          context,
-                          '/vehicle-details',
-                          arguments: v,
-                        );
-                      }
-                    }),
-                    QuickAction(
-                      Icons.swap_horiz_rounded,
-                      'Switch car',
-                      () => _showVehicleSelectionSheet(context),
-                    ),
-                    QuickAction(
-                      Icons.add_rounded,
-                      'Add car',
-                      () => _showAddVehicleOverlay(context),
-                    ),
-                    QuickAction(
-                      Icons.person_outline_rounded,
-                      'Profile',
-                      () => Navigator.pushNamed(context, '/profile'),
-                    ),
-                  ],
+                const SizedBox(height: 18),
+                const _HomeStats(),
+                const SizedBox(height: 26),
+                SectionHeader(
+                  'Recent drives',
+                  action: 'View all',
+                  onAction: () => Navigator.pushNamed(context, '/analyze'),
                 ),
-                const SizedBox(height: 22),
-                const SectionHeader('Your totals'),
-                const StatsStrip(),
-                const SizedBox(height: 22),
-                const LastDriveStatsCard(),
+                const _RecentDrives(),
                 const SizedBox(height: 16),
                 const PermissionsWidget(compact: true),
               ],
@@ -682,6 +656,212 @@ class _DashboardPageState extends State<DashboardPage> {
           ),
         );
       },
+    );
+  }
+}
+
+// ─── Home sections ───────────────────────────────────────────────────────────
+
+class _HomeStats extends StatelessWidget {
+  const _HomeStats();
+
+  @override
+  Widget build(BuildContext context) {
+    final user = context.watch<UserProvider>().currentUser;
+    final drives = context.watch<VehicleProvider>().drives;
+    final recent = drives.take(14).toList().reversed.toList();
+    final recentKm = recent.fold<double>(0, (a, d) => a + d.distance);
+
+    return Column(
+      children: [
+        Row(
+          children: [
+            Expanded(
+              child: StatTile(
+                icon: Icons.route_rounded,
+                label: 'Distance',
+                value: (user?.distance ?? 0).toStringAsFixed(0),
+                unit: 'km',
+              ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: StatTile(
+                icon: Icons.directions_car_filled_outlined,
+                label: 'Drives',
+                value: '${drives.length}',
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 10),
+        GlassCard(
+          radius: 22,
+          padding: const EdgeInsets.fromLTRB(16, 16, 16, 18),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  const Icon(
+                    Icons.bar_chart_rounded,
+                    size: 16,
+                    color: AppColors.textMuted,
+                  ),
+                  const SizedBox(width: 7),
+                  const Text(
+                    'Recent distance',
+                    style: TextStyle(
+                      color: AppColors.textMuted,
+                      fontSize: 12.5,
+                    ),
+                  ),
+                  const Spacer(),
+                  Text(
+                    'Last ${recent.length} drives',
+                    style: const TextStyle(
+                      color: AppColors.textMuted,
+                      fontSize: 12,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 14),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.baseline,
+                textBaseline: TextBaseline.alphabetic,
+                children: [
+                  Text(
+                    recentKm.toStringAsFixed(1),
+                    style: BrandText.metric(size: 40),
+                  ),
+                  const SizedBox(width: 4),
+                  const Text(
+                    'km',
+                    style: TextStyle(color: AppColors.textMuted, fontSize: 14),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 16),
+              PillBarChart(
+                values:
+                    recent.isEmpty
+                        ? List.filled(14, 0)
+                        : [
+                          ...List.filled(14 - recent.length, 0.0),
+                          ...recent.map((d) => d.distance),
+                        ],
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 10),
+        Row(
+          children: [
+            Expanded(
+              child: StatTile(
+                icon: Icons.water_drop_outlined,
+                iconColor: AppColors.heroPink,
+                label: 'Liquid Ellar',
+                value: '${user?.liquidEllar ?? 0}',
+              ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: StatTile(
+                icon: Icons.ac_unit_rounded,
+                iconColor: AppColors.lightPurple,
+                label: 'Frozen Ellar',
+                value: '${user?.frozenEllar ?? 0}',
+              ),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
+class _RecentDrives extends StatelessWidget {
+  const _RecentDrives();
+
+  @override
+  Widget build(BuildContext context) {
+    final drives = context.watch<VehicleProvider>().drives.take(3).toList();
+    if (drives.isEmpty) {
+      return const GlassCard(
+        radius: 20,
+        padding: EdgeInsets.all(18),
+        child: Text(
+          'No drives yet. Tap the play button to start one.',
+          style: TextStyle(color: AppColors.textMuted, fontSize: 13.5),
+        ),
+      );
+    }
+    return Column(
+      children: [
+        for (final d in drives) ...[
+          GlassCard(
+            radius: 20,
+            padding: const EdgeInsets.all(14),
+            onTap:
+                () => Navigator.pushNamed(
+                  context,
+                  '/drive-details',
+                  arguments: d,
+                ),
+            child: Row(
+              children: [
+                Container(
+                  width: 42,
+                  height: 42,
+                  decoration: BoxDecoration(
+                    color: Colors.white.withValues(alpha: 0.06),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: const Icon(
+                    Icons.route_rounded,
+                    color: AppColors.textBody,
+                    size: 20,
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        '${d.distance.toStringAsFixed(1)} km drive',
+                        style: const TextStyle(
+                          color: AppColors.text,
+                          fontSize: 15,
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                      const SizedBox(height: 3),
+                      Text(
+                        '${d.roadDefects} road defects · ${d.duration.inMinutes} min',
+                        style: const TextStyle(
+                          color: AppColors.textMuted,
+                          fontSize: 12.5,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                Text(
+                  DateFormat('d MMM').format(d.startTime.toIst()),
+                  style: const TextStyle(
+                    color: AppColors.textMuted,
+                    fontSize: 12,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 8),
+        ],
+      ],
     );
   }
 }

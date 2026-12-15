@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:vehnway/Pages/dashboard/widgets/drive_starter.dart';
+import 'package:vehnway/Providers/imu_collection_controller.dart';
+import 'package:provider/provider.dart';
 import 'package:vehnway/Pages/dashboard/dashboard.dart';
 import 'package:vehnway/Pages/drive/drive_analyze_page.dart';
 import 'package:vehnway/Pages/vehicle/garage.dart';
@@ -93,59 +96,76 @@ class _HomeState extends State<Home> {
       bottomNavigationBar: GnavBar(
         selectedIndex: selectedIndex,
         onTabChange: onTabChange,
+        action: _NavAction(
+          index: selectedIndex,
+          onFilter: () => _driveAnalyzeKey.currentState?.showFilterSheet(),
+          onAddVehicle:
+              () => _garageKey.currentState?.showAddVehicleOverlay(context),
+        ),
       ),
-      floatingActionButton:
-          selectedIndex == 0
-              ? null
-              : Padding(
-                padding: const EdgeInsets.only(right: 12.0),
-                child: FloatingActionButton.extended(
-                  onPressed: () {
-                    switch (selectedIndex) {
-                      case 1:
-                        _driveAnalyzeKey.currentState?.showFilterSheet();
-                        break;
-                      case 2:
-                        _garageKey.currentState?.showAddVehicleOverlay(context);
-                        break;
-                    }
-                  },
-                  backgroundColor: AppColors.brandPink,
-                  icon: AnimatedSwitcher(
-                    duration: const Duration(milliseconds: 300),
-                    transitionBuilder: (
-                      Widget child,
-                      Animation<double> animation,
-                    ) {
-                      return ScaleTransition(scale: animation, child: child);
-                    },
-                    child: Icon(
-                      selectedIndex == 1
-                          ? Icons.tune_rounded
-                          : Icons.add_rounded,
-                      key: ValueKey<int>(selectedIndex),
-                      color: Colors.white,
-                    ),
-                  ),
-                  label: AnimatedSwitcher(
-                    duration: const Duration(milliseconds: 300),
-                    transitionBuilder: (
-                      Widget child,
-                      Animation<double> animation,
-                    ) {
-                      return FadeTransition(opacity: animation, child: child);
-                    },
-                    child: Text(
-                      selectedIndex == 1 ? 'Filter' : 'Add Vehicle',
-                      key: ValueKey<int>(selectedIndex),
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                  ),
-                ),
+    );
+  }
+}
+
+/// Round gradient button beside the nav pill: start drive / filter / add.
+class _NavAction extends StatelessWidget {
+  const _NavAction({
+    required this.index,
+    required this.onFilter,
+    required this.onAddVehicle,
+  });
+  final int index;
+  final VoidCallback onFilter;
+  final VoidCallback onAddVehicle;
+
+  @override
+  Widget build(BuildContext context) {
+    final collecting = context.watch<ImuCollectionController>().isCollecting;
+    final (IconData icon, VoidCallback onTap) = switch (index) {
+      1 => (Icons.tune_rounded, onFilter),
+      2 => (Icons.add_rounded, onAddVehicle),
+      _ =>
+        collecting
+            ? (
+              Icons.sensors_rounded,
+              () => Navigator.pushNamed(context, '/imu', arguments: false),
+            )
+            : (Icons.play_arrow_rounded, () => DriveStarter.start(context)),
+    };
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        gradient: AppGradients.cta,
+        boxShadow: [
+          BoxShadow(
+            color: AppColors.brandPink.withValues(alpha: 0.40),
+            blurRadius: 22,
+            offset: const Offset(0, 8),
+          ),
+        ],
+      ),
+      child: Material(
+        type: MaterialType.transparency,
+        shape: const CircleBorder(),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          child: SizedBox(
+            width: 62,
+            height: 62,
+            child: AnimatedSwitcher(
+              duration: const Duration(milliseconds: 250),
+              transitionBuilder: (c, a) => ScaleTransition(scale: a, child: c),
+              child: Icon(
+                icon,
+                key: ValueKey(icon),
+                color: Colors.white,
+                size: 30,
               ),
+            ),
+          ),
+        ),
+      ),
     );
   }
 }

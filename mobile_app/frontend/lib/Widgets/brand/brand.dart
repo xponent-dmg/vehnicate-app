@@ -21,17 +21,17 @@ class BrandText {
     letterSpacing: spacing,
   );
 
-  /// Big tabular numbers (.metric-number).
+  /// Big light numerals, as in the reference dashboard tiles.
   static TextStyle metric({
     double size = 34,
     Color color = AppColors.text,
-    FontWeight weight = FontWeight.w500,
-  }) => GoogleFonts.spaceGrotesk(
+    FontWeight weight = FontWeight.w300,
+  }) => GoogleFonts.inter(
     fontSize: size,
     color: color,
     fontWeight: weight,
-    height: 0.95,
-    letterSpacing: -size * 0.035,
+    height: 1.0,
+    letterSpacing: -size * 0.03,
     fontFeatures: const [FontFeature.tabularFigures()],
   );
 
@@ -50,7 +50,11 @@ class BrandText {
 class BrandBackground extends StatelessWidget {
   final Widget child;
   final bool showGrid;
-  const BrandBackground({super.key, required this.child, this.showGrid = true});
+  const BrandBackground({
+    super.key,
+    required this.child,
+    this.showGrid = false,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -65,12 +69,12 @@ class BrandBackground extends StatelessWidget {
           const Positioned(
             top: -120,
             right: -110,
-            child: _Orb(size: 340, color: Color(0xFF8A2BE2), opacity: 0.22),
+            child: _Orb(size: 380, color: Color(0xFF8A2BE2), opacity: 0.14),
           ),
           const Positioned(
             bottom: -140,
             left: -120,
-            child: _Orb(size: 300, color: Color(0xFFCE397E), opacity: 0.16),
+            child: _Orb(size: 300, color: Color(0xFFCE397E), opacity: 0.0),
           ),
           Positioned.fill(child: child),
         ],
@@ -327,22 +331,16 @@ class GlassCard extends StatelessWidget {
                 ]
                 : null,
       ),
-      child: ClipRRect(
-        borderRadius: br,
-        child: BackdropFilter(
-          filter: ImageFilter.blur(sigmaX: 12, sigmaY: 12),
-          child: Material(
-            color: AppColors.cardFill,
-            shape: RoundedRectangleBorder(
-              borderRadius: br,
-              side: const BorderSide(color: AppColors.cardBorder),
-            ),
-            child: InkWell(
-              borderRadius: br,
-              onTap: onTap,
-              child: Padding(padding: padding, child: child),
-            ),
-          ),
+      child: Material(
+        color: AppColors.cardFill,
+        shape: RoundedRectangleBorder(
+          borderRadius: br,
+          side: const BorderSide(color: AppColors.cardBorder),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          child: Padding(padding: padding, child: child),
         ),
       ),
     );
