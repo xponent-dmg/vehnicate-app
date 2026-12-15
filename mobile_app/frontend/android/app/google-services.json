@@ -53,13 +53,6 @@
             {
               "client_id": "1088463950262-pk9604jooguhd8qtat372k3aopbjbsu2.apps.googleusercontent.com",
               "client_type": 3
-            },
-            {
-              "client_id": "1088463950262-a47pmlnasunikr8ag3ala6qvu5ppesv8.apps.googleusercontent.com",
-              "client_type": 2,
-              "ios_info": {
-                "bundle_id": "com.example.vehnicateFrontend"
-              }
             }
           ]
         }
@@ -67,12 +60,20 @@
     },
     {
       "client_info": {
-        "mobilesdk_app_id": "1:1088463950262:android:5ba14af62d24b4470a3117",
+        "mobilesdk_app_id": "1:1088463950262:android:eb5fd7474cbab8260a3117",
         "android_client_info": {
           "package_name": "com.vehnway.app.test"
         }
       },
       "oauth_client": [
+        {
+          "client_id": "1088463950262-jdi25a77k5qrata4ahhb5bhet9m0127f.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.vehnway.app.test",
+            "certificate_hash": "c062f9834496429b46f2a1c83e09eefac845c318"
+          }
+        },
         {
           "client_id": "1088463950262-pk9604jooguhd8qtat372k3aopbjbsu2.apps.googleusercontent.com",
           "client_type": 3
@@ -89,13 +90,6 @@
             {
               "client_id": "1088463950262-pk9604jooguhd8qtat372k3aopbjbsu2.apps.googleusercontent.com",
               "client_type": 3
-            },
-            {
-              "client_id": "1088463950262-a47pmlnasunikr8ag3ala6qvu5ppesv8.apps.googleusercontent.com",
-              "client_type": 2,
-              "ios_info": {
-                "bundle_id": "com.example.vehnicateFrontend"
-              }
             }
           ]
         }
