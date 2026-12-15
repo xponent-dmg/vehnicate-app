@@ -128,7 +128,7 @@ class _DriveDetailsPageState extends State<DriveDetailsPage>
 
     return Scaffold(
       backgroundColor: const Color(
-        0xFF0F1115,
+        0xFF000000,
       ), // Dark premium background matching VehicleDetails
       appBar: AppBar(
         backgroundColor: Colors.transparent,

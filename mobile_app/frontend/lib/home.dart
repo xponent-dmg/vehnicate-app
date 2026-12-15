@@ -5,6 +5,7 @@ import 'package:vehnway/Pages/vehicle/garage.dart';
 import 'package:vehnway/Widgets/gnav_bar.dart';
 import 'package:vehnway/Widgets/header.dart';
 import 'package:vehnway/core/constants/app_gradients.dart';
+import 'package:vehnway/Widgets/brand/brand.dart';
 
 class Home extends StatefulWidget {
   const Home({super.key});
@@ -58,8 +59,8 @@ class _HomeState extends State<Home> {
   Widget build(BuildContext context) {
     return Scaffold(
       extendBody: true,
-      body: Container(
-        decoration: BoxDecoration(gradient: AppGradients.mainBackground),
+      backgroundColor: AppColors.darkBackground,
+      body: BrandBackground(
         child: Column(
           children: [
             SafeArea(
@@ -109,7 +110,7 @@ class _HomeState extends State<Home> {
                         break;
                     }
                   },
-                  backgroundColor: Theme.of(context).primaryColor,
+                  backgroundColor: AppColors.brandPink,
                   icon: AnimatedSwitcher(
                     duration: const Duration(milliseconds: 300),
                     transitionBuilder: (

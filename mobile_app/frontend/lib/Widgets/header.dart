@@ -5,6 +5,7 @@ import 'package:vehnway/Providers/user_provider.dart';
 import 'package:vehnway/Widgets/avatar.dart';
 import 'package:vehnway/Widgets/typewriter_text.dart';
 import 'package:vehnway/core/constants/app_gradients.dart';
+import 'package:vehnway/Widgets/brand/brand.dart';
 
 class Header extends StatefulWidget {
   final String pageName;
@@ -42,12 +43,8 @@ class _HeaderState extends State<Header> {
               Row(
                 children: [
                   Text(
-                    'Welcome to ',
-                    style: TextStyle(
-                      color: Colors.white70,
-                      fontSize: 18,
-                      fontWeight: FontWeight.bold,
-                    ),
+                    'WELCOME TO  ',
+                    style: BrandText.mono(size: 11, color: AppColors.textMuted),
                   ),
                   Transform.translate(
                     offset: const Offset(
@@ -97,13 +94,13 @@ class _HeaderState extends State<Header> {
                               );
                             }
                           },
-                          child: Text(
-                            widget.pageName,
+                          child: GradientText(
+                            widget.pageName.toUpperCase(),
                             key: ValueKey(widget.pageName),
-                            style: TextStyle(
-                              color: Theme.of(context).primaryColor,
-                              fontSize: 20,
-                              fontWeight: FontWeight.bold,
+                            style: BrandText.mono(
+                              size: 12,
+                              weight: FontWeight.w700,
+                              color: Colors.white,
                             ),
                           ),
                         ),
@@ -133,11 +130,7 @@ class _HeaderState extends State<Header> {
                   if (userProvider.currentUser != null) {
                     return TypewriterText(
                       userProvider.displayName,
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 28,
-                        fontWeight: FontWeight.w600,
-                      ),
+                      style: BrandText.display(size: 28),
                     );
                   }
                   return const SizedBox.shrink();

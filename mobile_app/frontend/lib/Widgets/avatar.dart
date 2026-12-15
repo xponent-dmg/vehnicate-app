@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:vehnway/core/constants/app_gradients.dart';
 
+/// Circular avatar with the brand gradient ring and a soft pink glow.
 class Avatar extends StatelessWidget {
   final String? imageUrl;
   final double size;
@@ -10,23 +12,31 @@ class Avatar extends StatelessWidget {
     return Container(
       width: size,
       height: size,
+      padding: EdgeInsets.all(size * 0.045),
       decoration: BoxDecoration(
         shape: BoxShape.circle,
-        image: DecorationImage(
-          image:
-              imageUrl != null
-                  ? NetworkImage(imageUrl!)
-                  : const AssetImage("assets/images/logo.png") as ImageProvider,
-          fit: BoxFit.cover,
-        ),
+        gradient: AppGradients.heroText,
         boxShadow: [
           BoxShadow(
-            color: Theme.of(context).primaryColor.withAlpha(200),
-            blurRadius: 4,
-            spreadRadius: 3,
-            // offset: const Offset(0, -2),
+            color: AppColors.brandPink.withValues(alpha: 0.35),
+            blurRadius: 18,
           ),
         ],
+      ),
+      child: Container(
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          color: Colors.black,
+          border: Border.all(color: Colors.black, width: size * 0.03),
+          image: DecorationImage(
+            image:
+                imageUrl != null
+                    ? NetworkImage(imageUrl!)
+                    : const AssetImage("assets/images/logo.png")
+                        as ImageProvider,
+            fit: BoxFit.cover,
+          ),
+        ),
       ),
     );
   }

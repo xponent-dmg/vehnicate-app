@@ -33,34 +33,7 @@ class App extends StatelessWidget {
     return MaterialApp(
       title: 'vehnWay',
       debugShowCheckedModeBanner: false,
-      theme: ThemeData(
-        primarySwatch: Colors.deepPurple,
-        primaryColor: AppColors.primary,
-
-        // primaryColor: Colors.deepPurple,
-        useMaterial3: true,
-        textTheme: GoogleFonts.outfitTextTheme(),
-        colorScheme: ColorScheme.fromSeed(
-          seedColor: AppColors.primary,
-          brightness: Brightness.light,
-          background: AppColors.background,
-        ),
-        cardTheme: CardThemeData(
-          elevation: 2,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(12),
-          ),
-        ),
-        elevatedButtonTheme: ElevatedButtonThemeData(
-          style: ElevatedButton.styleFrom(
-            backgroundColor: Colors.deepPurple[600],
-            foregroundColor: Colors.white,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(8),
-            ),
-          ),
-        ),
-      ),
+      theme: _buildTheme(),
       builder: (context, child) => ConnectivityWrapper(child: child!),
       onGenerateRoute: (settings) {
         switch (settings.name) {
@@ -129,6 +102,113 @@ class App extends StatelessWidget {
       initialRoute: "/splash",
     );
   }
+}
+
+ThemeData _buildTheme() {
+  final base = ThemeData(brightness: Brightness.dark, useMaterial3: true);
+  final pill = RoundedRectangleBorder(borderRadius: BorderRadius.circular(999));
+  OutlineInputBorder field(Color c) => OutlineInputBorder(
+    borderRadius: BorderRadius.circular(14),
+    borderSide: BorderSide(color: c),
+  );
+  return base.copyWith(
+    primaryColor: AppColors.primary,
+    scaffoldBackgroundColor: AppColors.darkBackground,
+    canvasColor: AppColors.darkBackground,
+    textTheme: GoogleFonts.interTextTheme(
+      base.textTheme,
+    ).apply(bodyColor: AppColors.textBody, displayColor: AppColors.text),
+    colorScheme: const ColorScheme.dark(
+      primary: AppColors.heroPink,
+      onPrimary: Colors.white,
+      secondary: AppColors.heroViolet,
+      onSecondary: Colors.white,
+      surface: AppColors.background,
+      onSurface: AppColors.text,
+      error: AppColors.error,
+    ),
+    dividerColor: AppColors.border,
+    dividerTheme: const DividerThemeData(color: AppColors.border, thickness: 1),
+    cardTheme: CardThemeData(
+      color: AppColors.cardFill,
+      elevation: 0,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(18),
+        side: const BorderSide(color: AppColors.cardBorder),
+      ),
+    ),
+    dialogTheme: DialogThemeData(
+      backgroundColor: AppColors.background,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(20),
+        side: const BorderSide(color: AppColors.border),
+      ),
+    ),
+    bottomSheetTheme: const BottomSheetThemeData(
+      backgroundColor: AppColors.background,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+    ),
+    elevatedButtonTheme: ElevatedButtonThemeData(
+      style: ElevatedButton.styleFrom(
+        backgroundColor: AppColors.brandPink,
+        foregroundColor: Colors.white,
+        elevation: 0,
+        shape: pill,
+        textStyle: GoogleFonts.inter(fontWeight: FontWeight.w600),
+      ),
+    ),
+    filledButtonTheme: FilledButtonThemeData(
+      style: FilledButton.styleFrom(
+        backgroundColor: AppColors.brandPink,
+        foregroundColor: Colors.white,
+        shape: pill,
+      ),
+    ),
+    outlinedButtonTheme: OutlinedButtonThemeData(
+      style: OutlinedButton.styleFrom(
+        foregroundColor: AppColors.text,
+        side: const BorderSide(color: AppColors.borderStrong),
+        shape: pill,
+      ),
+    ),
+    textButtonTheme: TextButtonThemeData(
+      style: TextButton.styleFrom(foregroundColor: AppColors.heroPink),
+    ),
+    floatingActionButtonTheme: const FloatingActionButtonThemeData(
+      backgroundColor: AppColors.brandPink,
+      foregroundColor: Colors.white,
+      shape: StadiumBorder(),
+    ),
+    inputDecorationTheme: InputDecorationTheme(
+      filled: true,
+      fillColor: AppColors.cardFill,
+      hintStyle: const TextStyle(color: AppColors.textMuted),
+      labelStyle: const TextStyle(color: AppColors.textMuted),
+      border: field(AppColors.border),
+      enabledBorder: field(AppColors.border),
+      focusedBorder: field(AppColors.brandPinkSoft),
+      errorBorder: field(AppColors.error),
+    ),
+    progressIndicatorTheme: const ProgressIndicatorThemeData(
+      color: AppColors.heroPink,
+    ),
+    snackBarTheme: SnackBarThemeData(
+      backgroundColor: AppColors.background,
+      contentTextStyle: GoogleFonts.inter(color: AppColors.text),
+      behavior: SnackBarBehavior.floating,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(14),
+        side: const BorderSide(color: AppColors.border),
+      ),
+    ),
+    textSelectionTheme: const TextSelectionThemeData(
+      cursorColor: AppColors.brandPinkSoft,
+      selectionColor: Color(0x66BE326C),
+      selectionHandleColor: AppColors.brandPinkSoft,
+    ),
+  );
 }
 
 // ─── Connectivity Wrapper ─────────────────────────────────────────────────────

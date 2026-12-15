@@ -17,42 +17,36 @@ class DriveDetailsConstants {
   static const TextStyle titleStyle = TextStyle(
     color: Colors.white,
     fontSize: 20,
-    fontFamily: 'Manrope',
     fontWeight: FontWeight.w700,
   );
 
   static const TextStyle subtitleStyle = TextStyle(
     color: Colors.white70,
     fontSize: 14,
-    fontFamily: 'Manrope',
     fontWeight: FontWeight.w500,
   );
 
   static const TextStyle cardTitleStyle = TextStyle(
     color: Colors.white,
     fontSize: 16,
-    fontFamily: 'Manrope',
     fontWeight: FontWeight.w600,
   );
 
   static const TextStyle metricValueStyle = TextStyle(
     color: Colors.white,
     fontSize: 18,
-    fontFamily: 'Manrope',
     fontWeight: FontWeight.w700,
   );
 
   static const TextStyle metricLabelStyle = TextStyle(
     color: Colors.white70,
     fontSize: 12,
-    fontFamily: 'Manrope',
     fontWeight: FontWeight.w500,
   );
 
   static const TextStyle improvementStyle = TextStyle(
     color: Colors.white,
     fontSize: 20,
-    fontFamily: 'Manrope',
     fontWeight: FontWeight.w700,
   );
 

@@ -75,7 +75,6 @@ class CustomConfirmationDialog extends StatelessWidget {
                   const TextStyle(
                     color: Colors.white,
                     fontSize: 20,
-                    fontFamily: 'Manrope',
                     fontWeight: FontWeight.w700,
                   ),
             ),
@@ -87,7 +86,6 @@ class CustomConfirmationDialog extends StatelessWidget {
                   const TextStyle(
                     color: Colors.white70,
                     fontSize: 14,
-                    fontFamily: 'Manrope',
                     fontWeight: FontWeight.w500,
                   ),
             ),
@@ -105,7 +103,6 @@ class CustomConfirmationDialog extends StatelessWidget {
                         cancelTextStyle ??
                         const TextStyle(
                           color: Colors.blue,
-                          fontFamily: 'Manrope',
                           fontWeight: FontWeight.w500,
                         ),
                   ),
@@ -119,7 +116,6 @@ class CustomConfirmationDialog extends StatelessWidget {
                     style: TextStyle(
                       color: confirmTextColor ?? const Color(0xA5FF0000),
                       fontSize: 15,
-                      fontFamily: 'Manrope',
                       fontWeight: FontWeight.w600,
                     ),
                   ),

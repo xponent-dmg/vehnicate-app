@@ -12,74 +12,60 @@ class ProfileConstants {
   static const Color deleteRed = AppColors.delete;
   static const Color dividerColor = AppColors.divider;
 
-  static const LinearGradient gradient = LinearGradient(
-    begin: Alignment.topCenter,
-    end: Alignment.bottomCenter,
-    stops: [0, 0.8, 1],
-    colors: [Colors.black, Color(0xFF191B33), Color(0xFF292D54)],
-  );
+  static const LinearGradient gradient = AppGradients.mainBackground;
 
   // Text Styles
   static const TextStyle nameStyle = TextStyle(
     color: Colors.white,
     fontSize: 20,
-    fontFamily: 'Manrope',
     fontWeight: FontWeight.w700,
   );
 
   static const TextStyle usernameStyle = TextStyle(
     color: Colors.white,
     fontSize: 13,
-    fontFamily: 'Manrope',
     fontWeight: FontWeight.w500,
   );
 
   static const TextStyle sectionTitleStyle = TextStyle(
     color: Colors.white,
     fontSize: 18,
-    fontFamily: 'Manrope',
     fontWeight: FontWeight.w700,
   );
 
   static const TextStyle labelStyle = TextStyle(
     color: Colors.white70,
     fontSize: 14,
-    fontFamily: 'Manrope',
     fontWeight: FontWeight.w500,
   );
 
   static const TextStyle valueStyle = TextStyle(
     color: Colors.white,
     fontSize: 14,
-    fontFamily: 'Manrope',
     fontWeight: FontWeight.w500,
   );
 
   static const TextStyle logoutStyle = TextStyle(
     color: logoutRed,
     fontSize: 10,
-    fontFamily: 'Manrope',
     fontWeight: FontWeight.w600,
   );
 
   static const TextStyle deleteStyle = TextStyle(
     color: deleteRed,
     fontSize: 15,
-    fontFamily: 'Manrope',
     fontWeight: FontWeight.w600,
   );
 
   static const TextStyle metricValueStyle = TextStyle(
     color: Colors.white,
     fontSize: 15,
-    fontFamily: 'Manrope',
     fontWeight: FontWeight.w700,
   );
 
   static const TextStyle metricLabelStyle = TextStyle(
     color: Colors.white,
     fontSize: 10,
-    fontFamily: 'Manrope',
     fontWeight: FontWeight.w700,
   );
 

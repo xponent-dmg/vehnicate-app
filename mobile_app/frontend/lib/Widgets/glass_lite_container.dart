@@ -33,7 +33,9 @@ class GlassLiteContainer extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final baseColor = backgroundColor ?? Theme.of(context).colorScheme.surface;
+    // Default matches vehnicate.com's .glass-card: 5% white fill with a
+    // faint brand-pink hairline.
+    final baseColor = backgroundColor ?? const Color(0xFF16161C);
 
     Widget container = ClipRRect(
       borderRadius: borderRadius as BorderRadius,
@@ -48,9 +50,9 @@ class GlassLiteContainer extends StatelessWidget {
             color: baseColor.withOpacity(0.55), // flat, readable frost
             borderRadius: borderRadius,
             border:
-                hasBorder
+                hasBorder || borderColor == null
                     ? Border.all(
-                      color: borderColor ?? Colors.white.withOpacity(0.2),
+                      color: borderColor ?? const Color(0x33BE326C),
                       width: 1,
                     )
                     : null,

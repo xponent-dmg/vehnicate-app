@@ -79,7 +79,7 @@ class _VehicleDetailsPageState extends State<VehicleDetailsPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFF0F1115),
+      backgroundColor: const Color(0xFF000000),
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         elevation: 0,
@@ -884,7 +884,7 @@ class _PdfWebViewPageState extends State<_PdfWebViewPage> {
     _controller =
         WebViewController()
           ..setJavaScriptMode(JavaScriptMode.unrestricted)
-          ..setBackgroundColor(const Color(0xFF0F1115))
+          ..setBackgroundColor(const Color(0xFF000000))
           ..setNavigationDelegate(
             NavigationDelegate(
               onPageStarted: (String url) {
@@ -905,7 +905,7 @@ class _PdfWebViewPageState extends State<_PdfWebViewPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFF0F1115),
+      backgroundColor: const Color(0xFF000000),
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         elevation: 0,

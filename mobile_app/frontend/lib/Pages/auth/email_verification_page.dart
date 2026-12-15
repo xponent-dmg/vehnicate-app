@@ -183,8 +183,8 @@ class _EmailVerificationPageState extends State<EmailVerificationPage> {
               end: Alignment.bottomRight,
               colors: [
                 AppColors.deepBlueBackground,
-                Color(0xFF16213e),
-                Color(0xFF0f3460),
+                Color(0xFF07040C),
+                Color(0xFF1A0726),
               ],
             ),
           ),
@@ -231,8 +231,8 @@ class _EmailVerificationPageState extends State<EmailVerificationPage> {
             end: Alignment.bottomRight,
             colors: [
               AppColors.deepBlueBackground,
-              Color(0xFF16213e),
-              Color(0xFF0f3460),
+              Color(0xFF07040C),
+              Color(0xFF1A0726),
             ],
           ),
         ),
@@ -331,7 +331,7 @@ class _EmailVerificationPageState extends State<EmailVerificationPage> {
                   child: ElevatedButton(
                     onPressed: _handleManualCheck,
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xFF6C63FF), // 1mary color
+                      backgroundColor: const Color(0xFFBE326C), // 1mary color
                       foregroundColor: Colors.white,
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(25),
@@ -378,7 +378,7 @@ class _EmailVerificationPageState extends State<EmailVerificationPage> {
                           fontSize: 16,
                           color:
                               canResendEmail
-                                  ? const Color(0xFF6C63FF)
+                                  ? const Color(0xFFBE326C)
                                   : Colors.grey,
                         ),
                       ),

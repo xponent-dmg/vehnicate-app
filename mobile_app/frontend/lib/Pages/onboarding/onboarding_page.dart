@@ -2,6 +2,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:vehnway/core/constants/app_gradients.dart';
+import 'package:vehnway/Widgets/brand/brand.dart';
 
 class OnboardingPage extends StatefulWidget {
   const OnboardingPage({super.key});
@@ -19,19 +20,22 @@ class _OnboardingPageState extends State<OnboardingPage> {
   final List<_OnboardingItem> _items = const [
     _OnboardingItem(
       icon: Icons.directions_car_filled_rounded,
-      title: 'Welcome to vehnicate',
+      title: 'Welcome to',
+      accent: 'vehnicate.',
       description:
           'vehnicate is your connected driving companion for smarter and safer vehicle journeys.',
     ),
     _OnboardingItem(
       icon: Icons.analytics_rounded,
-      title: 'Know Your Drive',
+      title: 'Know your',
+      accent: 'every drive.',
       description:
           'We analyze your trip and sensor data to help you understand ride quality, behavior, and road conditions.',
     ),
     _OnboardingItem(
       icon: Icons.emergency_share_rounded,
-      title: 'Stay Informed, Stay Ready',
+      title: 'Stay informed,',
+      accent: 'stay ready.',
       description:
           'Get important driving insights and stay connected with tools designed to improve every trip.',
     ),
@@ -68,8 +72,8 @@ class _OnboardingPageState extends State<OnboardingPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: Container(
-        decoration: BoxDecoration(gradient: AppGradients.mainBackground),
+      backgroundColor: AppColors.darkBackground,
+      body: BrandBackground(
         child: SafeArea(
           child: Padding(
             padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
@@ -79,12 +83,9 @@ class _OnboardingPageState extends State<OnboardingPage> {
                   alignment: Alignment.centerRight,
                   child: TextButton(
                     onPressed: _completeOnboarding,
-                    child: const Text(
-                      'Skip',
-                      style: TextStyle(
-                        color: Colors.white,
-                        fontWeight: FontWeight.w600,
-                      ),
+                    child: Text(
+                      'SKIP',
+                      style: BrandText.mono(color: AppColors.textBody),
                     ),
                   ),
                 ),
@@ -99,7 +100,7 @@ class _OnboardingPageState extends State<OnboardingPage> {
                     },
                     itemBuilder: (context, index) {
                       final item = _items[index];
-                      return _OnboardingCard(item: item);
+                      return _OnboardingCard(item: item, index: index);
                     },
                   ),
                 ),
@@ -113,10 +114,11 @@ class _OnboardingPageState extends State<OnboardingPage> {
                       height: 8,
                       width: isActive ? 26 : 8,
                       decoration: BoxDecoration(
+                        gradient: isActive ? AppGradients.cta : null,
                         color:
                             isActive
-                                ? Colors.white
-                                : Colors.white.withValues(alpha: 0.35),
+                                ? null
+                                : Colors.white.withValues(alpha: 0.2),
                         borderRadius: BorderRadius.circular(12),
                       ),
                     );
@@ -125,25 +127,12 @@ class _OnboardingPageState extends State<OnboardingPage> {
                 const SizedBox(height: 16),
                 SizedBox(
                   width: double.infinity,
-                  child: ElevatedButton(
+                  child: BrandButton(
                     onPressed: _nextPage,
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: Colors.white,
-                      foregroundColor: AppColors.background,
-                      padding: const EdgeInsets.symmetric(vertical: 14),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(14),
-                      ),
-                    ),
-                    child: Text(
-                      _currentIndex == _items.length - 1
-                          ? 'Get Started'
-                          : 'Continue',
-                      style: const TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
+                    label:
+                        _currentIndex == _items.length - 1
+                            ? 'Get started'
+                            : 'Continue',
                   ),
                 ),
               ],
@@ -156,44 +145,70 @@ class _OnboardingPageState extends State<OnboardingPage> {
 }
 
 class _OnboardingCard extends StatelessWidget {
-  const _OnboardingCard({required this.item});
+  const _OnboardingCard({required this.item, required this.index});
 
   final _OnboardingItem item;
+  final int index;
 
   @override
   Widget build(BuildContext context) {
     return Column(
       mainAxisAlignment: MainAxisAlignment.center,
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Container(
-          width: 120,
-          height: 120,
-          decoration: BoxDecoration(
-            color: Colors.white.withValues(alpha: 0.17),
-            shape: BoxShape.circle,
+        Center(
+          child: SizedBox(
+            width: 200,
+            height: 200,
+            child: Stack(
+              alignment: Alignment.center,
+              children: [
+                Container(
+                  decoration: const BoxDecoration(
+                    shape: BoxShape.circle,
+                    gradient: RadialGradient(
+                      colors: [
+                        Color(0x4D9137CB),
+                        Color(0x14BE326C),
+                        Color(0x00000000),
+                      ],
+                      stops: [0, 0.46, 0.72],
+                    ),
+                  ),
+                ),
+                Container(
+                  width: 112,
+                  height: 112,
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(32),
+                    gradient: AppGradients.brand,
+                    border: Border.all(color: AppColors.borderStrong),
+                    boxShadow: [
+                      BoxShadow(
+                        color: const Color(0xFF712E9F).withValues(alpha: 0.4),
+                        blurRadius: 42,
+                        offset: const Offset(0, 22),
+                      ),
+                    ],
+                  ),
+                  child: Icon(item.icon, size: 54, color: Colors.white),
+                ),
+              ],
+            ),
           ),
-          child: Icon(item.icon, size: 64, color: Colors.white),
         ),
-        const SizedBox(height: 28),
-        Text(
-          item.title,
-          textAlign: TextAlign.center,
-          style: const TextStyle(
-            color: Colors.white,
-            fontSize: 30,
-            fontWeight: FontWeight.w800,
-            height: 1.2,
-          ),
-        ),
-        const SizedBox(height: 14),
+        const SizedBox(height: 36),
+        SectionLabel('0${index + 1} / 03'),
+        const SizedBox(height: 12),
+        Text(item.title, style: BrandText.display(size: 34)),
+        GradientText(item.accent, style: BrandText.display(size: 34)),
+        const SizedBox(height: 16),
         Text(
           item.description,
-          textAlign: TextAlign.center,
-          style: TextStyle(
-            color: Colors.white.withValues(alpha: 0.92),
-            fontSize: 16,
-            height: 1.5,
-            fontWeight: FontWeight.w500,
+          style: const TextStyle(
+            color: AppColors.textMuted,
+            fontSize: 15.5,
+            height: 1.7,
           ),
         ),
       ],
@@ -205,10 +220,12 @@ class _OnboardingItem {
   const _OnboardingItem({
     required this.icon,
     required this.title,
+    required this.accent,
     required this.description,
   });
 
   final IconData icon;
   final String title;
+  final String accent;
   final String description;
 }

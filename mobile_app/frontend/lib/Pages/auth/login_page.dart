@@ -3,6 +3,7 @@ import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:provider/provider.dart';
 import 'package:vehnway/services/auth_service.dart';
 import 'package:vehnway/core/constants/app_gradients.dart';
+import 'package:vehnway/Widgets/brand/brand.dart';
 import 'package:vehnway/Providers/user_provider.dart';
 import 'package:vehnway/services/supabase/supabase_user_service.dart';
 
@@ -150,9 +151,7 @@ class _LoginPageState extends State<LoginPage> {
                     hintText: "Email",
                     hintStyle: TextStyle(color: Colors.white.withOpacity(0.5)),
                     enabledBorder: OutlineInputBorder(
-                      borderSide: BorderSide(
-                        color: Colors.white.withOpacity(0.3),
-                      ),
+                      borderSide: BorderSide(color: AppColors.border),
                     ),
                     focusedBorder: const OutlineInputBorder(
                       borderSide: BorderSide(color: AppColors.buttonBlue),
@@ -215,10 +214,8 @@ class _LoginPageState extends State<LoginPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: Container(
-        width: double.infinity,
-        height: double.infinity,
-        decoration: const BoxDecoration(gradient: AppGradients.mainBackground),
+      backgroundColor: AppColors.darkBackground,
+      body: BrandBackground(
         child: SafeArea(
           child: SingleChildScrollView(
             child: Padding(
@@ -226,37 +223,36 @@ class _LoginPageState extends State<LoginPage> {
               child: Form(
                 key: _formKey,
                 child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.center,
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const SizedBox(height: 80),
+                    const SizedBox(height: 64),
 
                     // Logo and Title
-                    const Text(
-                      'vehnWay',
-                      style: TextStyle(
-                        fontSize: 32,
-                        fontWeight: FontWeight.bold,
-                        color: Colors.white,
-                        letterSpacing: 1.2,
-                      ),
+                    const EyebrowPill('vehnWay · by vehnicate'),
+                    const SizedBox(height: 22),
+                    Text('Calm in', style: BrandText.display(size: 44)),
+                    GradientText(
+                      'the chaos.',
+                      style: BrandText.display(size: 44),
                     ),
-                    const SizedBox(height: 8),
+                    const SizedBox(height: 14),
                     const Text(
-                      'calm in the chaos',
+                      'Sign in to score your drives and map the roads around you.',
                       style: TextStyle(
-                        fontSize: 16,
-                        color: Colors.white70,
-                        letterSpacing: 0.5,
+                        fontSize: 15,
+                        height: 1.6,
+                        color: AppColors.textMuted,
                       ),
                     ),
 
-                    const SizedBox(height: 60),
+                    const SizedBox(height: 40),
 
                     // Email Field
                     Container(
                       decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(25),
-                        color: Colors.white.withOpacity(0.1),
+                        borderRadius: BorderRadius.circular(16),
+                        color: AppColors.cardFill,
+                        border: Border.all(color: AppColors.border),
                       ),
                       child: TextFormField(
                         controller: _emailController,
@@ -272,9 +268,13 @@ class _LoginPageState extends State<LoginPage> {
                             Icons.email_outlined,
                             color: Colors.white.withOpacity(0.6),
                           ),
-                          border: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(25),
-                            borderSide: BorderSide.none,
+                          border: InputBorder.none,
+                          enabledBorder: InputBorder.none,
+                          focusedBorder: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(16),
+                            borderSide: const BorderSide(
+                              color: AppColors.brandPinkSoft,
+                            ),
                           ),
                           filled: true,
                           fillColor: Colors.transparent,
@@ -297,8 +297,9 @@ class _LoginPageState extends State<LoginPage> {
                     // Password Field
                     Container(
                       decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(25),
-                        color: Colors.white.withOpacity(0.1),
+                        borderRadius: BorderRadius.circular(16),
+                        color: AppColors.cardFill,
+                        border: Border.all(color: AppColors.border),
                       ),
                       child: TextFormField(
                         controller: _passwordController,
@@ -327,9 +328,13 @@ class _LoginPageState extends State<LoginPage> {
                               });
                             },
                           ),
-                          border: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(25),
-                            borderSide: BorderSide.none,
+                          border: InputBorder.none,
+                          enabledBorder: InputBorder.none,
+                          focusedBorder: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(16),
+                            borderSide: const BorderSide(
+                              color: AppColors.brandPinkSoft,
+                            ),
                           ),
                           filled: true,
                           fillColor: Colors.transparent,
@@ -358,7 +363,7 @@ class _LoginPageState extends State<LoginPage> {
                           'Forgot Password?',
                           style: TextStyle(
                             fontSize: 13,
-                            color: AppColors.buttonBlue,
+                            color: AppColors.heroPink,
                             fontWeight: FontWeight.w500,
                           ),
                         ),
@@ -367,39 +372,13 @@ class _LoginPageState extends State<LoginPage> {
 
                     const SizedBox(height: 20),
 
-                    // Sign Up/Sign In Button
+                    // Sign In Button
                     SizedBox(
                       width: double.infinity,
-                      height: 50,
-                      child: ElevatedButton(
-                        onPressed: _isLoading ? null : _emailSignIn,
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: AppColors.buttonBlue,
-                          foregroundColor: Colors.white,
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(25),
-                          ),
-                          elevation: 0,
-                        ),
-                        child:
-                            _isLoading
-                                ? const SizedBox(
-                                  height: 20,
-                                  width: 20,
-                                  child: CircularProgressIndicator(
-                                    strokeWidth: 2,
-                                    valueColor: AlwaysStoppedAnimation<Color>(
-                                      Colors.white,
-                                    ),
-                                  ),
-                                )
-                                : Text(
-                                  'Sign in',
-                                  style: const TextStyle(
-                                    fontSize: 16,
-                                    fontWeight: FontWeight.w600,
-                                  ),
-                                ),
+                      child: BrandButton(
+                        label: 'Sign in',
+                        loading: _isLoading,
+                        onPressed: _emailSignIn,
                       ),
                     ),
 
@@ -409,11 +388,9 @@ class _LoginPageState extends State<LoginPage> {
                     Row(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        Text(
-                          "Don't have an account? ",
-                          style: TextStyle(
-                            color: Colors.white.withOpacity(0.7),
-                          ),
+                        const Text(
+                          "New here? ",
+                          style: TextStyle(color: AppColors.textMuted),
                         ),
                         GestureDetector(
                           onTap: () {
@@ -426,7 +403,7 @@ class _LoginPageState extends State<LoginPage> {
                           child: Text(
                             'Sign up',
                             style: const TextStyle(
-                              color: AppColors.buttonBlue,
+                              color: AppColors.heroPink,
                               fontWeight: FontWeight.w600,
                             ),
                           ),
@@ -440,26 +417,14 @@ class _LoginPageState extends State<LoginPage> {
                     Row(
                       children: [
                         Expanded(
-                          child: Container(
-                            height: 1,
-                            color: Colors.white.withOpacity(0.3),
-                          ),
+                          child: Container(height: 1, color: AppColors.border),
                         ),
                         Padding(
                           padding: const EdgeInsets.symmetric(horizontal: 16),
-                          child: Text(
-                            'or',
-                            style: TextStyle(
-                              color: Colors.white.withOpacity(0.6),
-                              fontSize: 14,
-                            ),
-                          ),
+                          child: Text('OR', style: BrandText.mono(size: 10)),
                         ),
                         Expanded(
-                          child: Container(
-                            height: 1,
-                            color: Colors.white.withOpacity(0.3),
-                          ),
+                          child: Container(height: 1, color: AppColors.border),
                         ),
                       ],
                     ),
@@ -469,29 +434,11 @@ class _LoginPageState extends State<LoginPage> {
                     // Google Sign In
                     SizedBox(
                       width: double.infinity,
-                      height: 50,
-                      child: ElevatedButton.icon(
+                      child: BrandButton(
+                        label: 'Continue with Google',
+                        icon: FontAwesomeIcons.google,
+                        secondary: true,
                         onPressed: _isLoading ? null : _googleSignIn,
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: Colors.white.withOpacity(0.1),
-                          foregroundColor: Colors.white,
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(25),
-                            side: BorderSide(
-                              color: Colors.white.withOpacity(0.2),
-                              width: 1,
-                            ),
-                          ),
-                          elevation: 0,
-                        ),
-                        icon: const Icon(FontAwesomeIcons.google, size: 20),
-                        label: const Text(
-                          'Continue with Google',
-                          style: TextStyle(
-                            fontSize: 16,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
                       ),
                     ),
 

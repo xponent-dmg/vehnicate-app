@@ -8,7 +8,7 @@ import 'package:provider/provider.dart';
 import 'package:vehnway/Providers/imu_collection_controller.dart';
 import 'package:vehnway/Providers/vehicle_provider.dart';
 import 'package:vehnway/Widgets/custom_snackbar.dart';
-import 'package:vehnway/Widgets/glass_lite_container.dart';
+import 'package:vehnway/Widgets/brand/brand.dart';
 import 'package:vehnway/core/constants/app_gradients.dart';
 
 class StartCard extends StatefulWidget {
@@ -51,7 +51,7 @@ class _StartCardState extends State<StartCard> {
       barrierDismissible: false,
       builder: (dialogContext) {
         return AlertDialog(
-          backgroundColor: AppColors.darkBackground,
+          backgroundColor: AppColors.background,
           surfaceTintColor: Colors.transparent,
           title: const Text(
             'Start drive',
@@ -209,64 +209,80 @@ class _StartCardState extends State<StartCard> {
   @override
   Widget build(BuildContext context) {
     final imuCollection = context.watch<ImuCollectionController>();
+    final collecting = imuCollection.isCollecting;
 
-    return GlassLiteContainer(
-      hasBorder: false,
-      backgroundColor: AppColors.background,
-      padding: const EdgeInsets.all(20),
-      child: Row(
+    return GlassCard(
+      glow: true,
+      radius: 22,
+      padding: const EdgeInsets.fromLTRB(20, 18, 20, 20),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          if (imuCollection.isCollecting)
-            OutlinedButton.icon(
-              onPressed:
-                  () => Navigator.pushNamed(context, '/imu', arguments: false),
-              label: const Text('Collecting data...'),
-              style: OutlinedButton.styleFrom(
-                foregroundColor: Colors.white,
-                side: const BorderSide(color: Colors.white70),
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 18,
-                  vertical: 12,
-                ),
-                shape: const StadiumBorder(),
+          Row(
+            children: [
+              EyebrowPill(
+                collecting ? 'Recording drive' : 'Ready when you are',
+                dotColor:
+                    collecting ? AppColors.liveGreen : const Color(0xFFDD4C98),
               ),
-            )
-          else
-            GestureDetector(
-              onTap: () => _startDrive(context),
-              child: Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 24,
-                  vertical: 12,
+              const Spacer(),
+              Material(
+                color: Colors.black.withValues(alpha: 0.4),
+                shape: const CircleBorder(
+                  side: BorderSide(color: AppColors.borderStrong),
                 ),
-                decoration: BoxDecoration(
-                  color: Theme.of(context).primaryColor,
-                  borderRadius: BorderRadius.circular(25),
-                ),
-                child: const Text(
-                  'Start Drive',
-                  style: TextStyle(
-                    color: Colors.white,
-                    fontWeight: FontWeight.bold,
-                    fontSize: 16,
+                child: InkWell(
+                  customBorder: const CircleBorder(),
+                  onTap: () => Navigator.pushNamed(context, "/map-webview"),
+                  onLongPress: () => Navigator.pushNamed(context, "/map"),
+                  child: const Padding(
+                    padding: EdgeInsets.all(10),
+                    child: Icon(
+                      Icons.map_outlined,
+                      color: AppColors.lightPurple,
+                      size: 22,
+                    ),
                   ),
                 ),
               ),
+            ],
+          ),
+          const SizedBox(height: 16),
+          Text(
+            collecting ? 'Drive in progress' : 'Every road,',
+            style: BrandText.display(size: 26),
+          ),
+          if (!collecting)
+            GradientText(
+              'mapped as you drive.',
+              style: BrandText.display(size: 26),
             ),
-          const Spacer(),
-          GestureDetector(
-            onTap: () => Navigator.pushNamed(context, "/map-webview"),
-            onLongPress: () => Navigator.pushNamed(context, "/map"),
-            child: Container(
-              padding: const EdgeInsets.all(8),
-              decoration: const BoxDecoration(
-                color: AppColors.surface,
-                shape: BoxShape.circle,
-              ),
-              child: const Icon(Icons.map, color: Colors.white70, size: 24),
+          const SizedBox(height: 8),
+          Text(
+            collecting
+                ? 'Sensors are capturing road data in the background.'
+                : 'Start a drive to score your trip and flag potholes and speed breakers.',
+            style: const TextStyle(
+              color: AppColors.textMuted,
+              fontSize: 13.5,
+              height: 1.5,
             ),
           ),
-          const SizedBox(width: 8),
+          const SizedBox(height: 18),
+          collecting
+              ? BrandButton(
+                label: 'View live drive',
+                icon: Icons.sensors_rounded,
+                secondary: true,
+                onPressed:
+                    () =>
+                        Navigator.pushNamed(context, '/imu', arguments: false),
+              )
+              : BrandButton(
+                label: 'Start drive',
+                icon: Icons.play_arrow_rounded,
+                onPressed: () => _startDrive(context),
+              ),
         ],
       ),
     );
