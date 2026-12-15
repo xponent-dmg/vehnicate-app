@@ -7,7 +7,7 @@ import 'package:vehnway/Widgets/glass_lite_container.dart';
 import 'package:vehnway/Widgets/star_refresh_indicator.dart';
 import 'package:vehnway/core/constants/app_gradients.dart';
 import 'package:vehnway/Pages/dashboard/widgets/start_card.dart';
-import 'package:vehnway/Pages/dashboard/widgets/selected_car_card.dart';
+import 'package:vehnway/Pages/dashboard/widgets/home_widgets.dart';
 import 'package:vehnway/Pages/dashboard/widgets/last_drive_stats_card.dart';
 import 'package:vehnway/utils/vehicle_type_helper.dart';
 import 'package:vehnway/utils/vehicle_validation.dart';
@@ -46,25 +46,53 @@ class _DashboardPageState extends State<DashboardPage> {
           },
           child: SingleChildScrollView(
             physics: const AlwaysScrollableScrollPhysics(),
-            padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 10),
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 120),
             child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                const StartCard(),
-                const SizedBox(height: 16),
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const Expanded(child: PermissionsWidget(compact: true)),
-                    const SizedBox(width: 16),
-                    SelectedCarCard(
-                      onSwap: () => _showVehicleSelectionSheet(context),
-                      onAddVehicle: () => _showAddVehicleOverlay(context),
+                StartCard(
+                  onSwap: () => _showVehicleSelectionSheet(context),
+                  onAddVehicle: () => _showAddVehicleOverlay(context),
+                ),
+                const SizedBox(height: 22),
+                QuickActions(
+                  items: [
+                    QuickAction(Icons.directions_car_outlined, 'My car', () {
+                      final v = context.read<VehicleProvider>().selectedVehicle;
+                      if (v == null) {
+                        _showAddVehicleOverlay(context);
+                      } else {
+                        Navigator.pushNamed(
+                          context,
+                          '/vehicle-details',
+                          arguments: v,
+                        );
+                      }
+                    }),
+                    QuickAction(
+                      Icons.swap_horiz_rounded,
+                      'Switch car',
+                      () => _showVehicleSelectionSheet(context),
+                    ),
+                    QuickAction(
+                      Icons.add_rounded,
+                      'Add car',
+                      () => _showAddVehicleOverlay(context),
+                    ),
+                    QuickAction(
+                      Icons.person_outline_rounded,
+                      'Profile',
+                      () => Navigator.pushNamed(context, '/profile'),
                     ),
                   ],
                 ),
-                const SizedBox(height: 16),
+                const SizedBox(height: 22),
+                const SectionHeader('Your totals'),
+                const StatsStrip(),
+                const SizedBox(height: 22),
                 const LastDriveStatsCard(),
+                const SizedBox(height: 16),
+                const PermissionsWidget(compact: true),
               ],
             ),
           ),

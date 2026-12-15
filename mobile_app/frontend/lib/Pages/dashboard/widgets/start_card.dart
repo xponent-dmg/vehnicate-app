@@ -12,7 +12,14 @@ import 'package:vehnway/Widgets/brand/brand.dart';
 import 'package:vehnway/core/constants/app_gradients.dart';
 
 class StartCard extends StatefulWidget {
-  const StartCard({super.key});
+  const StartCard({
+    super.key,
+    required this.onSwap,
+    required this.onAddVehicle,
+  });
+
+  final VoidCallback onSwap;
+  final VoidCallback onAddVehicle;
 
   @override
   State<StartCard> createState() => _StartCardState();
@@ -208,71 +215,188 @@ class _StartCardState extends State<StartCard> {
 
   @override
   Widget build(BuildContext context) {
-    final imuCollection = context.watch<ImuCollectionController>();
-    final collecting = imuCollection.isCollecting;
+    final collecting = context.watch<ImuCollectionController>().isCollecting;
+    final vp = context.watch<VehicleProvider>();
+    final vehicle = vp.selectedVehicle;
 
     return GlassCard(
       glow: true,
-      radius: 22,
-      padding: const EdgeInsets.fromLTRB(20, 18, 20, 20),
+      radius: 24,
+      padding: EdgeInsets.zero,
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Row(
-            children: [
-              Text(
-                collecting ? 'Drive in progress' : 'Start a drive',
-                style: BrandText.display(size: 22),
-              ),
-              const Spacer(),
-              Material(
-                color: Colors.black.withValues(alpha: 0.4),
-                shape: const CircleBorder(
-                  side: BorderSide(color: AppColors.borderStrong),
-                ),
-                child: InkWell(
-                  customBorder: const CircleBorder(),
-                  onTap: () => Navigator.pushNamed(context, "/map-webview"),
-                  onLongPress: () => Navigator.pushNamed(context, "/map"),
-                  child: const Padding(
-                    padding: EdgeInsets.all(10),
-                    child: Icon(
-                      Icons.map_outlined,
-                      color: AppColors.lightPurple,
-                      size: 22,
+          // ── Vehicle showcase ────────────────────────────────────────────
+          SizedBox(
+            height: 170,
+            child: Stack(
+              children: [
+                Positioned.fill(
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      gradient: RadialGradient(
+                        center: const Alignment(0.45, 0.2),
+                        radius: 0.9,
+                        colors: [
+                          AppColors.brandPurpleSoft.withValues(alpha: 0.28),
+                          AppColors.brandPink.withValues(alpha: 0.06),
+                          Colors.transparent,
+                        ],
+                      ),
                     ),
                   ),
                 ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 6),
-          Text(
-            collecting
-                ? 'Collecting data in the background.'
-                : 'Pick a vehicle and tap start when you set off.',
-            style: const TextStyle(
-              color: AppColors.textMuted,
-              fontSize: 13.5,
-              height: 1.5,
+                if (vehicle != null)
+                  Positioned(
+                    right: -10,
+                    bottom: 6,
+                    width: 230,
+                    child: GestureDetector(
+                      onTap:
+                          () => Navigator.pushNamed(
+                            context,
+                            '/vehicle-details',
+                            arguments: vehicle,
+                          ),
+                      child: Hero(
+                        tag: 'vehicle_image_${vehicle.id}',
+                        child: Image.asset('assets/images/vehicle_def.png'),
+                      ),
+                    ),
+                  ),
+                Positioned(
+                  left: 20,
+                  top: 18,
+                  right: 20,
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Expanded(
+                        child:
+                            vp.isLoading
+                                ? const SizedBox(height: 44)
+                                : vehicle == null
+                                ? Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      'No vehicle yet',
+                                      style: BrandText.display(size: 22),
+                                    ),
+                                    const SizedBox(height: 4),
+                                    const Text(
+                                      'Add one to start tracking drives',
+                                      style: TextStyle(
+                                        color: AppColors.textMuted,
+                                        fontSize: 13,
+                                      ),
+                                    ),
+                                  ],
+                                )
+                                : Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      vehicle.model,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: BrandText.display(size: 22),
+                                    ),
+                                    const SizedBox(height: 6),
+                                    _PlateChip(vehicle.formattedRegistration),
+                                  ],
+                                ),
+                      ),
+                      if (vehicle != null && vp.vehicles.length > 1)
+                        _RoundIcon(
+                          icon: Icons.swap_horiz_rounded,
+                          onTap: widget.onSwap,
+                        ),
+                    ],
+                  ),
+                ),
+              ],
             ),
           ),
-          const SizedBox(height: 18),
-          collecting
-              ? BrandButton(
-                label: 'View live drive',
-                icon: Icons.sensors_rounded,
-                secondary: true,
-                onPressed:
-                    () =>
-                        Navigator.pushNamed(context, '/imu', arguments: false),
-              )
-              : BrandButton(
-                label: 'Start drive',
-                icon: Icons.play_arrow_rounded,
-                onPressed: () => _startDrive(context),
-              ),
+          // ── Action ─────────────────────────────────────────────────────
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
+            child:
+                vehicle == null && !vp.isLoading
+                    ? BrandButton(
+                      label: 'Add vehicle',
+                      icon: Icons.add_rounded,
+                      onPressed: widget.onAddVehicle,
+                    )
+                    : collecting
+                    ? BrandButton(
+                      label: 'Drive in progress · open',
+                      icon: Icons.sensors_rounded,
+                      secondary: true,
+                      onPressed:
+                          () => Navigator.pushNamed(
+                            context,
+                            '/imu',
+                            arguments: false,
+                          ),
+                    )
+                    : BrandButton(
+                      label: 'Start drive',
+                      icon: Icons.play_arrow_rounded,
+                      onPressed: () => _startDrive(context),
+                    ),
+          ),
         ],
+      ),
+    );
+  }
+}
+
+class _PlateChip extends StatelessWidget {
+  const _PlateChip(this.text);
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+      decoration: BoxDecoration(
+        color: Colors.white.withValues(alpha: 0.08),
+        borderRadius: BorderRadius.circular(6),
+        border: Border.all(color: AppColors.borderStrong),
+      ),
+      child: Text(
+        text,
+        style: const TextStyle(
+          color: AppColors.textBody,
+          fontSize: 12,
+          fontWeight: FontWeight.w600,
+          letterSpacing: 1,
+        ),
+      ),
+    );
+  }
+}
+
+class _RoundIcon extends StatelessWidget {
+  const _RoundIcon({required this.icon, required this.onTap});
+  final IconData icon;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: Colors.black.withValues(alpha: 0.4),
+      shape: const CircleBorder(
+        side: BorderSide(color: AppColors.borderStrong),
+      ),
+      child: InkWell(
+        customBorder: const CircleBorder(),
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.all(10),
+          child: Icon(icon, color: AppColors.textBody, size: 20),
+        ),
       ),
     );
   }

@@ -3,160 +3,131 @@ import 'package:provider/provider.dart';
 import 'package:shimmer/shimmer.dart';
 import 'package:vehnway/Providers/user_provider.dart';
 import 'package:vehnway/Widgets/avatar.dart';
-import 'package:vehnway/Widgets/typewriter_text.dart';
-import 'package:vehnway/core/constants/app_gradients.dart';
 import 'package:vehnway/Widgets/brand/brand.dart';
+import 'package:vehnway/core/constants/app_gradients.dart';
 
-class Header extends StatefulWidget {
+/// Compact app-bar style header: avatar, greeting / page title, actions.
+class Header extends StatelessWidget {
   final String pageName;
   final int pageIndex;
   const Header({super.key, required this.pageName, required this.pageIndex});
 
-  @override
-  State<Header> createState() => _HeaderState();
-}
-
-class _HeaderState extends State<Header> {
-  bool _slideUp = true;
-
-  @override
-  void didUpdateWidget(Header oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (widget.pageIndex != oldWidget.pageIndex) {
-      _slideUp = widget.pageIndex > oldWidget.pageIndex;
-    }
+  String _greeting() {
+    final h = DateTime.now().hour;
+    if (h < 12) return 'Good morning';
+    if (h < 17) return 'Good afternoon';
+    return 'Good evening';
   }
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      height: 90,
-      margin: const EdgeInsets.only(top: 10, bottom: 15, left: 25, right: 25),
+    final user = context.watch<UserProvider>();
+    final firstName = user.displayName.split(' ').first;
+
+    final (String top, String title) = switch (pageIndex) {
+      1 => ('Your drives', 'Analytics'),
+      2 => ('Your vehicles', 'Garage'),
+      _ => (_greeting(), firstName),
+    };
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 12, 20, 16),
       child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          // Title section
-          Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  const Text(
-                    'Welcome to ',
-                    style: TextStyle(
-                      color: AppColors.textMuted,
-                      fontSize: 17,
-                      fontWeight: FontWeight.w500,
-                    ),
-                  ),
-                  Transform.translate(
-                    offset: const Offset(
-                      0,
-                      -1.2,
-                    ), // Visually align with 'Welcome to '
-                    child: ClipRect(
-                      child: SizedBox(
-                        height: 30,
-                        child: AnimatedSwitcher(
-                          duration: const Duration(milliseconds: 400),
-                          layoutBuilder: (
-                            Widget? currentChild,
-                            List<Widget> previousChildren,
-                          ) {
-                            return Stack(
-                              alignment: Alignment.centerLeft,
-                              children: <Widget>[
-                                ...previousChildren,
-                                if (currentChild != null) currentChild,
-                              ],
-                            );
-                          },
-                          transitionBuilder: (
-                            Widget child,
-                            Animation<double> animation,
-                          ) {
-                            final double offset = _slideUp ? 1.0 : -1.0;
-                            final inAnimation = Tween<Offset>(
-                              begin: Offset(0.0, offset),
-                              end: Offset.zero,
-                            ).animate(animation);
-                            final outAnimation = Tween<Offset>(
-                              begin: Offset(0.0, -offset),
-                              end: Offset.zero,
-                            ).animate(animation);
-
-                            if (child.key == ValueKey(widget.pageName)) {
-                              return SlideTransition(
-                                position: inAnimation,
-                                child: child,
-                              );
-                            } else {
-                              return SlideTransition(
-                                position: outAnimation,
-                                child: child,
-                              );
-                            }
-                          },
-                          child: GradientText(
-                            widget.pageName,
-                            key: ValueKey(widget.pageName),
-                            style: const TextStyle(
-                              fontSize: 19,
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-              SizedBox(height: 6),
-              Consumer<UserProvider>(
-                builder: (context, userProvider, child) {
-                  if (userProvider.isLoading) {
-                    return Shimmer.fromColors(
-                      baseColor: ShimmerConstants.shimmerBase,
-                      highlightColor: ShimmerConstants.shimmerHighlight,
-                      loop: 5,
-                      child: Container(
-                        width: 200,
-                        height: 30,
-                        decoration: BoxDecoration(
-                          color: Colors.white,
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                      ),
-                    );
-                  }
-                  if (userProvider.currentUser != null) {
-                    return TypewriterText(
-                      userProvider.displayName,
-                      style: BrandText.display(size: 28),
-                    );
-                  }
-                  return const SizedBox.shrink();
-                },
-              ),
-            ],
-          ),
-
-          // Actions section
           GestureDetector(
             onTap: () => Navigator.pushNamed(context, '/profile'),
             child: Hero(
               tag: 'profile-avatar',
-              child: Consumer<UserProvider>(
-                builder: (context, userProvider, child) {
-                  final user = userProvider.currentUser;
-                  final profilePic = user?.profilePictureUrl;
-                  return Avatar(imageUrl: profilePic, size: 60);
-                },
+              child: Avatar(
+                imageUrl: user.currentUser?.profilePictureUrl,
+                size: 48,
               ),
             ),
           ),
+          const SizedBox(width: 14),
+          Expanded(
+            child: AnimatedSwitcher(
+              duration: const Duration(milliseconds: 300),
+              layoutBuilder:
+                  (current, previous) => Stack(
+                    alignment: Alignment.centerLeft,
+                    children: [...previous, if (current != null) current],
+                  ),
+              transitionBuilder:
+                  (child, anim) => FadeTransition(
+                    opacity: anim,
+                    child: SlideTransition(
+                      position: Tween(
+                        begin: const Offset(0, 0.25),
+                        end: Offset.zero,
+                      ).animate(anim),
+                      child: child,
+                    ),
+                  ),
+              child: Column(
+                key: ValueKey(pageIndex),
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    top,
+                    style: const TextStyle(
+                      color: AppColors.textMuted,
+                      fontSize: 13,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  if (user.isLoading && pageIndex == 0)
+                    Shimmer.fromColors(
+                      baseColor: ShimmerConstants.shimmerBase,
+                      highlightColor: ShimmerConstants.shimmerHighlight,
+                      child: Container(
+                        width: 120,
+                        height: 24,
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                      ),
+                    )
+                  else
+                    Text(
+                      title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: BrandText.display(size: 24),
+                    ),
+                ],
+              ),
+            ),
+          ),
+          _HeaderIcon(
+            icon: Icons.map_outlined,
+            onTap: () => Navigator.pushNamed(context, '/map-webview'),
+          ),
         ],
+      ),
+    );
+  }
+}
+
+class _HeaderIcon extends StatelessWidget {
+  const _HeaderIcon({required this.icon, required this.onTap});
+  final IconData icon;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: AppColors.cardFill,
+      shape: const CircleBorder(side: BorderSide(color: AppColors.border)),
+      child: InkWell(
+        customBorder: const CircleBorder(),
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.all(11),
+          child: Icon(icon, color: AppColors.textBody, size: 22),
+        ),
       ),
     );
   }
