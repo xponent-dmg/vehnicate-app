@@ -2,6 +2,7 @@
 
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:vehnway/Widgets/brand/brand.dart';
 import 'package:flutter/services.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:provider/provider.dart';
@@ -422,77 +423,76 @@ class _ImuCollectorState extends State<ImuCollector>
       canPop: true,
       child: Scaffold(
         resizeToAvoidBottomInset: false,
-        backgroundColor: Colors.transparent,
-        body: Container(
-          decoration: const BoxDecoration(
-            gradient: AppGradients.mainBackground,
-          ),
-          child: SafeArea(
-            child: Stack(
-              children: [
-                OrientationBuilder(
-                  builder: (context, orientation) {
-                    if (!widget.useCamera) {
-                      return _buildImuOnlyLayout();
-                    }
-
-                    if (orientation == Orientation.landscape) {
-                      return _buildLandscapeLayout();
-                    } else {
-                      return _buildPortraitLayout();
-                    }
-                  },
-                ),
-                Positioned(
-                  top: 8,
-                  left: 8,
-                  child: IconButton(
-                    icon: const Icon(
-                      Icons.arrow_back_ios_new_rounded,
-                      color: Colors.white,
-                    ),
-                    onPressed: () {
-                      Navigator.maybePop(context);
-                    },
-                  ),
-                ),
-              ],
-            ),
+        backgroundColor: AppColors.darkBackground,
+        body: SafeArea(
+          child: OrientationBuilder(
+            builder: (context, orientation) {
+              if (!widget.useCamera) return _buildImuOnlyLayout();
+              return orientation == Orientation.landscape
+                  ? _buildLandscapeLayout()
+                  : _buildPortraitLayout();
+            },
           ),
         ),
-      ), // Close Scaffold
-    ); // Close PopScope
+      ),
+    );
+  }
+
+  Widget _buildTopBar() {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(12, 8, 16, 8),
+      child: Row(
+        children: [
+          Material(
+            color: AppColors.cardFill,
+            shape: const CircleBorder(
+              side: BorderSide(color: AppColors.cardBorder),
+            ),
+            child: InkWell(
+              customBorder: const CircleBorder(),
+              onTap: () => Navigator.maybePop(context),
+              child: const Padding(
+                padding: EdgeInsets.all(10),
+                child: Icon(
+                  Icons.arrow_back_rounded,
+                  color: AppColors.text,
+                  size: 22,
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(child: Text('Drive', style: BrandText.display(size: 26))),
+          _buildStatusIndicator(),
+        ],
+      ),
+    );
   }
 
   Widget _buildImuOnlyLayout() {
     return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        SizedBox(height: MediaQuery.of(context).size.height * 0.09),
+        _buildTopBar(),
+        const Spacer(),
+        _buildPulse(),
+        const Spacer(),
         _buildStatisticsCard(),
         _buildControlButtons(),
-        const Spacer(),
-        _buildStatusIndicator(),
+        const SizedBox(height: 16),
       ],
     );
   }
 
   Widget _buildPortraitLayout() {
     return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        SizedBox(height: MediaQuery.of(context).size.height * 0.09),
-        // Camera Preview
-        _buildCameraPreview(height: 400, isLandscape: false),
-
-        // Statistics Display
+        _buildTopBar(),
+        Expanded(child: _buildCameraPreview()),
         _buildStatisticsCard(),
-
-        // Control Buttons
         _buildControlButtons(),
-
-        const Spacer(),
-
-        // Status Indicator
-        _buildStatusIndicator(),
+        const SizedBox(height: 16),
       ],
     );
   }
@@ -500,27 +500,16 @@ class _ImuCollectorState extends State<ImuCollector>
   Widget _buildLandscapeLayout() {
     return Row(
       children: [
-        // Left side: Camera Preview
-        Expanded(
-          flex: 3,
-          child: Column(
-            children: [
-              Expanded(child: _buildCameraPreview(isLandscape: true)),
-              _buildStatusIndicator(),
-            ],
-          ),
-        ),
-
-        // Right side: Statistics and Controls
+        Expanded(flex: 3, child: _buildCameraPreview(isLandscape: true)),
         Expanded(
           flex: 2,
           child: SingleChildScrollView(
-            padding: const EdgeInsets.all(8),
+            padding: const EdgeInsets.symmetric(vertical: 8),
             child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
+                _buildTopBar(),
                 _buildStatisticsCard(),
-                const SizedBox(height: 12),
                 _buildControlButtons(),
               ],
             ),
@@ -530,249 +519,238 @@ class _ImuCollectorState extends State<ImuCollector>
     );
   }
 
-  Widget _buildCameraPreview({double? height, bool isLandscape = false}) {
-    if (!widget.useCamera) {
-      return Container(
-        height: height ?? 200,
-        margin: const EdgeInsets.all(8),
+  /// Big soft ring shown when the camera is off.
+  Widget _buildPulse() {
+    return Center(
+      child: Container(
+        width: 180,
+        height: 180,
         decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(12),
-          color: AppColors.darkBackground,
-          border: Border.all(color: Colors.white24, width: 2),
+          shape: BoxShape.circle,
+          gradient: isCollecting ? AppGradients.cta : null,
+          color: isCollecting ? null : AppColors.cardFill,
+          border: Border.all(color: AppColors.cardBorder),
+          boxShadow: [
+            if (isCollecting)
+              BoxShadow(
+                color: AppColors.brandPink.withValues(alpha: 0.45),
+                blurRadius: 50,
+              ),
+          ],
         ),
-        child: const Center(
-          child: Text(
-            'Camera disabled for this drive',
-            style: TextStyle(color: Colors.white60),
-          ),
+        child: Icon(
+          isCollecting ? Icons.sensors_rounded : Icons.sensors_off_rounded,
+          size: 64,
+          color: isCollecting ? Colors.white : AppColors.textMuted,
         ),
-      );
-    }
+      ),
+    );
+  }
 
+  Widget _previewFrame(Widget child) => Container(
+    margin: const EdgeInsets.fromLTRB(16, 4, 16, 4),
+    decoration: BoxDecoration(
+      color: AppColors.cardFill,
+      borderRadius: BorderRadius.circular(24),
+      border: Border.all(color: AppColors.cardBorder),
+    ),
+    clipBehavior: Clip.antiAlias,
+    child: child,
+  );
+
+  Widget _buildCameraPreview({bool isLandscape = false}) {
     if (_cameraService.isReady && _cameraService.controller != null) {
-      // Use reciprocal aspect ratio for landscape mode
       final aspectRatio =
           isLandscape
               ? _cameraService.controller!.value.aspectRatio
               : 1 / _cameraService.controller!.value.aspectRatio;
-
-      return Container(
-        height: height,
-        margin: const EdgeInsets.all(8),
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: Colors.white24, width: 2),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.white24,
-              blurRadius: 8,
-              offset: const Offset(0, 2),
-            ),
-          ],
-        ),
-        child: ClipRRect(
-          borderRadius: BorderRadius.circular(10),
+      return _previewFrame(
+        Center(
           child: AspectRatio(
             aspectRatio: aspectRatio,
             child: CameraPreview(_cameraService.controller!),
           ),
         ),
       );
-    } else {
-      return Container(
-        height: height ?? 200,
-        margin: const EdgeInsets.all(8),
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(12),
-          color: AppColors.darkBackground,
-          border: Border.all(color: Theme.of(context).primaryColor, width: 2),
-        ),
-        child: const Center(
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Icon(Icons.camera_alt, size: 48, color: Colors.white38),
-              SizedBox(height: 8),
-              Text('Camera not ready', style: TextStyle(color: Colors.white60)),
-            ],
-          ),
-        ),
-      );
     }
+    return _previewFrame(
+      Center(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              widget.useCamera
+                  ? Icons.videocam_outlined
+                  : Icons.videocam_off_outlined,
+              size: 40,
+              color: AppColors.textMuted,
+            ),
+            const SizedBox(height: 8),
+            Text(
+              widget.useCamera ? 'Starting camera…' : 'Camera off',
+              style: const TextStyle(color: AppColors.textMuted),
+            ),
+          ],
+        ),
+      ),
+    );
   }
 
   Widget _buildStatisticsCard() {
-    return Container(
-      margin: const EdgeInsets.all(16),
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: AppColors.darkBackground,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(
-          color: Theme.of(context).primaryColor.withOpacity(0.3),
-        ),
-      ),
-      child: Column(
+    final pending = _cameraService.pendingFramesCount;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+      child: Row(
         children: [
-          const Text(
-            'Data Collection Statistics',
-            style: TextStyle(
-              fontSize: 18,
-              fontWeight: FontWeight.bold,
-              color: Colors.white,
+          Expanded(
+            child: _buildStatCard(
+              Icons.sensors_rounded,
+              'Sensor readings',
+              '${_imuDataCount - _uploadedImuCount}',
+              '$_uploadedImuCount uploaded',
             ),
           ),
-          const SizedBox(height: 12),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceAround,
-            children: [
-              _buildStatCard(
-                'IMU Data',
-                '${_imuDataCount - _uploadedImuCount}',
-                '$_uploadedImuCount',
-              ),
-              _buildStatCard(
+          if (widget.useCamera) ...[
+            const SizedBox(width: 10),
+            Expanded(
+              child: _buildStatCard(
+                Icons.photo_camera_outlined,
                 'Images',
                 '${_cameraService.processedCount - _cameraService.uploadedCount}',
-                '${_cameraService.uploadedCount}',
+                pending > 0
+                    ? '$pending waiting'
+                    : '${_cameraService.uploadedCount} uploaded',
               ),
-            ],
-          ),
-          const SizedBox(height: 8),
-          Text(
-            'Pending Images: ${_cameraService.pendingFramesCount}',
-            style: const TextStyle(fontSize: 14, color: Colors.white60),
-          ),
+            ),
+          ],
         ],
       ),
     );
   }
 
   Widget _buildControlButtons() {
+    final canUpload = _cameraService.pendingFramesCount > 0;
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16),
       child: Row(
         children: [
           Expanded(
-            child: ElevatedButton.icon(
+            flex: 3,
+            child: BrandButton(
+              label:
+                  isStopping
+                      ? 'Stopping…'
+                      : (isCollecting ? 'Stop drive' : 'Start drive'),
+              icon:
+                  isCollecting ? Icons.stop_rounded : Icons.play_arrow_rounded,
+              loading: isStopping,
+              secondary: isCollecting,
               onPressed:
                   (isCollecting && !isStopping)
                       ? stopCollection
                       : (!isCollecting ? startCollection : null),
-              icon:
-                  isStopping
-                      ? Container(
-                        width: 24,
-                        height: 24,
-                        padding: const EdgeInsets.all(2.0),
-                        child: const CircularProgressIndicator(
-                          color: Colors.white,
-                          strokeWidth: 3,
-                        ),
-                      )
-                      : Icon(isCollecting ? Icons.stop : Icons.play_arrow),
-              label: Text(
-                isStopping
-                    ? 'Stopping...'
-                    : (isCollecting ? 'Stop Collection' : 'Start Collection'),
-              ),
-              style: ElevatedButton.styleFrom(
-                backgroundColor:
-                    isCollecting ? AppColors.danger : AppColors.success,
-                foregroundColor: Colors.white,
-                padding: const EdgeInsets.symmetric(vertical: 12),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12),
-                ),
-              ),
             ),
           ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: ElevatedButton.icon(
-              onPressed: () async {
-                await _cameraService.uploadBatch();
-                if (mounted)
-                  CustomSnackBar.showSuccess(context, 'Upload triggered');
-              },
-              icon: const Icon(Icons.upload),
-              label: const Text('Upload Now'),
-              style: ElevatedButton.styleFrom(
-                backgroundColor:
-                    (_cameraService.pendingFramesCount == 0)
-                        ? Colors.grey
-                        : AppColors.mutedPurple,
-                foregroundColor: Colors.white,
-                padding: const EdgeInsets.symmetric(vertical: 12),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12),
-                ),
+          if (widget.useCamera) ...[
+            const SizedBox(width: 10),
+            Expanded(
+              flex: 2,
+              child: BrandButton(
+                label: 'Upload',
+                icon: Icons.cloud_upload_outlined,
+                secondary: true,
+                onPressed:
+                    canUpload
+                        ? () async {
+                          await _cameraService.uploadBatch();
+                          if (mounted) {
+                            CustomSnackBar.showSuccess(
+                              context,
+                              'Upload started',
+                            );
+                          }
+                        }
+                        : null,
               ),
             ),
-          ),
+          ],
         ],
       ),
     );
   }
 
   Widget _buildStatusIndicator() {
+    final color = isCollecting ? AppColors.liveGreen : AppColors.textMuted;
     return Container(
-      margin: const EdgeInsets.all(16),
-      padding: const EdgeInsets.all(12),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
       decoration: BoxDecoration(
-        color:
-            isCollecting
-                ? AppColors.success.withOpacity(0.2)
-                : AppColors.darkBackground,
-        borderRadius: BorderRadius.circular(8),
-        border: Border.all(
-          color: isCollecting ? AppColors.success : Colors.white24,
-          width: 1,
-        ),
+        color: AppColors.cardFill,
+        borderRadius: BorderRadius.circular(999),
+        border: Border.all(color: AppColors.cardBorder),
       ),
       child: Row(
-        mainAxisAlignment: MainAxisAlignment.center,
+        mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(
-            isCollecting
-                ? Icons.radio_button_checked
-                : Icons.radio_button_unchecked,
-            color: isCollecting ? AppColors.success : Colors.white38,
-          ),
-          const SizedBox(width: 8),
-          Text(
-            isCollecting ? 'Data Collection Active' : 'Data Collection Stopped',
-            style: TextStyle(
-              color: isCollecting ? AppColors.success : Colors.white60,
-              fontWeight: FontWeight.bold,
+          Container(
+            width: 7,
+            height: 7,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: color,
+              boxShadow:
+                  isCollecting
+                      ? [BoxShadow(color: color, blurRadius: 8)]
+                      : null,
             ),
+          ),
+          const SizedBox(width: 7),
+          Text(
+            isCollecting ? 'Recording' : 'Stopped',
+            style: const TextStyle(color: AppColors.textBody, fontSize: 12.5),
           ),
         ],
       ),
     );
   }
 
-  Widget _buildStatCard(String title, String processed, String uploaded) {
-    return Column(
-      children: [
-        Text(
-          title,
-          style: const TextStyle(fontSize: 12, color: Colors.white60),
-        ),
-        const SizedBox(height: 4),
-        Text(
-          processed,
-          style: const TextStyle(
-            fontSize: 20,
-            fontWeight: FontWeight.bold,
-            color: Colors.white,
+  Widget _buildStatCard(
+    IconData icon,
+    String title,
+    String value,
+    String note,
+  ) {
+    return GlassCard(
+      radius: 20,
+      padding: const EdgeInsets.fromLTRB(14, 14, 14, 14),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(icon, size: 15, color: AppColors.textMuted),
+              const SizedBox(width: 6),
+              Expanded(
+                child: Text(
+                  title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontSize: 12.5,
+                    color: AppColors.textMuted,
+                  ),
+                ),
+              ),
+            ],
           ),
-        ),
-        Text(
-          'Uploaded: $uploaded',
-          style: const TextStyle(fontSize: 10, color: Colors.white38),
-        ),
-      ],
+          const SizedBox(height: 10),
+          Text(value, style: BrandText.metric(size: 30)),
+          const SizedBox(height: 4),
+          Text(
+            note,
+            style: const TextStyle(fontSize: 11.5, color: AppColors.textMuted),
+          ),
+        ],
+      ),
     );
   }
 }
