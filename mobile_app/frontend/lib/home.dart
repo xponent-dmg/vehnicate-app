@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:vehnway/Pages/insights/insights_page.dart';
 import 'package:vehnway/Pages/dashboard/widgets/drive_starter.dart';
 import 'package:vehnway/Providers/imu_collection_controller.dart';
 import 'package:provider/provider.dart';
@@ -86,6 +87,7 @@ class _HomeState extends State<Home> {
                     DashboardPage(),
                     DriveAnalyzePage(key: _driveAnalyzeKey),
                     GaragePage(key: _garageKey),
+                    const InsightsPage(),
                   ],
                 ),
               ),

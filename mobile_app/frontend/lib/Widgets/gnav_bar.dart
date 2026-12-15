@@ -58,7 +58,7 @@ class GnavBar extends StatelessWidget {
               border: Border.all(color: AppColors.cardBorder),
             ),
             child: GNav(
-              gap: 8,
+              gap: 6,
               color: AppColors.textMuted,
               activeColor: Colors.white,
               iconSize: 22,
@@ -69,7 +69,7 @@ class GnavBar extends StatelessWidget {
                 fontWeight: FontWeight.w600,
                 fontSize: 14,
               ),
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
               tabs: const [
                 GButton(
                   icon: Icons.home_rounded,
@@ -78,13 +78,18 @@ class GnavBar extends StatelessWidget {
                 ),
                 GButton(
                   icon: Icons.insights_rounded,
-                  text: 'Analytics',
+                  text: 'Drives',
                   semanticLabel: "Analytics",
                 ),
                 GButton(
                   icon: Icons.directions_car_rounded,
                   text: 'Garage',
                   semanticLabel: "Garage",
+                ),
+                GButton(
+                  icon: Icons.leaderboard_rounded,
+                  text: 'Insights',
+                  semanticLabel: "Insights",
                 ),
               ],
               selectedIndex: selectedIndex,
