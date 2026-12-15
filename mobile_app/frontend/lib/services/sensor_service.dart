@@ -41,9 +41,7 @@ class SensorService {
   Stream<dynamic> get sensorStream => _controller.stream;
   Function(int processed, int uploaded)? onDataCountUpdate;
 
-  void setDataCountCallback(
-    Function(int processed, int uploaded)? callback,
-  ) {
+  void setDataCountCallback(Function(int processed, int uploaded)? callback) {
     onDataCountUpdate = callback;
     callback?.call(_processedCount, _uploadedCount);
   }

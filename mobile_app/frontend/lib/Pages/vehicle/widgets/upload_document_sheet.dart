@@ -135,7 +135,10 @@ class _UploadDocumentSheetState extends State<UploadDocumentSheet> {
             const SizedBox(height: 6),
             Text(
               'Supported formats: PDF, DOC, DOCX',
-              style: TextStyle(color: AppColors.ink.withValues(alpha: 0.54), fontSize: 12),
+              style: TextStyle(
+                color: AppColors.ink.withValues(alpha: 0.54),
+                fontSize: 12,
+              ),
               textAlign: TextAlign.center,
             ),
             const SizedBox(height: 24),

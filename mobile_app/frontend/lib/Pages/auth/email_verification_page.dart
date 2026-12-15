@@ -210,7 +210,10 @@ class _EmailVerificationPageState extends State<EmailVerificationPage> {
                   SizedBox(height: 8),
                   Text(
                     'Taking you to the app…',
-                    style: TextStyle(fontSize: 14, color: AppColors.ink.withValues(alpha: 0.54)),
+                    style: TextStyle(
+                      fontSize: 14,
+                      color: AppColors.ink.withValues(alpha: 0.54),
+                    ),
                   ),
                 ],
               ),

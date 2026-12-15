@@ -244,7 +244,12 @@ class BrandButton extends StatelessWidget {
         decoration: BoxDecoration(
           borderRadius: radius,
           gradient: secondary ? null : AppGradients.cta,
-          color: secondary ? Colors.black.withValues(alpha: 0.4) : null,
+          color:
+              secondary
+                  ? (AppColors.isLight
+                      ? Colors.black.withValues(alpha: 0.04)
+                      : Colors.black.withValues(alpha: 0.4))
+                  : null,
           border: secondary ? Border.all(color: AppColors.borderStrong) : null,
           boxShadow:
               secondary
@@ -265,25 +270,29 @@ class BrandButton extends StatelessWidget {
             child: Center(
               child:
                   loading
-                      ? const SizedBox(
+                      ? SizedBox(
                         width: 20,
                         height: 20,
                         child: CircularProgressIndicator(
                           strokeWidth: 2,
-                          color: Colors.white,
+                          color: secondary ? AppColors.text : Colors.white,
                         ),
                       )
                       : Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           if (icon != null) ...[
-                            Icon(icon, size: 18, color: Colors.white),
+                            Icon(
+                              icon,
+                              size: 18,
+                              color: secondary ? AppColors.text : Colors.white,
+                            ),
                             const SizedBox(width: 10),
                           ],
                           Text(
                             label,
                             style: GoogleFonts.inter(
-                              color: Colors.white,
+                              color: secondary ? AppColors.text : Colors.white,
                               fontSize: 15,
                               fontWeight: FontWeight.w600,
                             ),

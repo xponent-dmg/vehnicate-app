@@ -265,7 +265,9 @@ class _SignupPageState extends State<SignupPage> {
                       children: [
                         Text(
                           'Already have an account? ',
-                          style: TextStyle(color: AppColors.ink.withValues(alpha: 0.7)),
+                          style: TextStyle(
+                            color: AppColors.ink.withValues(alpha: 0.7),
+                          ),
                         ),
                         GestureDetector(
                           onTap: () {

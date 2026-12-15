@@ -223,7 +223,6 @@ class CameraService {
       debugPrint('Error in _captureFrame: $e');
     }
   }
-  
 
   Future<String> _saveLocally(Uint8List bytes, int timestampMs) async {
     final devId = _deviceId ?? 'unknown';

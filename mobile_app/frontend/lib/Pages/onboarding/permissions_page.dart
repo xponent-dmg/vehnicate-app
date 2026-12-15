@@ -363,7 +363,9 @@ class _PermissionCard extends StatelessWidget {
                 const SizedBox(height: 3),
                 Text(
                   item.subtitle,
-                  style: TextStyle(color: AppColors.ink.withValues(alpha: 0.78)),
+                  style: TextStyle(
+                    color: AppColors.ink.withValues(alpha: 0.78),
+                  ),
                 ),
                 const SizedBox(height: 6),
                 Text(

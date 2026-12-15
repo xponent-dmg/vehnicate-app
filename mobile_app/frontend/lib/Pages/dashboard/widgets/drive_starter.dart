@@ -20,10 +20,7 @@ class DriveStarter {
         return AlertDialog(
           backgroundColor: AppColors.background,
           surfaceTintColor: Colors.transparent,
-          title: Text(
-            'Start drive',
-            style: TextStyle(color: AppColors.text),
-          ),
+          title: Text('Start drive', style: TextStyle(color: AppColors.text)),
           content: Text(
             'Would you like to use the camera for this drive?',
             style: TextStyle(color: AppColors.ink.withValues(alpha: 0.7)),
@@ -118,9 +115,9 @@ class DriveStarter {
                     ),
                   ),
                   const SizedBox(height: 16),
-                  const Text(
+                  Text(
                     'Switching to horizontal view',
-                    style: TextStyle(color: Colors.white),
+                    style: TextStyle(color: AppColors.text),
                   ),
                 ],
               ),

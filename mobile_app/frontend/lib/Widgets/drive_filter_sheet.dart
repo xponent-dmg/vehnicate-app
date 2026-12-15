@@ -115,10 +115,7 @@ class _DriveFilterSheetState extends State<DriveFilterSheet> {
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      Text(
-                        "Filters",
-                        style: _FilterSheetConstants.titleStyle,
-                      ),
+                      Text("Filters", style: _FilterSheetConstants.titleStyle),
                       TextButton(
                         onPressed: () {
                           setState(() {
@@ -152,7 +149,9 @@ class _DriveFilterSheetState extends State<DriveFilterSheet> {
                         vehicles.map((vehicle) {
                           final isSelected = _tempVehicleId == vehicle.id;
                           return FilterChip(
-                            label: Text(CarAvatarStore.instance.nameFor(vehicle)),
+                            label: Text(
+                              CarAvatarStore.instance.nameFor(vehicle),
+                            ),
                             selected: isSelected,
                             onSelected: (selected) {
                               setState(() {
@@ -279,7 +278,10 @@ class _DriveFilterSheetState extends State<DriveFilterSheet> {
                       ),
                       Text(
                         "to",
-                        style: TextStyle(color: AppColors.ink.withValues(alpha: 0.38), fontSize: 12),
+                        style: TextStyle(
+                          color: AppColors.ink.withValues(alpha: 0.38),
+                          fontSize: 12,
+                        ),
                       ),
                       Row(
                         mainAxisSize: MainAxisSize.min,
@@ -411,7 +413,10 @@ class _DriveFilterSheetState extends State<DriveFilterSheet> {
                       ),
                       Text(
                         "to",
-                        style: TextStyle(color: AppColors.ink.withValues(alpha: 0.38), fontSize: 12),
+                        style: TextStyle(
+                          color: AppColors.ink.withValues(alpha: 0.38),
+                          fontSize: 12,
+                        ),
                       ),
                       Row(
                         mainAxisSize: MainAxisSize.min,
@@ -591,7 +596,11 @@ class _DriveFilterSheetState extends State<DriveFilterSheet> {
           color: AppColors.ink.withOpacity(0.06),
           shape: BoxShape.circle,
         ),
-        child: Icon(icon, size: 14, color: AppColors.ink.withValues(alpha: 0.7)),
+        child: Icon(
+          icon,
+          size: 14,
+          color: AppColors.ink.withValues(alpha: 0.7),
+        ),
       ),
     );
   }
@@ -666,9 +675,8 @@ class _PrecisionTextFieldState extends State<_PrecisionTextField> {
       height: 28,
       margin: const EdgeInsets.symmetric(horizontal: 4),
       decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(6),
-        border: Border.all(color: AppColors.ink.withOpacity(0.08)),
+        color: AppColors.ink.withOpacity(0.06),
+        borderRadius: BorderRadius.circular(8),
       ),
       child: Center(
         child: TextField(
@@ -684,6 +692,9 @@ class _PrecisionTextFieldState extends State<_PrecisionTextField> {
           decoration: const InputDecoration(
             contentPadding: EdgeInsets.zero,
             border: InputBorder.none,
+            enabledBorder: InputBorder.none,
+            focusedBorder: InputBorder.none,
+            filled: false,
             isDense: true,
           ),
           onSubmitted: (_) => _submitValue(),

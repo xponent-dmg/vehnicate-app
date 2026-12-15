@@ -213,7 +213,9 @@ class _DashboardPageState extends State<DashboardPage> {
                                               Icon(
                                                 VehicleTypeHelper.getIcon(type),
                                                 size: 18,
-                                                color: AppColors.ink.withValues(alpha: 0.7),
+                                                color: AppColors.ink.withValues(
+                                                  alpha: 0.7,
+                                                ),
                                               ),
                                               const SizedBox(width: 12),
                                               Text(
@@ -607,14 +609,18 @@ class _DashboardPageState extends State<DashboardPage> {
                                     color:
                                         isSelected
                                             ? Theme.of(context).primaryColor
-                                            : AppColors.ink.withValues(alpha: 0.12),
+                                            : AppColors.ink.withValues(
+                                              alpha: 0.12,
+                                            ),
                                   ),
                                 ),
                                 child: Row(
                                   children: [
                                     Icon(
                                       Icons.directions_car,
-                                      color: AppColors.ink.withValues(alpha: 0.7),
+                                      color: AppColors.ink.withValues(
+                                        alpha: 0.7,
+                                      ),
                                     ),
                                     const SizedBox(width: 12),
                                     Expanded(
@@ -633,7 +639,9 @@ class _DashboardPageState extends State<DashboardPage> {
                                           Text(
                                             vehicle.formattedRegistration,
                                             style: TextStyle(
-                                              color: AppColors.ink.withValues(alpha: 0.54),
+                                              color: AppColors.ink.withValues(
+                                                alpha: 0.54,
+                                              ),
                                               fontSize: 12,
                                             ),
                                           ),
@@ -720,10 +728,7 @@ class _HomeStats extends StatelessWidget {
                   const Spacer(),
                   Text(
                     'Last ${recent.length} drives',
-                    style: TextStyle(
-                      color: AppColors.textMuted,
-                      fontSize: 12,
-                    ),
+                    style: TextStyle(color: AppColors.textMuted, fontSize: 12),
                   ),
                 ],
               ),
@@ -852,10 +857,7 @@ class _RecentDrives extends StatelessWidget {
                 ),
                 Text(
                   DateFormat('d MMM').format(d.startTime.toIst()),
-                  style: TextStyle(
-                    color: AppColors.textMuted,
-                    fontSize: 12,
-                  ),
+                  style: TextStyle(color: AppColors.textMuted, fontSize: 12),
                 ),
               ],
             ),

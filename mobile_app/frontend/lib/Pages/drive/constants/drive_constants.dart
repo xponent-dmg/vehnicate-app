@@ -4,47 +4,47 @@ import 'package:vehnway/core/constants/app_gradients.dart';
 class DriveDetailsConstants {
   // Colors
   static const Color primaryBackground = AppColors.deepBlack;
-  static Color cardBackground = AppColors.background;
+  static Color get cardBackground => AppColors.background;
   static const Color accentPurple = AppColors.mutedPurple;
   static const Color lightPurple = AppColors.vividPurple;
   static const Color darkPurple = AppColors.deepPurpleAccent;
   static const Color successGreen = AppColors.success;
   static const Color warningRed = AppColors.danger;
   static const Color warningOrange = Colors.orange;
-  static Color dividerColor = AppColors.divider;
+  static Color get dividerColor => AppColors.divider;
 
   // Text Styles
-  static TextStyle titleStyle = TextStyle(
+  static TextStyle get titleStyle => TextStyle(
     color: AppColors.text,
     fontSize: 20,
     fontWeight: FontWeight.w700,
   );
 
-  static TextStyle subtitleStyle = TextStyle(
+  static TextStyle get subtitleStyle => TextStyle(
     color: AppColors.ink.withValues(alpha: 0.7),
     fontSize: 14,
     fontWeight: FontWeight.w500,
   );
 
-  static TextStyle cardTitleStyle = TextStyle(
+  static TextStyle get cardTitleStyle => TextStyle(
     color: AppColors.text,
     fontSize: 16,
     fontWeight: FontWeight.w600,
   );
 
-  static TextStyle metricValueStyle = TextStyle(
+  static TextStyle get metricValueStyle => TextStyle(
     color: AppColors.text,
     fontSize: 18,
     fontWeight: FontWeight.w700,
   );
 
-  static TextStyle metricLabelStyle = TextStyle(
+  static TextStyle get metricLabelStyle => TextStyle(
     color: AppColors.ink.withValues(alpha: 0.7),
     fontSize: 12,
     fontWeight: FontWeight.w500,
   );
 
-  static TextStyle improvementStyle = TextStyle(
+  static TextStyle get improvementStyle => TextStyle(
     color: AppColors.text,
     fontSize: 20,
     fontWeight: FontWeight.w700,

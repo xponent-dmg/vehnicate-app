@@ -33,17 +33,35 @@ class Drive {
   });
 
   factory Drive.fromJson(Map<String, dynamic> json) {
+    // Unfinished trips have no end_time yet; treat them as zero-length.
+    final start = parseUtc(json['start_time']);
+    final rawEnd = json['end_time'];
     return Drive(
       tripId: json['session_id'] as String,
-      vehicleId: json['vehicle_id'] as int,
-      startTime: parseUtc(json['start_time']),
-      endTime: parseUtc(json['end_time']),
+      vehicleId: (json['vehicle_id'] as num?)?.toInt() ?? 0,
+      startTime: start,
+      endTime:
+          rawEnd == null || rawEnd.toString().isEmpty
+              ? start
+              : parseUtc(rawEnd),
       // Handle double or int for distance
       distance: (json['distance'] as num?)?.toDouble() ?? 0.0,
       liquidEllar: (json['liquid_ellar'] as num?)?.toInt() ?? 0,
       frozenEllar: (json['frozen_ellar'] as num?)?.toInt() ?? 0,
       roadDefects: (json['road_defects'] as num?)?.toInt() ?? 0,
     );
+  }
+
+  /// Parses rows one by one and drops any that are malformed, so a single
+  /// bad trip can't blank out the whole list.
+  static List<Drive> listFromJson(Iterable<Map<String, dynamic>> rows) {
+    final out = <Drive>[];
+    for (final r in rows) {
+      try {
+        out.add(Drive.fromJson(r));
+      } catch (_) {}
+    }
+    return out;
   }
 
   Duration get duration => endTime.difference(startTime);

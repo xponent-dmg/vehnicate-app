@@ -1,38 +1,8 @@
-import 'package:vehnway/core/constants/app_config.dart';
 import 'package:vehnway/models/drive_model.dart';
 import 'package:vehnway/utils/app_logger.dart';
 
 import 'supabase_core_service.dart';
-
-/// A cell of the public road-quality map (Supabase `hexagons`, H3 res 9).
-class RoadCell {
-  const RoadCell({
-    required this.lat,
-    required this.lon,
-    required this.intensity,
-    required this.confidence,
-    required this.passes,
-    this.lastConfirmed,
-  });
-
-  final double lat;
-  final double lon;
-
-  /// 0 (smooth) … ~1 (very bumpy).
-  final double intensity;
-  final double confidence;
-  final int passes;
-  final DateTime? lastConfirmed;
-
-  factory RoadCell.fromJson(Map<String, dynamic> j) => RoadCell(
-    lat: (j['lat'] as num).toDouble(),
-    lon: (j['lon'] as num).toDouble(),
-    intensity: (j['parameter'] as num?)?.toDouble() ?? 0,
-    confidence: (j['confidence'] as num?)?.toDouble() ?? 0,
-    passes: (j['pass_count'] as num?)?.toInt() ?? 0,
-    lastConfirmed: DateTime.tryParse(j['last_confirmed_at'] as String? ?? ''),
-  );
-}
+import 'supabase_drive_service.dart';
 
 class LeaderboardEntry {
   const LeaderboardEntry({
@@ -66,53 +36,10 @@ class InsightsService {
 
   final _core = SupabaseCoreService();
 
-  /// Every trip of the signed-in user's vehicles, newest first.
-  Future<List<Drive>> tripsForVehicles(List<int> vehicleIds) async {
-    if (vehicleIds.isEmpty) return [];
-    try {
-      final client = await _core.getAuthenticatedClient();
-      final rows = await client
-          .from(AppConfig.tableSessions)
-          .select()
-          .inFilter('vehicle_id', vehicleIds)
-          .order('start_time', ascending: false);
-      return [
-        for (final r in List<Map<String, dynamic>>.from(rows))
-          Drive.fromJson(r),
-      ];
-    } catch (e, s) {
-      AppLogger.error('Insights: trips fetch failed', e, s);
-      return [];
-    }
-  }
-
-  /// Road cells inside a bounding box (server returns at most 1000).
-  Future<List<RoadCell>> roadCells({
-    required double south,
-    required double west,
-    required double north,
-    required double east,
-  }) async {
-    try {
-      final client = await _core.getAuthenticatedClient();
-      final rows = await client
-          .from('hexagons')
-          .select(
-            'lat, lon, parameter, confidence, pass_count, last_confirmed_at',
-          )
-          .gte('lat', south)
-          .lte('lat', north)
-          .gte('lon', west)
-          .lte('lon', east)
-          .limit(1000);
-      return [
-        for (final r in List<Map<String, dynamic>>.from(rows))
-          if (r['lat'] != null && r['lon'] != null) RoadCell.fromJson(r),
-      ];
-    } catch (e, s) {
-      AppLogger.error('Insights: road cells fetch failed', e, s);
-      return [];
-    }
+  /// Every trip the signed-in user recorded (by Firebase uid), newest first.
+  Future<List<Drive>> tripsForUser() async {
+    final rows = await SupabaseDriveService().fetchUserDrives();
+    return Drive.listFromJson(rows);
   }
 
   Future<List<String>> leaderboardRegions() async {

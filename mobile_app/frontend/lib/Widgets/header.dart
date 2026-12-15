@@ -25,7 +25,7 @@ class Header extends StatelessWidget {
     final firstName = user.displayName.split(' ').first;
 
     final (String top, String title) = switch (pageIndex) {
-      1 => ('Your drives', 'Analytics'),
+      1 => ('Your drives', 'Drives'),
       2 => ('Your vehicles', 'Garage'),
       3 => ('Your progress', 'Insights'),
       _ => (_greeting(), firstName),

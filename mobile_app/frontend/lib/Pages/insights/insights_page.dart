@@ -5,7 +5,6 @@ import 'package:provider/provider.dart';
 import 'package:vehnway/Pages/dashboard/widgets/home_widgets.dart';
 import 'package:vehnway/Pages/insights/insights_widgets.dart';
 import 'package:vehnway/Pages/insights/leaderboard_section.dart';
-import 'package:vehnway/Pages/insights/road_map_page.dart';
 import 'package:vehnway/Providers/user_provider.dart';
 import 'package:vehnway/Providers/vehicle_provider.dart';
 import 'package:vehnway/Widgets/brand/brand.dart';
@@ -14,7 +13,7 @@ import 'package:vehnway/models/drive_model.dart';
 import 'package:vehnway/services/supabase/insights_service.dart';
 import 'package:vehnway/utils/ist_date_time.dart';
 
-enum _Section { overview, rewards, roads, leaderboard }
+enum _Section { overview, rewards, leaderboard }
 
 /// Insights tab: analytics over time, rewards, road map and leaderboard,
 /// all for the signed-in user's own vehicles.
@@ -46,8 +45,7 @@ class _InsightsPageState extends State<InsightsPage>
   }
 
   Future<void> _load() async {
-    final ids = context.read<VehicleProvider>().vehicles.map((v) => v.id);
-    final trips = await InsightsService().tripsForVehicles(ids.toList());
+    final trips = await InsightsService().tripsForUser();
     if (mounted) setState(() => _trips = trips);
   }
 
@@ -62,7 +60,6 @@ class _InsightsPageState extends State<InsightsPage>
             options: const [
               (_Section.overview, 'Overview'),
               (_Section.rewards, 'Rewards'),
-              (_Section.roads, 'Roads'),
               (_Section.leaderboard, 'Leaderboard'),
             ],
             selected: _section,
@@ -81,7 +78,6 @@ class _InsightsPageState extends State<InsightsPage>
 
   Widget _body() {
     if (_section == _Section.leaderboard) return const LeaderboardSection();
-    if (_section == _Section.roads) return const _RoadsSection();
     final trips = _trips;
     if (trips == null) {
       return const Center(child: CircularProgressIndicator());
@@ -549,7 +545,9 @@ class _RewardsState extends State<_Rewards> {
                               drawVerticalLine: false,
                               getDrawingHorizontalLine:
                                   (_) => FlLine(
-                                    color: AppColors.ink.withValues(alpha: 0.05),
+                                    color: AppColors.ink.withValues(
+                                      alpha: 0.05,
+                                    ),
                                     strokeWidth: 1,
                                   ),
                             ),
@@ -573,10 +571,7 @@ class _RewardsState extends State<_Rewards> {
                   const Spacer(),
                   Text(
                     '${trend.length} drives',
-                    style: TextStyle(
-                      color: AppColors.textMuted,
-                      fontSize: 12,
-                    ),
+                    style: TextStyle(color: AppColors.textMuted, fontSize: 12),
                   ),
                 ],
               ),
@@ -619,107 +614,7 @@ class _LegendDot extends StatelessWidget {
         decoration: BoxDecoration(color: color, shape: BoxShape.circle),
       ),
       const SizedBox(width: 6),
-      Text(
-        label,
-        style: TextStyle(color: AppColors.textMuted, fontSize: 12),
-      ),
+      Text(label, style: TextStyle(color: AppColors.textMuted, fontSize: 12)),
     ],
   );
-}
-
-// ─── Roads ───────────────────────────────────────────────────────────────────
-
-class _RoadsSection extends StatelessWidget {
-  const _RoadsSection();
-
-  @override
-  Widget build(BuildContext context) {
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 14, 16, 120),
-      children: [
-        GlassCard(
-          radius: 24,
-          padding: EdgeInsets.zero,
-          onTap:
-              () => Navigator.of(
-                context,
-              ).push(MaterialPageRoute(builder: (_) => const RoadMapPage())),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const SizedBox(
-                height: 260,
-                child: IgnorePointer(child: RoadMapView(preview: true)),
-              ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(18, 16, 18, 18),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'Road quality map',
-                            style: BrandText.display(size: 22),
-                          ),
-                          const SizedBox(height: 4),
-                          Text(
-                            'Bumps and potholes found by everyone driving with vehnWay.',
-                            style: TextStyle(
-                              color: AppColors.textMuted,
-                              fontSize: 13,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    Container(
-                      width: 44,
-                      height: 44,
-                      decoration: const BoxDecoration(
-                        shape: BoxShape.circle,
-                        gradient: AppGradients.cta,
-                      ),
-                      child: const Icon(
-                        Icons.open_in_full_rounded,
-                        color: Colors.white,
-                        size: 20,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(height: 12),
-        GlassCard(
-          radius: 20,
-          padding: EdgeInsets.all(16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                'How to read it',
-                style: TextStyle(
-                  color: AppColors.text,
-                  fontSize: 14,
-                  fontWeight: FontWeight.w500,
-                ),
-              ),
-              SizedBox(height: 10),
-              BumpLegend(),
-              SizedBox(height: 10),
-              Text(
-                'Each dot is a stretch of road about 170 m across. Zoom in to load the dots for that area, and tap one for details.',
-                style: TextStyle(color: AppColors.textMuted, fontSize: 12.5),
-              ),
-            ],
-          ),
-        ),
-      ],
-    );
-  }
 }

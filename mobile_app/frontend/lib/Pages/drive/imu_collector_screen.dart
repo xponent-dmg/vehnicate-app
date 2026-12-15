@@ -445,9 +445,7 @@ class _ImuCollectorState extends State<ImuCollector>
         children: [
           Material(
             color: AppColors.cardFill,
-            shape: CircleBorder(
-              side: BorderSide(color: AppColors.cardBorder),
-            ),
+            shape: CircleBorder(side: BorderSide(color: AppColors.cardBorder)),
             child: InkWell(
               customBorder: const CircleBorder(),
               onTap: () => Navigator.maybePop(context),
@@ -734,10 +732,7 @@ class _ImuCollectorState extends State<ImuCollector>
                   title,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: 12.5,
-                    color: AppColors.textMuted,
-                  ),
+                  style: TextStyle(fontSize: 12.5, color: AppColors.textMuted),
                 ),
               ),
             ],

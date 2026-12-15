@@ -285,9 +285,7 @@ class _MiniIconButton extends StatelessWidget {
       message: tooltip,
       child: Material(
         color: AppColors.cardFill,
-        shape: CircleBorder(
-          side: BorderSide(color: AppColors.cardBorder),
-        ),
+        shape: CircleBorder(side: BorderSide(color: AppColors.cardBorder)),
         child: InkWell(
           customBorder: const CircleBorder(),
           onTap: onTap,

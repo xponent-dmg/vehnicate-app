@@ -38,11 +38,18 @@ class LastDriveStatsCard extends StatelessWidget {
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                Icon(Icons.route_rounded, color: AppColors.ink.withValues(alpha: 0.54), size: 30),
+                Icon(
+                  Icons.route_rounded,
+                  color: AppColors.ink.withValues(alpha: 0.54),
+                  size: 30,
+                ),
                 SizedBox(height: 10),
                 Text(
                   "Start a drive to see your analytics",
-                  style: TextStyle(color: AppColors.ink.withValues(alpha: 0.7), fontSize: 14),
+                  style: TextStyle(
+                    color: AppColors.ink.withValues(alpha: 0.7),
+                    fontSize: 14,
+                  ),
                   textAlign: TextAlign.center,
                 ),
               ],
@@ -192,10 +199,7 @@ class _NewStatItem extends StatelessWidget {
               children: [
                 Text(
                   label,
-                  style: TextStyle(
-                    color: AppColors.textMuted,
-                    fontSize: 12,
-                  ),
+                  style: TextStyle(color: AppColors.textMuted, fontSize: 12),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                 ),

@@ -15,7 +15,7 @@ import 'package:vehnway/Widgets/glass_lite_container.dart';
 class DriveAnalyzeConstants {
   // Colors
   // static const Color primaryBackground = Color(0xFF01010D);
-  static Color cardBackground = AppColors.background;
+  static Color get cardBackground => AppColors.background;
   static const Color accentPurple = AppColors.mutedPurple;
   static const Color lightPurple = AppColors.vividPurple;
   static const Color darkPurple = AppColors.deepPurpleAccent;
@@ -24,37 +24,37 @@ class DriveAnalyzeConstants {
   static const Color warningRed = AppColors.danger;
 
   // Text Styles
-  static TextStyle titleStyle = TextStyle(
+  static TextStyle get titleStyle => TextStyle(
     color: AppColors.text,
     fontSize: 24,
     fontWeight: FontWeight.w700,
   );
 
-  static TextStyle subtitleStyle = TextStyle(
+  static TextStyle get subtitleStyle => TextStyle(
     color: AppColors.ink.withValues(alpha: 0.7),
     fontSize: 16,
     fontWeight: FontWeight.w500,
   );
 
-  static TextStyle carNameStyle = TextStyle(
+  static TextStyle get carNameStyle => TextStyle(
     color: AppColors.text,
     fontSize: 16,
     fontWeight: FontWeight.w600,
   );
 
-  static TextStyle dateStyle = TextStyle(
+  static TextStyle get dateStyle => TextStyle(
     color: AppColors.ink.withValues(alpha: 0.7),
     fontSize: 12,
     fontWeight: FontWeight.w500,
   );
 
-  static TextStyle metricStyle = TextStyle(
+  static TextStyle get metricStyle => TextStyle(
     color: AppColors.text,
     fontSize: 14,
     fontWeight: FontWeight.w500,
   );
 
-  static TextStyle scoreStyle = TextStyle(
+  static TextStyle get scoreStyle => TextStyle(
     color: AppColors.text,
     fontSize: 18,
     fontWeight: FontWeight.w700,
@@ -181,15 +181,13 @@ class DriveAnalyzePageState extends State<DriveAnalyzePage> {
                       builder: (context, constraints) {
                         final bottomNavigationOffset =
                             MediaQuery.of(context).padding.bottom + 104.0;
-                        final visibleHeight =
-                            (constraints.maxHeight - bottomNavigationOffset)
-                                .clamp(0.0, constraints.maxHeight);
+                        final visibleHeight = (constraints.maxHeight -
+                                bottomNavigationOffset)
+                            .clamp(0.0, constraints.maxHeight);
 
                         return ListView(
                           physics: const AlwaysScrollableScrollPhysics(),
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 24.0,
-                          ),
+                          padding: const EdgeInsets.symmetric(horizontal: 24.0),
                           children: [
                             SizedBox(
                               height: visibleHeight,
@@ -199,7 +197,9 @@ class DriveAnalyzePageState extends State<DriveAnalyzePage> {
                                   children: [
                                     Icon(
                                       Icons.route_rounded,
-                                      color: AppColors.ink.withValues(alpha: 0.54),
+                                      color: AppColors.ink.withValues(
+                                        alpha: 0.54,
+                                      ),
                                       size: 42,
                                     ),
                                     SizedBox(height: 14),
@@ -216,7 +216,9 @@ class DriveAnalyzePageState extends State<DriveAnalyzePage> {
                                     Text(
                                       'Your drive stats and trends will appear here.',
                                       style: TextStyle(
-                                        color: AppColors.ink.withValues(alpha: 0.7),
+                                        color: AppColors.ink.withValues(
+                                          alpha: 0.7,
+                                        ),
                                         fontSize: 14,
                                       ),
                                       textAlign: TextAlign.center,

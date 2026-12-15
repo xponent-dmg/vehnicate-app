@@ -83,10 +83,7 @@ class _LeaderboardSectionState extends State<LeaderboardSection> {
                   ),
                   for (final r in _regions)
                     ListTile(
-                      title: Text(
-                        r,
-                        style: TextStyle(color: AppColors.text),
-                      ),
+                      title: Text(r, style: TextStyle(color: AppColors.text)),
                       trailing:
                           r == _region
                               ? const Icon(
@@ -189,8 +186,7 @@ class _LeaderboardSectionState extends State<LeaderboardSection> {
             return Column(
               children: [
                 for (var i = 0; i < rows.length; i++) ...[
-                  if (i > 0)
-                    Divider(height: 1, color: AppColors.cardBorder),
+                  if (i > 0) Divider(height: 1, color: AppColors.cardBorder),
                   _EntryRow(entry: rows[i], value: _format(rows[i].value)),
                 ],
               ],
@@ -302,10 +298,7 @@ class _EntryRow extends StatelessWidget {
                     entry.region,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      color: AppColors.textMuted,
-                      fontSize: 12,
-                    ),
+                    style: TextStyle(color: AppColors.textMuted, fontSize: 12),
                   ),
               ],
             ),

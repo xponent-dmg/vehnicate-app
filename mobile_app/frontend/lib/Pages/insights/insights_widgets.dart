@@ -171,17 +171,3 @@ String formatDuration(Duration d) {
   if (h == 0) return '${m}m';
   return '${h}h ${m}m';
 }
-
-/// Smooth → bumpy colour ramp: green, amber, brand pink, red.
-Color bumpColor(double t) {
-  t = t.clamp(0.0, 1.0);
-  const stops = [
-    Color(0xFF4ADE80),
-    Color(0xFFFACC15),
-    Color(0xFFEC4899),
-    Color(0xFFEF4444),
-  ];
-  final scaled = t * (stops.length - 1);
-  final i = scaled.floor().clamp(0, stops.length - 2);
-  return Color.lerp(stops[i], stops[i + 1], scaled - i)!;
-}

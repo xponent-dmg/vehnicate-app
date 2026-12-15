@@ -83,7 +83,8 @@ class _DriveDetailsPageState extends State<DriveDetailsPage>
               .toList();
 
       final events = eventsData.map((e) => DriveEvent.fromJson(e)).toList();
-      final vehicle = vehicleData != null ? Vehicle.fromJson(vehicleData) : null;
+      final vehicle =
+          vehicleData != null ? Vehicle.fromJson(vehicleData) : null;
 
       if (mounted) {
         setState(() {
@@ -125,12 +126,14 @@ class _DriveDetailsPageState extends State<DriveDetailsPage>
     }
 
     final vehicleName =
-      (currentVehicle != null ? CarAvatarStore.instance.nameFor(currentVehicle) : null) ?? vehicleProvider.vehicleModel ?? 'Vehicle';
+        (currentVehicle != null
+            ? CarAvatarStore.instance.nameFor(currentVehicle)
+            : null) ??
+        vehicleProvider.vehicleModel ??
+        'Vehicle';
 
     return Scaffold(
-      backgroundColor: const Color(
-        0xFF000000,
-      ), // Dark premium background matching VehicleDetails
+      backgroundColor: AppColors.darkBackground,
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         elevation: 0,
@@ -203,7 +206,7 @@ class _DriveDetailsPageState extends State<DriveDetailsPage>
     if (_routePoints.isEmpty) {
       return GlassLiteContainer(
         height: 200,
-        backgroundColor: AppColors.darkGreyBackground,
+        backgroundColor: AppColors.cardFill,
         borderRadius: BorderRadius.circular(20),
         child: Center(
           child: Text(
@@ -217,7 +220,7 @@ class _DriveDetailsPageState extends State<DriveDetailsPage>
     return GlassLiteContainer(
       padding: const EdgeInsets.all(12),
       borderRadius: BorderRadius.circular(20),
-      backgroundColor: AppColors.darkGreyBackground,
+      backgroundColor: AppColors.cardFill,
       hasBorder: true,
       borderColor: AppColors.ink.withOpacity(0.1),
       child: Column(
@@ -514,9 +517,10 @@ class _DriveDetailsPageState extends State<DriveDetailsPage>
               child: _buildMetricItem(
                 icon: Icons.speed,
                 label: 'Total Distance',
-                value: totalVehicleDistance != null
-                    ? '${totalVehicleDistance.toStringAsFixed(1)} km'
-                    : '0.0 km',
+                value:
+                    totalVehicleDistance != null
+                        ? '${totalVehicleDistance.toStringAsFixed(1)} km'
+                        : '0.0 km',
               ),
             ),
           ],
@@ -532,7 +536,7 @@ class _DriveDetailsPageState extends State<DriveDetailsPage>
   }) {
     return GlassLiteContainer(
       height: 100,
-      backgroundColor: AppColors.darkGreyBackground,
+      backgroundColor: AppColors.cardFill,
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
         child: Column(
@@ -765,7 +769,10 @@ class _DriveDetailsPageState extends State<DriveDetailsPage>
     if (presentTypes.isEmpty && legendItems.length == 2) {
       return Text(
         "No events detected in this drive.",
-        style: TextStyle(color: AppColors.ink.withValues(alpha: 0.54), fontSize: 12),
+        style: TextStyle(
+          color: AppColors.ink.withValues(alpha: 0.54),
+          fontSize: 12,
+        ),
       );
     }
 
@@ -788,7 +795,10 @@ class _DriveDetailsPageState extends State<DriveDetailsPage>
                 SizedBox(width: 6),
                 Text(
                   e.key,
-                  style: TextStyle(color: AppColors.ink.withValues(alpha: 0.7), fontSize: 12),
+                  style: TextStyle(
+                    color: AppColors.ink.withValues(alpha: 0.7),
+                    fontSize: 12,
+                  ),
                 ),
               ],
             );

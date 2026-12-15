@@ -479,7 +479,10 @@ class _VehicleDetailsPageState extends State<VehicleDetailsPage> {
                       ),
                       Text(
                         "Premium Plan",
-                        style: TextStyle(color: AppColors.textMuted, fontSize: 10),
+                        style: TextStyle(
+                          color: AppColors.textMuted,
+                          fontSize: 10,
+                        ),
                       ),
                     ],
                   ),
@@ -597,7 +600,10 @@ class _VehicleDetailsPageState extends State<VehicleDetailsPage> {
               const SizedBox(height: 6),
               Text(
                 originalFileName,
-                style: TextStyle(color: AppColors.ink.withValues(alpha: 0.54), fontSize: 12),
+                style: TextStyle(
+                  color: AppColors.ink.withValues(alpha: 0.54),
+                  fontSize: 12,
+                ),
                 textAlign: TextAlign.center,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
@@ -733,11 +739,7 @@ class _VehicleDetailsPageState extends State<VehicleDetailsPage> {
                   top: 20,
                   right: 20,
                   child: IconButton(
-                    icon: Icon(
-                      Icons.close,
-                      color: AppColors.text,
-                      size: 30,
-                    ),
+                    icon: Icon(Icons.close, color: AppColors.text, size: 30),
                     onPressed: () => Navigator.pop(context),
                   ),
                 ),
@@ -777,7 +779,10 @@ class _VehicleDetailsPageState extends State<VehicleDetailsPage> {
                   const SizedBox(height: 8),
                   Text(
                     'This is a PDF/Non-Image document. Would you like to view it inside a web browser?',
-                    style: TextStyle(color: AppColors.ink.withValues(alpha: 0.6), fontSize: 13),
+                    style: TextStyle(
+                      color: AppColors.ink.withValues(alpha: 0.6),
+                      fontSize: 13,
+                    ),
                     textAlign: TextAlign.center,
                   ),
                   const SizedBox(height: 24),
@@ -788,7 +793,9 @@ class _VehicleDetailsPageState extends State<VehicleDetailsPage> {
                           onPressed: () => Navigator.pop(context),
                           child: Text(
                             'Cancel',
-                            style: TextStyle(color: AppColors.ink.withValues(alpha: 0.6)),
+                            style: TextStyle(
+                              color: AppColors.ink.withValues(alpha: 0.6),
+                            ),
                           ),
                         ),
                       ),

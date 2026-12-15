@@ -104,7 +104,10 @@ class _VehicleInfoContent extends StatelessWidget {
                   ),
                   Text(
                     registration,
-                    style: TextStyle(color: AppColors.ink.withValues(alpha: 0.54), fontSize: 11),
+                    style: TextStyle(
+                      color: AppColors.ink.withValues(alpha: 0.54),
+                      fontSize: 11,
+                    ),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                   ),
@@ -118,7 +121,10 @@ class _VehicleInfoContent extends StatelessWidget {
                   Icon(Icons.swap_horiz_rounded, color: AppColors.text),
                   Text(
                     'Swap',
-                    style: TextStyle(color: AppColors.ink.withValues(alpha: 0.7), fontSize: 10),
+                    style: TextStyle(
+                      color: AppColors.ink.withValues(alpha: 0.7),
+                      fontSize: 10,
+                    ),
                   ),
                 ],
               ),
@@ -190,7 +196,10 @@ class _NoVehicleContent extends StatelessWidget {
         const SizedBox(height: 16),
         Text(
           'Tap to add your vehicle',
-          style: TextStyle(color: AppColors.ink.withValues(alpha: 0.54), fontSize: 11),
+          style: TextStyle(
+            color: AppColors.ink.withValues(alpha: 0.54),
+            fontSize: 11,
+          ),
         ),
         const SizedBox(height: 8),
       ],
@@ -252,7 +261,10 @@ class _CarCardShimmer extends StatelessWidget {
                     Icon(Icons.swap_horiz_rounded, color: AppColors.text),
                     Text(
                       'Swap',
-                      style: TextStyle(color: AppColors.ink.withValues(alpha: 0.7), fontSize: 10),
+                      style: TextStyle(
+                        color: AppColors.ink.withValues(alpha: 0.7),
+                        fontSize: 10,
+                      ),
                     ),
                   ],
                 ),
