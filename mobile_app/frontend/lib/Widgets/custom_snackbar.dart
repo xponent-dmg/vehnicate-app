@@ -197,7 +197,9 @@ class CustomSnackBar {
                       padding: const EdgeInsets.all(4),
                       child: Icon(
                         Icons.copy_rounded,
-                        color: textColor?.withOpacity(0.8) ?? AppColors.ink.withValues(alpha: 0.7),
+                        color:
+                            textColor?.withOpacity(0.8) ??
+                            AppColors.ink.withValues(alpha: 0.7),
                         size: 20,
                       ),
                     ),
@@ -213,7 +215,9 @@ class CustomSnackBar {
                     padding: const EdgeInsets.all(4),
                     child: Icon(
                       Icons.close_rounded,
-                      color: textColor?.withOpacity(0.8) ?? AppColors.ink.withValues(alpha: 0.7),
+                      color:
+                          textColor?.withOpacity(0.8) ??
+                          AppColors.ink.withValues(alpha: 0.7),
                       size: 20,
                     ),
                   ),

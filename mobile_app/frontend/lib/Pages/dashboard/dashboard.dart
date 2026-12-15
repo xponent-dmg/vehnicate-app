@@ -547,121 +547,124 @@ class _DashboardPageState extends State<DashboardPage> {
       context: context,
       backgroundColor: Colors.transparent,
       builder: (context) {
-        return GlassLiteContainer(
-          borderRadius: const BorderRadius.only(
-            topLeft: Radius.circular(24),
-            topRight: Radius.circular(24),
-          ),
-          backgroundColor: AppColors.background,
-          padding: const EdgeInsets.symmetric(vertical: 24, horizontal: 16),
-          child: Consumer<VehicleProvider>(
-            builder: (context, vehicleProvider, child) {
-              final vehicles = vehicleProvider.vehicles;
-              return Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Padding(
-                    padding: EdgeInsets.only(bottom: 16.0, left: 8.0),
-                    child: Text(
-                      'Select Vehicle',
-                      style: TextStyle(
-                        color: AppColors.text,
-                        fontSize: 20,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                  ),
-                  if (vehicles.isEmpty)
-                    const Padding(
-                      padding: EdgeInsets.all(16.0),
-                      child: Center(
-                        child: Text(
-                          'No vehicles available',
-                          style: TextStyle(color: Colors.grey),
+        return SafeArea(
+          top: false,
+          child: GlassLiteContainer(
+            borderRadius: const BorderRadius.only(
+              topLeft: Radius.circular(24),
+              topRight: Radius.circular(24),
+            ),
+            backgroundColor: AppColors.background,
+            padding: const EdgeInsets.symmetric(vertical: 24, horizontal: 16),
+            child: Consumer<VehicleProvider>(
+              builder: (context, vehicleProvider, child) {
+                final vehicles = vehicleProvider.vehicles;
+                return Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Padding(
+                      padding: EdgeInsets.only(bottom: 16.0, left: 8.0),
+                      child: Text(
+                        'Select Vehicle',
+                        style: TextStyle(
+                          color: AppColors.text,
+                          fontSize: 20,
+                          fontWeight: FontWeight.bold,
                         ),
                       ),
-                    )
-                  else
-                    Wrap(
-                      children:
-                          vehicles.map((vehicle) {
-                            final isSelected =
-                                vehicle.id ==
-                                vehicleProvider.selectedVehicle?.id;
-                            return InkWell(
-                              onTap: () {
-                                vehicleProvider.selectVehicle(vehicle);
-                                Navigator.pop(context);
-                              },
-                              child: Container(
-                                margin: const EdgeInsets.only(bottom: 12),
-                                padding: const EdgeInsets.all(12),
-                                decoration: BoxDecoration(
-                                  color:
-                                      isSelected
-                                          ? Theme.of(
-                                            context,
-                                          ).primaryColor.withOpacity(0.2)
-                                          : Colors.transparent,
-                                  borderRadius: BorderRadius.circular(12),
-                                  border: Border.all(
+                    ),
+                    if (vehicles.isEmpty)
+                      const Padding(
+                        padding: EdgeInsets.all(16.0),
+                        child: Center(
+                          child: Text(
+                            'No vehicles available',
+                            style: TextStyle(color: Colors.grey),
+                          ),
+                        ),
+                      )
+                    else
+                      Wrap(
+                        children:
+                            vehicles.map((vehicle) {
+                              final isSelected =
+                                  vehicle.id ==
+                                  vehicleProvider.selectedVehicle?.id;
+                              return InkWell(
+                                onTap: () {
+                                  vehicleProvider.selectVehicle(vehicle);
+                                  Navigator.pop(context);
+                                },
+                                child: Container(
+                                  margin: const EdgeInsets.only(bottom: 12),
+                                  padding: const EdgeInsets.all(12),
+                                  decoration: BoxDecoration(
                                     color:
                                         isSelected
-                                            ? Theme.of(context).primaryColor
-                                            : AppColors.ink.withValues(
-                                              alpha: 0.12,
+                                            ? Theme.of(
+                                              context,
+                                            ).primaryColor.withOpacity(0.2)
+                                            : Colors.transparent,
+                                    borderRadius: BorderRadius.circular(12),
+                                    border: Border.all(
+                                      color:
+                                          isSelected
+                                              ? Theme.of(context).primaryColor
+                                              : AppColors.ink.withValues(
+                                                alpha: 0.12,
+                                              ),
+                                    ),
+                                  ),
+                                  child: Row(
+                                    children: [
+                                      Icon(
+                                        Icons.directions_car,
+                                        color: AppColors.ink.withValues(
+                                          alpha: 0.7,
+                                        ),
+                                      ),
+                                      const SizedBox(width: 12),
+                                      Expanded(
+                                        child: Column(
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.start,
+                                          children: [
+                                            VehicleName(
+                                              vehicle,
+                                              style: TextStyle(
+                                                color: AppColors.text,
+                                                fontWeight: FontWeight.w600,
+                                                fontSize: 16,
+                                              ),
                                             ),
+                                            Text(
+                                              vehicle.formattedRegistration,
+                                              style: TextStyle(
+                                                color: AppColors.ink.withValues(
+                                                  alpha: 0.54,
+                                                ),
+                                                fontSize: 12,
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                      if (isSelected)
+                                        Icon(
+                                          Icons.check_circle,
+                                          color: Theme.of(context).primaryColor,
+                                        ),
+                                    ],
                                   ),
                                 ),
-                                child: Row(
-                                  children: [
-                                    Icon(
-                                      Icons.directions_car,
-                                      color: AppColors.ink.withValues(
-                                        alpha: 0.7,
-                                      ),
-                                    ),
-                                    const SizedBox(width: 12),
-                                    Expanded(
-                                      child: Column(
-                                        crossAxisAlignment:
-                                            CrossAxisAlignment.start,
-                                        children: [
-                                          VehicleName(
-                                            vehicle,
-                                            style: TextStyle(
-                                              color: AppColors.text,
-                                              fontWeight: FontWeight.w600,
-                                              fontSize: 16,
-                                            ),
-                                          ),
-                                          Text(
-                                            vehicle.formattedRegistration,
-                                            style: TextStyle(
-                                              color: AppColors.ink.withValues(
-                                                alpha: 0.54,
-                                              ),
-                                              fontSize: 12,
-                                            ),
-                                          ),
-                                        ],
-                                      ),
-                                    ),
-                                    if (isSelected)
-                                      Icon(
-                                        Icons.check_circle,
-                                        color: Theme.of(context).primaryColor,
-                                      ),
-                                  ],
-                                ),
-                              ),
-                            );
-                          }).toList(),
-                    ),
-                ],
-              );
-            },
+                              );
+                            }).toList(),
+                      ),
+                  ],
+                );
+              },
+            ),
           ),
         );
       },

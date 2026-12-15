@@ -434,7 +434,12 @@ class _ProfilePageState extends State<ProfilePage> {
                 final user = userProvider.currentUser;
                 return ListView(
                   physics: const AlwaysScrollableScrollPhysics(),
-                  padding: const EdgeInsets.fromLTRB(16, 4, 16, 32),
+                  padding: EdgeInsets.fromLTRB(
+                    16,
+                    4,
+                    16,
+                    MediaQuery.paddingOf(context).bottom + 32,
+                  ),
                   children: [
                     // ── Top bar ──────────────────────────────────────────
                     Row(

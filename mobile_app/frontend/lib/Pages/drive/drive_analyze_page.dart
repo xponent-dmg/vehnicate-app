@@ -1,5 +1,7 @@
+import 'package:vehnway/Pages/drive/drive_details_page.dart';
+import 'package:vehnway/Widgets/car_avatar.dart';
+import 'package:vehnway/Widgets/brand/brand.dart';
 import 'package:flutter/material.dart';
-import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:provider/provider.dart';
 import 'package:vehnway/Providers/vehicle_provider.dart';
 import 'package:vehnway/models/drive_model.dart';
@@ -123,7 +125,6 @@ class DriveAnalyzePageState extends State<DriveAnalyzePage> {
               child: Consumer<VehicleProvider>(
                 builder: (context, vehicleProvider, child) {
                   final rawDrives = vehicleProvider.drives;
-                  final carName = vehicleProvider.vehicleModel ?? 'Unknown Car';
 
                   final drives =
                       rawDrives.where((drive) {
@@ -237,28 +238,25 @@ class DriveAnalyzePageState extends State<DriveAnalyzePage> {
                     onRefresh: () async {
                       await vehicleProvider.loadDrives();
                     },
-                    child: ListView.builder(
+                    child: ListView(
                       physics: const AlwaysScrollableScrollPhysics(),
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 24.0,
-                        vertical: 10,
+                      padding: EdgeInsets.fromLTRB(
+                        20,
+                        4,
+                        20,
+                        MediaQuery.paddingOf(context).bottom + 120,
                       ),
-                      itemCount:
+                      children:
                           vehicleProvider.isLoading && rawDrives.isEmpty
-                              ? 4
-                              : drives.length,
-                      itemBuilder: (context, index) {
-                        if (vehicleProvider.isLoading && rawDrives.isEmpty) {
-                          return _buildShimmerCard(context);
-                        }
-
-                        if (index >= drives.length) {
-                          return const SizedBox.shrink();
-                        }
-
-                        final drive = drives[index];
-                        return _buildDriveCard(context, drive, carName);
-                      },
+                              ? [
+                                for (var i = 0; i < 4; i++)
+                                  _buildShimmerCard(context),
+                              ]
+                              : _groupedDrives(
+                                context,
+                                drives,
+                                vehicleProvider,
+                              ),
                     ),
                   );
                 },
@@ -268,6 +266,64 @@ class DriveAnalyzePageState extends State<DriveAnalyzePage> {
         ),
       ),
     );
+  }
+
+  /// Drives grouped by month, newest first, each month with a small
+  /// summary line.
+  List<Widget> _groupedDrives(
+    BuildContext context,
+    List<Drive> drives,
+    VehicleProvider provider,
+  ) {
+    final out = <Widget>[];
+    final byMonth = <String, List<Drive>>{};
+    for (final d in drives) {
+      final key = DateFormat('MMMM yyyy').format(d.startTime.toIst());
+      byMonth.putIfAbsent(key, () => []).add(d);
+    }
+    for (final entry in byMonth.entries) {
+      final km = entry.value.fold<double>(0, (a, d) => a + d.distance);
+      out.add(
+        Padding(
+          padding: EdgeInsets.fromLTRB(4, out.isEmpty ? 4 : 22, 4, 10),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              Expanded(
+                child: Text(
+                  entry.key,
+                  style: TextStyle(
+                    color: AppColors.text,
+                    fontSize: 15,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+              Text(
+                '${entry.value.length} drives · ${km.toStringAsFixed(0)} km',
+                style: TextStyle(color: AppColors.textMuted, fontSize: 12),
+              ),
+            ],
+          ),
+        ),
+      );
+      for (final d in entry.value) {
+        final v =
+            provider.vehicles.where((v) => v.id == d.vehicleId).firstOrNull;
+        out.add(
+          _DriveTile(
+            drive: d,
+            carName: v != null ? CarAvatarStore.instance.nameFor(v) : null,
+            onTap:
+                () => Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (_) => DriveDetailsPage(drive: d)),
+                ),
+          ),
+        );
+      }
+    }
+    return out;
   }
 
   Widget _buildShimmerCard(BuildContext context) {
@@ -361,112 +417,107 @@ class DriveAnalyzePageState extends State<DriveAnalyzePage> {
       ),
     );
   }
+}
 
-  Widget _buildDriveCard(BuildContext context, Drive drive, String carName) {
-    final duration = drive.endTime.difference(drive.startTime);
+class _DriveTile extends StatelessWidget {
+  const _DriveTile({
+    required this.drive,
+    required this.carName,
+    required this.onTap,
+  });
+  final Drive drive;
+  final String? carName;
+  final VoidCallback onTap;
 
-    return GlassLiteContainer(
-      margin: const EdgeInsets.only(bottom: 20),
-      height: 130,
-      backgroundColor: AppColors.darkGreyBackground,
-      borderRadius: BorderRadius.circular(24),
-      onTap: () {
-        Navigator.pushNamed(context, "/drive-details", arguments: drive);
-      },
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(24),
-        child: Stack(
+  @override
+  Widget build(BuildContext context) {
+    final start = drive.startTime.toIst();
+    final end = drive.endTime.toIst();
+    final mins = drive.duration.inMinutes;
+    final dur = mins >= 60 ? '${mins ~/ 60}h ${mins % 60}m' : '${mins}m';
+    final hours = drive.duration.inSeconds / 3600;
+    final avg = hours > 0 ? drive.distance / hours : 0.0;
+
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: GlassCard(
+        radius: 22,
+        onTap: onTap,
+        padding: const EdgeInsets.fromLTRB(16, 14, 14, 14),
+        child: Row(
           children: [
-            Positioned(
-              left: 0,
-              top: 0,
-              bottom: 0,
-              child: Container(width: 8, color: AppColors.primary),
-            ),
-            Padding(
-              padding: const EdgeInsets.only(
-                left: 48.0,
-                top: 22,
-                right: 60.0,
-                bottom: 12.0,
+            Container(
+              width: 46,
+              height: 52,
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(14),
+                color: AppColors.heroPink.withValues(alpha: 0.10),
               ),
               child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisAlignment: MainAxisAlignment.start,
+                mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   Text(
-                    carName,
-                    style: TextStyle(
-                      color: AppColors.text,
-                      fontSize: 18,
-                      fontWeight: FontWeight.bold,
-                    ),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
+                    DateFormat('d').format(start),
+                    style: BrandText.metric(size: 20, weight: FontWeight.w500),
                   ),
                   const SizedBox(height: 2),
                   Text(
-                    _formatDate(drive.startTime),
-                    style: TextStyle(color: AppColors.textMuted, fontSize: 12),
-                  ),
-                  const SizedBox(height: 10),
-                  Row(
-                    children: [
-                      _buildMetric(
-                        icon: FontAwesomeIcons.road,
-                        value: '${drive.distance.toStringAsFixed(1)} km',
-                      ),
-                      const SizedBox(width: 16),
-                      _buildMetric(
-                        icon: FontAwesomeIcons.clock,
-                        value: _formatDuration(duration),
-                      ),
-                    ],
+                    DateFormat('EEE').format(start).toUpperCase(),
+                    style: const TextStyle(
+                      color: AppColors.heroPink,
+                      fontSize: 10,
+                      fontWeight: FontWeight.w600,
+                      letterSpacing: 0.6,
+                    ),
                   ),
                 ],
               ),
             ),
-            Positioned(
-              right: 25,
-              top: 0,
-              bottom: 0,
-              child: Center(
-                child: Icon(
-                  Icons.arrow_right_rounded,
-                  color: AppColors.textMuted,
-                  size: 30,
-                ),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    '${DateFormat('HH:mm').format(start)} – ${DateFormat('HH:mm').format(end)}',
+                    style: TextStyle(
+                      color: AppColors.text,
+                      fontSize: 16,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    [
+                      dur,
+                      '${avg.toStringAsFixed(0)} km/h avg',
+                      if (carName != null) carName!,
+                    ].join('  ·  '),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(color: AppColors.textMuted, fontSize: 12),
+                  ),
+                ],
               ),
+            ),
+            const SizedBox(width: 8),
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                Text(
+                  drive.distance.toStringAsFixed(1),
+                  style: BrandText.metric(size: 22, weight: FontWeight.w400),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  'km',
+                  style: TextStyle(color: AppColors.textMuted, fontSize: 11),
+                ),
+              ],
             ),
           ],
         ),
       ),
     );
-  }
-
-  Widget _buildMetric({required IconData icon, required String value}) {
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Icon(icon, color: AppColors.textMuted, size: 14),
-        const SizedBox(width: 6),
-        Text(value, style: DriveAnalyzeConstants.metricStyle),
-      ],
-    );
-  }
-
-  String _formatDate(DateTime date) {
-    return DateFormat('dd MMM yyyy, HH:mm').format(date.toIst());
-  }
-
-  String _formatDuration(Duration duration) {
-    final hours = duration.inHours;
-    final minutes = duration.inMinutes.remainder(60);
-
-    if (hours > 0) {
-      return '${hours}h ${minutes}m';
-    } else {
-      return '${minutes}m';
-    }
   }
 }

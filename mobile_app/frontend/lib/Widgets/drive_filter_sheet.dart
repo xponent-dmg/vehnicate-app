@@ -85,7 +85,10 @@ class _DriveFilterSheetState extends State<DriveFilterSheet> {
         left: 24,
         right: 24,
         top: 24,
-        bottom: 24 + MediaQuery.of(context).viewInsets.bottom,
+        bottom:
+            24 +
+            MediaQuery.of(context).viewInsets.bottom +
+            MediaQuery.paddingOf(context).bottom,
       ),
       backgroundColor: AppColors.darkBackground,
       hasBorder: true,

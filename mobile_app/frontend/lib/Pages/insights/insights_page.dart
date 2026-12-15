@@ -87,7 +87,12 @@ class _InsightsPageState extends State<InsightsPage>
       onRefresh: _load,
       child: ListView(
         physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.fromLTRB(16, 4, 16, 120),
+        padding: EdgeInsets.fromLTRB(
+          16,
+          4,
+          16,
+          MediaQuery.paddingOf(context).bottom + 24,
+        ),
         children: [
           if (_section == _Section.overview) _Overview(trips: trips),
           if (_section == _Section.rewards) _Rewards(trips: trips),

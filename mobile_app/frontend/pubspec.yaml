@@ -92,6 +92,7 @@ dependencies:
   path: ^1.9.1
   flutter_foreground_task: ^9.2.2
   awesome_notifications: ^0.12.1
+  h3_flutter: ^0.8.0
 
 dev_dependencies:
   flutter_test:

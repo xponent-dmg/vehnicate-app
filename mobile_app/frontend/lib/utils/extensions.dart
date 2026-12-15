@@ -6,4 +6,3 @@ export 'package:vehnway/utils/ist_date_time.dart';
 extension AppLocalizationsX on BuildContext {
   AppLocalizations get loc => AppLocalizations.of(this)!;
 }
-

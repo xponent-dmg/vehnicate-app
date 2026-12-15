@@ -107,7 +107,12 @@ class _LeaderboardSectionState extends State<LeaderboardSection> {
   @override
   Widget build(BuildContext context) {
     return ListView(
-      padding: const EdgeInsets.fromLTRB(20, 18, 20, 120),
+      padding: EdgeInsets.fromLTRB(
+        20,
+        18,
+        20,
+        MediaQuery.paddingOf(context).bottom + 24,
+      ),
       children: [
         Row(
           children: [

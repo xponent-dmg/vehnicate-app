@@ -90,7 +90,12 @@ class _VehicleDetailsPageState extends State<VehicleDetailsPage> {
         ),
       ),
       body: SingleChildScrollView(
-        padding: const EdgeInsets.symmetric(horizontal: 20),
+        padding: EdgeInsets.fromLTRB(
+          20,
+          0,
+          20,
+          MediaQuery.paddingOf(context).bottom + 24,
+        ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.center,
           children: [
@@ -533,15 +538,18 @@ class _VehicleDetailsPageState extends State<VehicleDetailsPage> {
       backgroundColor: Colors.transparent,
       isScrollControlled: true,
       builder: (context) {
-        return UploadDocumentSheet(
-          vehicle: widget.vehicle,
-          documentType: dbType,
-          typeName: title,
-          existingDocumentId: existingDocumentId,
-          oldFilePath: oldFilePath,
-          onUploadSuccess: () {
-            _fetchDocuments();
-          },
+        return SafeArea(
+          top: false,
+          child: UploadDocumentSheet(
+            vehicle: widget.vehicle,
+            documentType: dbType,
+            typeName: title,
+            existingDocumentId: existingDocumentId,
+            oldFilePath: oldFilePath,
+            onUploadSuccess: () {
+              _fetchDocuments();
+            },
+          ),
         );
       },
     );
@@ -566,109 +574,117 @@ class _VehicleDetailsPageState extends State<VehicleDetailsPage> {
       context: context,
       backgroundColor: Colors.transparent,
       builder: (context) {
-        return GlassLiteContainer(
-          borderRadius: const BorderRadius.only(
-            topLeft: Radius.circular(24),
-            topRight: Radius.circular(24),
-          ),
-          backgroundColor: AppColors.cardFill,
-          padding: const EdgeInsets.symmetric(vertical: 24, horizontal: 20),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Center(
-                child: Container(
-                  width: 40,
-                  height: 4,
-                  margin: const EdgeInsets.only(bottom: 20),
-                  decoration: BoxDecoration(
-                    color: AppColors.ink.withValues(alpha: 0.24),
-                    borderRadius: BorderRadius.circular(2),
+        return SafeArea(
+          top: false,
+          child: GlassLiteContainer(
+            borderRadius: const BorderRadius.only(
+              topLeft: Radius.circular(24),
+              topRight: Radius.circular(24),
+            ),
+            backgroundColor: AppColors.cardFill,
+            padding: const EdgeInsets.symmetric(vertical: 24, horizontal: 20),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Center(
+                  child: Container(
+                    width: 40,
+                    height: 4,
+                    margin: const EdgeInsets.only(bottom: 20),
+                    decoration: BoxDecoration(
+                      color: AppColors.ink.withValues(alpha: 0.24),
+                      borderRadius: BorderRadius.circular(2),
+                    ),
                   ),
                 ),
-              ),
-              Text(
-                title,
-                style: TextStyle(
-                  color: AppColors.text,
-                  fontSize: 20,
-                  fontWeight: FontWeight.bold,
+                Text(
+                  title,
+                  style: TextStyle(
+                    color: AppColors.text,
+                    fontSize: 20,
+                    fontWeight: FontWeight.bold,
+                  ),
+                  textAlign: TextAlign.center,
                 ),
-                textAlign: TextAlign.center,
-              ),
-              const SizedBox(height: 6),
-              Text(
-                originalFileName,
-                style: TextStyle(
-                  color: AppColors.ink.withValues(alpha: 0.54),
-                  fontSize: 12,
+                const SizedBox(height: 6),
+                Text(
+                  originalFileName,
+                  style: TextStyle(
+                    color: AppColors.ink.withValues(alpha: 0.54),
+                    fontSize: 12,
+                  ),
+                  textAlign: TextAlign.center,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                 ),
-                textAlign: TextAlign.center,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-              ),
-              const SizedBox(height: 24),
-              ElevatedButton.icon(
-                onPressed: () {
-                  Navigator.pop(context);
-                  _viewDocument(title, publicUrl, mimeType);
-                },
-                icon: const Icon(Icons.visibility),
-                label: const Text('View Document'),
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: AppColors.buttonBlue,
-                  foregroundColor: AppColors.text,
-                  padding: const EdgeInsets.symmetric(vertical: 14),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
+                const SizedBox(height: 24),
+                ElevatedButton.icon(
+                  onPressed: () {
+                    Navigator.pop(context);
+                    _viewDocument(title, publicUrl, mimeType);
+                  },
+                  icon: const Icon(Icons.visibility),
+                  label: const Text('View Document'),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: AppColors.buttonBlue,
+                    foregroundColor: AppColors.text,
+                    padding: const EdgeInsets.symmetric(vertical: 14),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
                   ),
                 ),
-              ),
-              const SizedBox(height: 12),
-              OutlinedButton.icon(
-                onPressed: () async {
-                  Navigator.pop(context);
-                  _showUploadOptionsSheet(
-                    context,
-                    title,
-                    dbType,
-                    existingDocumentId: documentId,
-                    oldFilePath: filePath,
-                  );
-                },
-                icon: const Icon(Icons.edit_document),
-                label: const Text('Replace / Edit File'),
-                style: OutlinedButton.styleFrom(
-                  foregroundColor: AppColors.text,
-                  side: BorderSide(color: AppColors.ink.withValues(alpha: 0.3)),
-                  padding: const EdgeInsets.symmetric(vertical: 14),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
+                const SizedBox(height: 12),
+                OutlinedButton.icon(
+                  onPressed: () async {
+                    Navigator.pop(context);
+                    _showUploadOptionsSheet(
+                      context,
+                      title,
+                      dbType,
+                      existingDocumentId: documentId,
+                      oldFilePath: filePath,
+                    );
+                  },
+                  icon: const Icon(Icons.edit_document),
+                  label: const Text('Replace / Edit File'),
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: AppColors.text,
+                    side: BorderSide(
+                      color: AppColors.ink.withValues(alpha: 0.3),
+                    ),
+                    padding: const EdgeInsets.symmetric(vertical: 14),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
                   ),
                 ),
-              ),
-              const SizedBox(height: 12),
-              OutlinedButton.icon(
-                onPressed: () {
-                  Navigator.pop(context);
-                  _confirmDeleteDocument(title, documentId, filePath);
-                },
-                icon: const Icon(Icons.delete_forever, color: Colors.redAccent),
-                label: const Text(
-                  'Delete Document',
-                  style: TextStyle(color: Colors.redAccent),
-                ),
-                style: OutlinedButton.styleFrom(
-                  foregroundColor: Colors.redAccent,
-                  side: BorderSide(color: Colors.redAccent.withOpacity(0.3)),
-                  padding: const EdgeInsets.symmetric(vertical: 14),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
+                const SizedBox(height: 12),
+                OutlinedButton.icon(
+                  onPressed: () {
+                    Navigator.pop(context);
+                    _confirmDeleteDocument(title, documentId, filePath);
+                  },
+                  icon: const Icon(
+                    Icons.delete_forever,
+                    color: Colors.redAccent,
+                  ),
+                  label: const Text(
+                    'Delete Document',
+                    style: TextStyle(color: Colors.redAccent),
+                  ),
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: Colors.redAccent,
+                    side: BorderSide(color: Colors.redAccent.withOpacity(0.3)),
+                    padding: const EdgeInsets.symmetric(vertical: 14),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
                   ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         );
       },

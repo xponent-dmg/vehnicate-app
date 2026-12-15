@@ -166,10 +166,7 @@ Future<void> showCarAvatarPicker(BuildContext context, Vehicle vehicle) {
                 const SizedBox(height: 4),
                 Text(
                   'Shown for ${CarAvatarStore.instance.nameFor(vehicle)} across the app',
-                  style: TextStyle(
-                    color: AppColors.textMuted,
-                    fontSize: 13,
-                  ),
+                  style: TextStyle(color: AppColors.textMuted, fontSize: 13),
                 ),
                 const SizedBox(height: 18),
                 ValueListenableBuilder<int>(
