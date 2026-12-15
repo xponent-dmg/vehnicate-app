@@ -25,13 +25,19 @@ class _HomeState extends State<Home> {
   final GlobalKey<GaragePageState> _garageKey = GlobalKey<GaragePageState>();
   late final PageController _pageController;
 
-  void onTabChange(int index) {
+  // True while a nav tap is animating the PageView, so the pages it passes
+  // through on the way don't flash their titles in the header.
+  bool _tabAnimating = false;
+
+  Future<void> onTabChange(int index) async {
     setState(() => selectedIndex = index);
-    _pageController.animateToPage(
+    _tabAnimating = true;
+    await _pageController.animateToPage(
       index,
-      duration: const Duration(milliseconds: 250),
-      curve: Curves.ease,
+      duration: const Duration(milliseconds: 320),
+      curve: Curves.easeOutCubic,
     );
+    _tabAnimating = false;
   }
 
   @override
@@ -81,6 +87,7 @@ class _HomeState extends State<Home> {
                 child: PageView(
                   controller: _pageController,
                   onPageChanged: (index) {
+                    if (_tabAnimating) return;
                     setState(() => selectedIndex = index);
                   },
                   children: [

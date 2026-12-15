@@ -48,23 +48,29 @@ class Header extends StatelessWidget {
           const SizedBox(width: 14),
           Expanded(
             child: AnimatedSwitcher(
-              duration: const Duration(milliseconds: 300),
+              duration: const Duration(milliseconds: 380),
+              reverseDuration: const Duration(milliseconds: 200),
+              switchInCurve: Curves.easeOutCubic,
+              switchOutCurve: Curves.easeInCubic,
               layoutBuilder:
                   (current, previous) => Stack(
                     alignment: Alignment.centerLeft,
                     children: [...previous, if (current != null) current],
                   ),
-              transitionBuilder:
-                  (child, anim) => FadeTransition(
-                    opacity: anim,
-                    child: SlideTransition(
-                      position: Tween(
-                        begin: const Offset(0, 0.25),
-                        end: Offset.zero,
-                      ).animate(anim),
-                      child: child,
-                    ),
+              transitionBuilder: (child, anim) {
+                final entering = child.key == ValueKey(pageIndex);
+                return FadeTransition(
+                  opacity: anim,
+                  child: SlideTransition(
+                    // New title rises in; the old one drifts up and out.
+                    position: Tween(
+                      begin: Offset(0, entering ? 0.18 : -0.18),
+                      end: Offset.zero,
+                    ).animate(anim),
+                    child: child,
                   ),
+                );
+              },
               child: Column(
                 key: ValueKey(pageIndex),
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -72,10 +78,7 @@ class Header extends StatelessWidget {
                 children: [
                   Text(
                     top,
-                    style: TextStyle(
-                      color: AppColors.textMuted,
-                      fontSize: 13,
-                    ),
+                    style: TextStyle(color: AppColors.textMuted, fontSize: 13),
                   ),
                   const SizedBox(height: 2),
                   if (user.isLoading && pageIndex == 0)
