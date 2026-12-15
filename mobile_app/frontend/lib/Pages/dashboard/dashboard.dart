@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:vehnway/Widgets/car_avatar.dart';
 import 'package:vehnway/Widgets/brand/brand.dart';
 import 'package:vehnway/utils/ist_date_time.dart';
 import 'package:intl/intl.dart';
@@ -621,8 +622,8 @@ class _DashboardPageState extends State<DashboardPage> {
                                         crossAxisAlignment:
                                             CrossAxisAlignment.start,
                                         children: [
-                                          Text(
-                                            vehicle.model,
+                                          VehicleName(
+                                            vehicle,
                                             style: const TextStyle(
                                               color: Colors.white,
                                               fontWeight: FontWeight.w600,

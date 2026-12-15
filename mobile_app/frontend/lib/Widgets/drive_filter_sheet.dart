@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:vehnway/Widgets/car_avatar.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 import 'package:vehnway/Providers/vehicle_provider.dart';
@@ -151,7 +152,7 @@ class _DriveFilterSheetState extends State<DriveFilterSheet> {
                         vehicles.map((vehicle) {
                           final isSelected = _tempVehicleId == vehicle.id;
                           return FilterChip(
-                            label: Text(vehicle.model),
+                            label: Text(CarAvatarStore.instance.nameFor(vehicle)),
                             selected: isSelected,
                             onSelected: (selected) {
                               setState(() {

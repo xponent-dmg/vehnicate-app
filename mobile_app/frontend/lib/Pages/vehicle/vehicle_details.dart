@@ -105,14 +105,17 @@ class _VehicleDetailsPageState extends State<VehicleDetailsPage> {
               ),
             ),
             const SizedBox(height: 20),
-            Text(
-              widget.vehicle.model,
-              style: const TextStyle(
-                color: Colors.white,
-                fontSize: 24,
-                fontWeight: FontWeight.bold,
+            GestureDetector(
+              onTap: () => showRenameVehicle(context, widget.vehicle),
+              child: VehicleName(
+                widget.vehicle,
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 24,
+                  fontWeight: FontWeight.bold,
+                ),
+                textAlign: TextAlign.center,
               ),
-              textAlign: TextAlign.center,
             ),
             const SizedBox(height: 8),
             Text(
@@ -929,4 +932,3 @@ class _PdfWebViewPageState extends State<_PdfWebViewPage> {
     );
   }
 }
-

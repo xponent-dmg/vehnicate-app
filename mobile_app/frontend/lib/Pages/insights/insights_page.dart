@@ -461,7 +461,6 @@ class _RewardsState extends State<_Rewards> {
   @override
   Widget build(BuildContext context) {
     final user = context.watch<UserProvider>().currentUser;
-    final rps = user?.rpsScore;
 
     final days = switch (_range) {
       _TrendRange.d7 => 7,
@@ -491,61 +490,6 @@ class _RewardsState extends State<_Rewards> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         const SizedBox(height: 14),
-        // ── RPS score ───────────────────────────────────────────────
-        GlassCard(
-          radius: 24,
-          glow: true,
-          padding: const EdgeInsets.fromLTRB(18, 18, 18, 20),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Row(
-                children: [
-                  Icon(
-                    Icons.speed_rounded,
-                    size: 16,
-                    color: AppColors.heroPink,
-                  ),
-                  SizedBox(width: 7),
-                  Text(
-                    'RPS score',
-                    style: TextStyle(
-                      color: AppColors.textMuted,
-                      fontSize: 12.5,
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 14),
-              rps == null
-                  ? Text(
-                    'Not yet',
-                    style: BrandText.metric(
-                      size: 40,
-                      color: AppColors.textMuted,
-                    ),
-                  )
-                  : ShaderMask(
-                    shaderCallback: AppGradients.heroText.createShader,
-                    child: Text(
-                      '$rps',
-                      style: BrandText.metric(size: 64, color: Colors.white),
-                    ),
-                  ),
-              const SizedBox(height: 6),
-              Text(
-                rps == null
-                    ? 'Your score appears once your drives are processed.'
-                    : 'Based on your processed drives.',
-                style: const TextStyle(
-                  color: AppColors.textMuted,
-                  fontSize: 13,
-                ),
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(height: 10),
         Row(
           children: [
             Expanded(

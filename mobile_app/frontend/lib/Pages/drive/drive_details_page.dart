@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:vehnway/Widgets/car_avatar.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 // import 'package:fl_chart/fl_chart.dart';
@@ -124,7 +125,7 @@ class _DriveDetailsPageState extends State<DriveDetailsPage>
     }
 
     final vehicleName =
-      currentVehicle?.model ?? vehicleProvider.vehicleModel ?? 'Vehicle';
+      (currentVehicle != null ? CarAvatarStore.instance.nameFor(currentVehicle) : null) ?? vehicleProvider.vehicleModel ?? 'Vehicle';
 
     return Scaffold(
       backgroundColor: const Color(

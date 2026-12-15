@@ -106,11 +106,25 @@ class _StartCardState extends State<StartCard> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      vehicle.model,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: BrandText.display(size: 30),
+                    GestureDetector(
+                      onTap: () => showRenameVehicle(context, vehicle),
+                      behavior: HitTestBehavior.opaque,
+                      child: Row(
+                        children: [
+                          Flexible(
+                            child: VehicleName(
+                              vehicle,
+                              style: BrandText.display(size: 30),
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          const Icon(
+                            Icons.edit_outlined,
+                            size: 18,
+                            color: AppColors.textMuted,
+                          ),
+                        ],
+                      ),
                     ),
                     const SizedBox(height: 2),
                     Text(

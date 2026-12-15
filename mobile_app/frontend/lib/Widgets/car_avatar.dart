@@ -47,7 +47,38 @@ class CarAvatarStore {
       final v = prefs.getString(k);
       if (id != null && v != null) _cache[id] = v;
     }
+    for (final k in prefs.getKeys().where((k) => k.startsWith('car_name_'))) {
+      final id = int.tryParse(k.substring('car_name_'.length));
+      final v = prefs.getString(k);
+      if (id != null && v != null && v.isNotEmpty) _names[id] = v;
+    }
     _loaded = true;
+    changes.value++;
+  }
+
+  final Map<int, String> _names = {};
+
+  /// Name shown for the vehicle: the user's own nickname (kept on this
+  /// device), else the model, else the plate.
+  String nameFor(Vehicle vehicle) {
+    if (!_loaded) _load();
+    final nick = _names[vehicle.id];
+    if (nick != null && nick.isNotEmpty) return nick;
+    final model = vehicle.model.trim();
+    if (model.isNotEmpty && model != 'Unknown Model') return model;
+    return 'My car';
+  }
+
+  Future<void> setName(int vehicleId, String name) async {
+    final prefs = await SharedPreferences.getInstance();
+    final clean = name.trim();
+    if (clean.isEmpty) {
+      _names.remove(vehicleId);
+      await prefs.remove('car_name_$vehicleId');
+    } else {
+      _names[vehicleId] = clean;
+      await prefs.setString('car_name_$vehicleId', clean);
+    }
     changes.value++;
   }
 
@@ -134,7 +165,7 @@ Future<void> showCarAvatarPicker(BuildContext context, Vehicle vehicle) {
                 Text('Choose your ride', style: BrandText.display(size: 22)),
                 const SizedBox(height: 4),
                 Text(
-                  'Shown for ${vehicle.model} across the app',
+                  'Shown for ${CarAvatarStore.instance.nameFor(vehicle)} across the app',
                   style: const TextStyle(
                     color: AppColors.textMuted,
                     fontSize: 13,
@@ -224,4 +255,93 @@ class _AvatarTile extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Vehicle name that updates when the user renames it.
+class VehicleName extends StatelessWidget {
+  const VehicleName(
+    this.vehicle, {
+    super.key,
+    this.style,
+    this.maxLines = 1,
+    this.overflow = TextOverflow.ellipsis,
+    this.textAlign,
+  });
+  final Vehicle vehicle;
+  final TextStyle? style;
+  final int maxLines;
+  final TextOverflow overflow;
+  final TextAlign? textAlign;
+
+  @override
+  Widget build(BuildContext context) => ValueListenableBuilder<int>(
+    valueListenable: CarAvatarStore.instance.changes,
+    builder:
+        (_, __, ___) => Text(
+          CarAvatarStore.instance.nameFor(vehicle),
+          maxLines: maxLines,
+          overflow: overflow,
+          textAlign: textAlign,
+          style: style,
+        ),
+  );
+}
+
+/// Bottom sheet to give the vehicle a name.
+Future<void> showRenameVehicle(BuildContext context, Vehicle vehicle) async {
+  final controller = TextEditingController(
+    text:
+        CarAvatarStore.instance.nameFor(vehicle) == 'My car'
+            ? ''
+            : CarAvatarStore.instance.nameFor(vehicle),
+  );
+  await showModalBottomSheet<void>(
+    context: context,
+    isScrollControlled: true,
+    backgroundColor: Theme.of(context).colorScheme.surface,
+    shape: const RoundedRectangleBorder(
+      borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+    ),
+    builder: (ctx) {
+      void save() {
+        CarAvatarStore.instance.setName(vehicle.id, controller.text);
+        Navigator.pop(ctx);
+      }
+
+      return Padding(
+        padding: EdgeInsets.fromLTRB(
+          20,
+          20,
+          20,
+          20 + MediaQuery.of(ctx).viewInsets.bottom,
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text('Name your car', style: BrandText.display(size: 24)),
+            const SizedBox(height: 6),
+            Text(
+              vehicle.formattedRegistration,
+              style: TextStyle(
+                color: Theme.of(ctx).colorScheme.onSurfaceVariant,
+                fontSize: 13,
+              ),
+            ),
+            const SizedBox(height: 16),
+            TextField(
+              controller: controller,
+              autofocus: true,
+              maxLength: 24,
+              textCapitalization: TextCapitalization.words,
+              decoration: const InputDecoration(hintText: 'e.g. Wagon R'),
+              onSubmitted: (_) => save(),
+            ),
+            const SizedBox(height: 8),
+            BrandButton(label: 'Save', onPressed: save),
+          ],
+        ),
+      );
+    },
+  );
 }

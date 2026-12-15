@@ -405,8 +405,8 @@ class GaragePageState extends State<GaragePage> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       mainAxisAlignment: MainAxisAlignment.start,
                       children: [
-                        Text(
-                          vehicle.model,
+                        VehicleName(
+                          vehicle,
                           style: const TextStyle(
                             color: Colors.white,
                             fontSize: 20,
