@@ -105,11 +105,6 @@ class Header extends StatelessWidget {
             icon: Icons.map_outlined,
             onTap: () => Navigator.pushNamed(context, '/map-webview'),
           ),
-          const SizedBox(width: 8),
-          _HeaderIcon(
-            icon: Icons.settings_outlined,
-            onTap: () => Navigator.pushNamed(context, '/profile'),
-          ),
         ],
       ),
     );
