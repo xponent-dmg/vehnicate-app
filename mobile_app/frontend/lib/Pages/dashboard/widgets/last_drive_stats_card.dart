@@ -76,7 +76,14 @@ class LastDriveStatsCard extends StatelessWidget {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              const SectionLabel("Last drive"),
+              const Text(
+                "Last drive",
+                style: TextStyle(
+                  color: AppColors.text,
+                  fontSize: 18,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
               Container(
                 padding: const EdgeInsets.symmetric(
                   horizontal: 10,
@@ -89,17 +96,20 @@ class LastDriveStatsCard extends StatelessWidget {
                 ),
                 child: Text(
                   formattedDuration,
-                  style: BrandText.mono(
-                    size: 11,
+                  style: const TextStyle(
                     color: AppColors.heroBlush,
-                    weight: FontWeight.w600,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
                   ),
                 ),
               ),
             ],
           ),
           const SizedBox(height: 10),
-          Text(formattedDate, style: BrandText.display(size: 18)),
+          Text(
+            formattedDate,
+            style: const TextStyle(color: AppColors.textMuted, fontSize: 13),
+          ),
           const SizedBox(height: 18),
           Row(
             children: [
@@ -188,8 +198,11 @@ class _NewStatItem extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  label.toUpperCase(),
-                  style: BrandText.mono(size: 9.5),
+                  label,
+                  style: const TextStyle(
+                    color: AppColors.textMuted,
+                    fontSize: 12,
+                  ),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                 ),

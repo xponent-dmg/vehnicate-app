@@ -228,19 +228,18 @@ class _LoginPageState extends State<LoginPage> {
                     const SizedBox(height: 64),
 
                     // Logo and Title
-                    const EyebrowPill('vehnWay · by vehnicate'),
-                    const SizedBox(height: 22),
-                    Text('Calm in', style: BrandText.display(size: 44)),
-                    GradientText(
-                      'the chaos.',
-                      style: BrandText.display(size: 44),
+                    Image.asset(
+                      'assets/images/vehnway_logo.png',
+                      width: 56,
+                      height: 56,
                     ),
-                    const SizedBox(height: 14),
+                    const SizedBox(height: 24),
+                    Text('vehnWay', style: BrandText.display(size: 40)),
+                    const SizedBox(height: 6),
                     const Text(
-                      'Sign in to score your drives and map the roads around you.',
+                      'calm in the chaos',
                       style: TextStyle(
-                        fontSize: 15,
-                        height: 1.6,
+                        fontSize: 16,
                         color: AppColors.textMuted,
                       ),
                     ),
@@ -421,7 +420,10 @@ class _LoginPageState extends State<LoginPage> {
                         ),
                         Padding(
                           padding: const EdgeInsets.symmetric(horizontal: 16),
-                          child: Text('OR', style: BrandText.mono(size: 10)),
+                          child: Text(
+                            'or',
+                            style: TextStyle(color: AppColors.textMuted),
+                          ),
                         ),
                         Expanded(
                           child: Container(height: 1, color: AppColors.border),

@@ -42,9 +42,13 @@ class _HeaderState extends State<Header> {
             children: [
               Row(
                 children: [
-                  Text(
-                    'WELCOME TO  ',
-                    style: BrandText.mono(size: 11, color: AppColors.textMuted),
+                  const Text(
+                    'Welcome to ',
+                    style: TextStyle(
+                      color: AppColors.textMuted,
+                      fontSize: 17,
+                      fontWeight: FontWeight.w500,
+                    ),
                   ),
                   Transform.translate(
                     offset: const Offset(
@@ -95,12 +99,11 @@ class _HeaderState extends State<Header> {
                             }
                           },
                           child: GradientText(
-                            widget.pageName.toUpperCase(),
+                            widget.pageName,
                             key: ValueKey(widget.pageName),
-                            style: BrandText.mono(
-                              size: 12,
-                              weight: FontWeight.w700,
-                              color: Colors.white,
+                            style: const TextStyle(
+                              fontSize: 19,
+                              fontWeight: FontWeight.w700,
                             ),
                           ),
                         ),

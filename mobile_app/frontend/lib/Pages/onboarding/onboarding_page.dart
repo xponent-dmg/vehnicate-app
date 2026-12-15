@@ -20,22 +20,19 @@ class _OnboardingPageState extends State<OnboardingPage> {
   final List<_OnboardingItem> _items = const [
     _OnboardingItem(
       icon: Icons.directions_car_filled_rounded,
-      title: 'Welcome to',
-      accent: 'vehnicate.',
+      title: 'Welcome to vehnicate',
       description:
           'vehnicate is your connected driving companion for smarter and safer vehicle journeys.',
     ),
     _OnboardingItem(
       icon: Icons.analytics_rounded,
-      title: 'Know your',
-      accent: 'every drive.',
+      title: 'Know Your Drive',
       description:
           'We analyze your trip and sensor data to help you understand ride quality, behavior, and road conditions.',
     ),
     _OnboardingItem(
       icon: Icons.emergency_share_rounded,
-      title: 'Stay informed,',
-      accent: 'stay ready.',
+      title: 'Stay Informed, Stay Ready',
       description:
           'Get important driving insights and stay connected with tools designed to improve every trip.',
     ),
@@ -83,9 +80,12 @@ class _OnboardingPageState extends State<OnboardingPage> {
                   alignment: Alignment.centerRight,
                   child: TextButton(
                     onPressed: _completeOnboarding,
-                    child: Text(
-                      'SKIP',
-                      style: BrandText.mono(color: AppColors.textBody),
+                    child: const Text(
+                      'Skip',
+                      style: TextStyle(
+                        color: AppColors.textBody,
+                        fontWeight: FontWeight.w600,
+                      ),
                     ),
                   ),
                 ),
@@ -198,10 +198,7 @@ class _OnboardingCard extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 36),
-        SectionLabel('0${index + 1} / 03'),
-        const SizedBox(height: 12),
-        Text(item.title, style: BrandText.display(size: 34)),
-        GradientText(item.accent, style: BrandText.display(size: 34)),
+        Text(item.title, style: BrandText.display(size: 32)),
         const SizedBox(height: 16),
         Text(
           item.description,
@@ -220,12 +217,10 @@ class _OnboardingItem {
   const _OnboardingItem({
     required this.icon,
     required this.title,
-    required this.accent,
     required this.description,
   });
 
   final IconData icon;
   final String title;
-  final String accent;
   final String description;
 }

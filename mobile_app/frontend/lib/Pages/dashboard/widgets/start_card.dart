@@ -220,10 +220,9 @@ class _StartCardState extends State<StartCard> {
         children: [
           Row(
             children: [
-              EyebrowPill(
-                collecting ? 'Recording drive' : 'Ready when you are',
-                dotColor:
-                    collecting ? AppColors.liveGreen : const Color(0xFFDD4C98),
+              Text(
+                collecting ? 'Drive in progress' : 'Start a drive',
+                style: BrandText.display(size: 22),
               ),
               const Spacer(),
               Material(
@@ -247,21 +246,11 @@ class _StartCardState extends State<StartCard> {
               ),
             ],
           ),
-          const SizedBox(height: 16),
-          Text(
-            collecting ? 'Drive in progress' : 'Every road,',
-            style: BrandText.display(size: 26),
-          ),
-          if (!collecting)
-            GradientText(
-              'mapped as you drive.',
-              style: BrandText.display(size: 26),
-            ),
-          const SizedBox(height: 8),
+          const SizedBox(height: 6),
           Text(
             collecting
-                ? 'Sensors are capturing road data in the background.'
-                : 'Start a drive to score your trip and flag potholes and speed breakers.',
+                ? 'Collecting data in the background.'
+                : 'Pick a vehicle and tap start when you set off.',
             style: const TextStyle(
               color: AppColors.textMuted,
               fontSize: 13.5,
