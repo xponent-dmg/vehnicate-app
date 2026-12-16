@@ -66,6 +66,10 @@ class ImuCollector extends StatefulWidget {
 
   final bool useCamera;
 
+  /// Whether a drive screen is currently on the navigation stack.
+  static bool get isOpen => _open > 0;
+  static int _open = 0;
+
   @override
   State<ImuCollector> createState() => _ImuCollectorState();
 }
@@ -96,6 +100,7 @@ class _ImuCollectorState extends State<ImuCollector>
   @override
   void initState() {
     super.initState();
+    ImuCollector._open++;
     WidgetsBinding.instance.addObserver(this);
     SystemChrome.setPreferredOrientations(
       widget.useCamera
@@ -402,6 +407,7 @@ class _ImuCollectorState extends State<ImuCollector>
 
   @override
   void dispose() {
+    ImuCollector._open--;
     WidgetsBinding.instance.removeObserver(this);
     if (!isCollecting) {
       FlutterForegroundTask.removeTaskDataCallback(_onTaskData);

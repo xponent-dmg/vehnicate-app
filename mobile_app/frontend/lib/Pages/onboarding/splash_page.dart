@@ -3,6 +3,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter_native_splash/flutter_native_splash.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:vehnway/services/start_drive_widget.dart';
 
 class SplashPage extends StatefulWidget {
   const SplashPage({super.key});
@@ -31,6 +32,11 @@ class _SplashPageState extends State<SplashPage>
     });
     WidgetsBinding.instance.addPostFrameCallback((_) {
       FlutterNativeSplash.remove();
+      // Opened from the home screen widget: go straight to the drive.
+      if (StartDriveWidget.requested.value) {
+        _decideNextRoute(wait: Duration.zero);
+        return;
+      }
       // Make sure the serif face is ready so the first frame isn't a fallback.
       GoogleFonts.pendingFonts([GoogleFonts.tinos()])
           .timeout(const Duration(seconds: 2), onTimeout: () => const [])
@@ -52,8 +58,10 @@ class _SplashPageState extends State<SplashPage>
     _decideNextRoute();
   }
 
-  Future<void> _decideNextRoute() async {
-    await Future.delayed(const Duration(milliseconds: 500));
+  Future<void> _decideNextRoute({
+    Duration wait = const Duration(milliseconds: 500),
+  }) async {
+    await Future.delayed(wait);
     if (!mounted || _navigated) return;
 
     final prefs = await SharedPreferences.getInstance();

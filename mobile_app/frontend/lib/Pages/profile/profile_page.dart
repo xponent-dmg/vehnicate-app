@@ -1,5 +1,6 @@
 import 'dart:io';
 import 'package:flutter/material.dart';
+import 'package:vehnway/services/start_drive_widget.dart';
 import 'package:vehnway/core/theme/theme_controller.dart';
 import 'package:vehnway/Pages/dashboard/widgets/home_widgets.dart';
 import 'package:vehnway/Widgets/brand/brand.dart';
@@ -579,6 +580,20 @@ class _ProfilePageState extends State<ProfilePage> {
                                 (dark) => ThemeController.setLight(!dark),
                           ),
                         ),
+                        if (StartDriveWidget.isSupported)
+                          _Row(
+                            icon: Icons.widgets_outlined,
+                            label: 'Add start drive widget',
+                            onTap: () async {
+                              final shown = await StartDriveWidget.requestPin();
+                              if (!shown && context.mounted) {
+                                CustomSnackBar.showInfo(
+                                  context,
+                                  'Long-press your home screen, tap Widgets, then pick vehnWay.',
+                                );
+                              }
+                            },
+                          ),
                       ],
                     ),
                     const SizedBox(height: 24),

@@ -17,6 +17,7 @@ import 'package:vehnway/app.dart';
 import 'package:vehnway/services/cache_service.dart';
 import 'package:vehnway/services/daily_reminder_service.dart';
 import 'package:vehnway/services/foreground_collection_service.dart';
+import 'package:vehnway/services/start_drive_widget.dart';
 import 'package:vehnway/services/supabase/supabase_core_service.dart';
 import 'package:vehnway/utils/app_logger.dart';
 
@@ -26,6 +27,7 @@ Future<void> main() async {
 
   await _initializeServices();
   await ThemeController.load();
+  await StartDriveWidget.init();
 
   runApp(
     MultiProvider(

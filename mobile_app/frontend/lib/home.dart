@@ -6,6 +6,10 @@ import 'package:provider/provider.dart';
 import 'package:vehnway/Pages/dashboard/dashboard.dart';
 import 'package:vehnway/Pages/drive/drive_analyze_page.dart';
 import 'package:vehnway/Pages/vehicle/garage.dart';
+import 'package:vehnway/Pages/drive/imu_collector_screen.dart';
+import 'package:vehnway/Providers/vehicle_provider.dart';
+import 'package:vehnway/services/sensor_service.dart';
+import 'package:vehnway/services/start_drive_widget.dart';
 import 'package:vehnway/Widgets/gnav_bar.dart';
 import 'package:vehnway/Widgets/header.dart';
 import 'package:vehnway/core/constants/app_gradients.dart';
@@ -44,10 +48,37 @@ class _HomeState extends State<Home> {
   void initState() {
     super.initState();
     _pageController = PageController(initialPage: selectedIndex);
+    StartDriveWidget.requested.addListener(_onWidgetTap);
+    WidgetsBinding.instance.addPostFrameCallback((_) => _onWidgetTap());
+  }
+
+  /// Home screen widget was tapped: open the running drive, or start one.
+  Future<void> _onWidgetTap() async {
+    if (!mounted || !StartDriveWidget.requested.value) return;
+    StartDriveWidget.requested.value = false;
+
+    // Never disturb a drive screen that's already open.
+    if (ImuCollector.isOpen) return;
+    Navigator.of(
+      context,
+    ).popUntil((route) => route == ModalRoute.of(context) || route.isFirst);
+    if (SensorService().isCollecting) {
+      Navigator.pushNamed(context, '/imu', arguments: false);
+      return;
+    }
+
+    // On a cold start the garage may still be loading.
+    final vehicles = context.read<VehicleProvider>();
+    for (var i = 0; i < 60 && vehicles.vehicleId == null; i++) {
+      if (i > 15 && !vehicles.isLoading) break;
+      await Future.delayed(const Duration(milliseconds: 100));
+    }
+    if (mounted) DriveStarter.start(context);
   }
 
   @override
   void dispose() {
+    StartDriveWidget.requested.removeListener(_onWidgetTap);
     _pageController.dispose();
     super.dispose();
   }
