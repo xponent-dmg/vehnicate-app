@@ -75,7 +75,7 @@ class TripData {
   /// m/s² x/y/z over time (downsampled).
   final List<TripSample> accel;
 
-  /// rad/s x/y/z over time (downsampled).
+  /// Degrees per second, x/y/z over time (downsampled).
   final List<TripSample> gyro;
 }
 

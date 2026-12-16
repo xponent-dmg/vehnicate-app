@@ -2,8 +2,11 @@
 
 The app buys coupons from the database. Each company gets its own Google Sheet, filled in from the database every 5 minutes by a private script. Staff pick a service in the "Used for" column, and the coupon is used.
 
+Do all of this on the test project first.
+
 ## Set up
 
+0. Run `0_protect_ellars.sql` in the Supabase SQL editor. It stops people changing their own Ellars.
 1. Run `1_coupons.sql` in the Supabase SQL editor. Copy the access key it shows.
 2. At script.google.com, make a new project and paste in `company-sheets.gs`.
 3. At the top, fill in the Supabase project URL, the **public** (anon) key and the access key. Never use the service_role key.
@@ -30,5 +33,3 @@ where id = 'partner_service_geni';
 The full discounts, the Ellars needed and the 30 days are columns in `bazaar_partners`.
 If the first three change, change `bazaar_partners.dart` in the app too.
 `1_undo.sql` removes everything, including coupons people have bought.
-
-Still open: users may be able to edit their own Ellar balance (see the to-do list). Fix that before launch.

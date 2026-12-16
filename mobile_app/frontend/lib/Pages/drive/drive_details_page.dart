@@ -207,7 +207,7 @@ class _DriveDetailsPageState extends State<DriveDetailsPage> {
               if (_data!.gyro.length > 2)
                 _ChartCard(
                   title: 'Rotation',
-                  subtitle: 'rad/s',
+                  subtitle: '°/s',
                   legend: const ['X', 'Y', 'Z'],
                   legendColors: _gyroColors,
                   child: _SeriesChart(
