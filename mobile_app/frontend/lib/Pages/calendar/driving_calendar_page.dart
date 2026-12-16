@@ -14,7 +14,8 @@ import 'package:vehnway/models/drive_model.dart';
 import 'package:vehnway/models/year_summary.dart';
 import 'package:vehnway/utils/ist_date_time.dart';
 
-/// The days someone drove, a year at a time. Tap a day to see its drives.
+/// The days someone drove, a year at a time. Only the calendar, until a day
+/// is tapped. Tapping it again hides its drives.
 class DrivingCalendarPage extends StatefulWidget {
   const DrivingCalendarPage({super.key, this.now});
 
@@ -45,7 +46,7 @@ class _DrivingCalendarPageState extends State<DrivingCalendarPage> {
       (first, d) =>
           d.startTime.toIst().year < first ? d.startTime.toIst().year : first,
     );
-    final day = _picked ?? year.lastDay;
+    final day = _picked;
     final colors = GridColors.of(context);
 
     return Scaffold(
@@ -125,6 +126,7 @@ class _DrivingCalendarPageState extends State<DrivingCalendarPage> {
                       colors: colors,
                       selected: day,
                       onDay: (d) => setState(() => _picked = d),
+                      onDayAgain: () => setState(() => _picked = null),
                     ),
                     const SizedBox(height: 14),
                     Row(

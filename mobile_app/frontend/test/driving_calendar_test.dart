@@ -49,7 +49,6 @@ void main() {
     ]);
     expect([y.drives, y.daysDriven, y.km], [5, 4, 76.0]);
     expect([y.longestStreak, y.biggestMonth, y.longestKm], [3, 3, 40.0]);
-    expect(y.lastDay, DateTime.utc(2026, 3, 2));
     expect(y.levelOf(DateTime.utc(2026, 1, 1)), 1);
     expect(y.levelOf(DateTime.utc(2026, 3, 1)), 3);
     expect(y.levelOf(DateTime.utc(2026, 3, 2)), 4);
@@ -109,28 +108,48 @@ void main() {
     }
   });
 
-  testWidgets('shows the last day driven, other years and a card', (t) async {
-    await open(t, [
-      _drive(DateTime.utc(2026, 11, 7, 6), km: 41.2),
-      _drive(DateTime.utc(2026, 11, 8, 6), km: 112.6),
-      _drive(DateTime.utc(2025, 5, 2, 6), km: 12),
-    ]);
-    expect(find.text('Sunday, 8 November'), findsOneWidget);
-    expect(find.byType(DriveTile), findsOneWidget);
-    await t.tap(find.byTooltip('Next year'));
-    await t.pump();
-    expect(find.text('2026'), findsOneWidget);
-    await t.tap(find.byTooltip('Previous year'));
-    await t.pump();
-    expect(find.text('Friday, 2 May'), findsOneWidget);
-    await t.tap(find.byTooltip('Next year'));
-    await t.pump();
-    await t.tap(find.text('Share as a card'));
-    await t.pumpAndSettle();
-    expect(t.takeException(), isNull);
-    expect(find.byType(YearCard), findsOneWidget);
-    expect(find.text('2 drives on 2 days'), findsOneWidget);
-  });
+  testWidgets(
+    'only the calendar until a day is tapped, other years and a card',
+    (t) async {
+      await open(t, [
+        _drive(DateTime.utc(2026, 11, 7, 6), km: 41.2),
+        _drive(DateTime.utc(2026, 11, 8, 6), km: 112.6),
+        _drive(DateTime.utc(2025, 5, 2, 6), km: 12),
+      ]);
+      expect(find.byType(DriveTile), findsNothing);
+      // 8 November is a Sunday, 19 weeks after the one that holds 1 July.
+      final half = t.getRect(
+        find
+            .descendant(
+              of: find.byType(YearGrid),
+              matching: find.byType(GestureDetector),
+            )
+            .last,
+      );
+      final step = half.width / 27;
+      final day = half.topLeft + Offset(step * 19.4, 16 + step * 0.4);
+      await t.tapAt(day);
+      await t.pump();
+      expect(find.text('Sunday, 8 November'), findsOneWidget);
+      expect(find.byType(DriveTile), findsOneWidget);
+      await t.tapAt(day);
+      await t.pump();
+      expect(find.byType(DriveTile), findsNothing);
+      await t.tap(find.byTooltip('Next year'));
+      await t.pump();
+      expect(find.text('2026'), findsOneWidget);
+      await t.tap(find.byTooltip('Previous year'));
+      await t.pump();
+      expect(find.text('2025'), findsOneWidget);
+      await t.tap(find.byTooltip('Next year'));
+      await t.pump();
+      await t.tap(find.text('Share as a card'));
+      await t.pumpAndSettle();
+      expect(t.takeException(), isNull);
+      expect(find.byType(YearCard), findsOneWidget);
+      expect(find.text('2 drives on 2 days'), findsOneWidget);
+    },
+  );
 
   testWidgets('no drives at all', (t) async {
     await open(t, []);

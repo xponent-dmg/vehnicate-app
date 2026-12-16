@@ -52,9 +52,6 @@ class YearSummary {
   /// A new drive has no distance until the server has processed it.
   bool get hasCard => km >= 0.5;
 
-  DateTime? get lastDay =>
-      byDay.isEmpty ? null : byDay.keys.reduce((a, b) => a.isAfter(b) ? a : b);
-
   /// Most days in a row with a drive.
   int get longestStreak {
     var best = 0, run = 0;

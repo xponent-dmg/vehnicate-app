@@ -50,12 +50,16 @@ class YearGrid extends StatelessWidget {
     required this.colors,
     this.selected,
     this.onDay,
+    this.onDayAgain,
     this.shown = 1,
   });
   final YearSummary year;
   final GridColors colors;
   final DateTime? selected;
   final ValueChanged<DateTime>? onDay;
+
+  /// The selected day was tapped again.
+  final VoidCallback? onDayAgain;
 
   /// How much to draw, from 0 to 1, left to right.
   final double shown;
@@ -99,7 +103,14 @@ class YearGrid extends StatelessWidget {
       if (onDay == null) return grid;
       return GestureDetector(
         behavior: HitTestBehavior.opaque,
-        onTapUp: (d) => pick(d.localPosition),
+        onTapUp: (d) {
+          final day = half.dayAt(d.localPosition);
+          if (day != null && day == selected && onDayAgain != null) {
+            onDayAgain!();
+          } else {
+            pick(d.localPosition);
+          }
+        },
         // Squares are small, so sliding a finger across them works too.
         onHorizontalDragUpdate: (d) => pick(d.localPosition),
         child: grid,
