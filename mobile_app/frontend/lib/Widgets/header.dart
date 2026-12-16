@@ -28,6 +28,7 @@ class Header extends StatelessWidget {
       1 => ('Your drives', 'Drives'),
       2 => ('Your vehicles', 'Garage'),
       3 => ('Your progress', 'Insights'),
+      4 => ('Spend your Ellars', 'Bazaar'),
       _ => (_greeting(), firstName),
     };
 

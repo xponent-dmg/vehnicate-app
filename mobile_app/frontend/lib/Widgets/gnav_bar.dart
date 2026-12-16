@@ -60,43 +60,61 @@ class GnavBar extends StatelessWidget {
                   .withValues(alpha: 0.94),
               border: Border.all(color: AppColors.cardBorder),
             ),
-            child: GNav(
-              gap: 6,
-              color: AppColors.textMuted,
-              activeColor: Colors.white,
-              iconSize: 22,
-              tabBorderRadius: 999,
-              tabBackgroundGradient: AppGradients.cta,
-              textStyle: GoogleFonts.inter(
-                color: Colors.white,
-                fontWeight: FontWeight.w600,
-                fontSize: 14,
-              ),
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
-              tabs: const [
-                GButton(
-                  icon: Icons.home_rounded,
-                  text: 'Home',
-                  semanticLabel: "Home",
-                ),
-                GButton(
-                  icon: Icons.insights_rounded,
-                  text: 'Drives',
-                  semanticLabel: "Analytics",
-                ),
-                GButton(
-                  icon: Icons.directions_car_rounded,
-                  text: 'Garage',
-                  semanticLabel: "Garage",
-                ),
-                GButton(
-                  icon: Icons.leaderboard_rounded,
-                  text: 'Insights',
-                  semanticLabel: "Insights",
-                ),
-              ],
-              selectedIndex: selectedIndex,
-              onTabChange: onTabChange,
+            child: LayoutBuilder(
+              builder: (context, box) {
+                // Five tabs: share out what's left after the icons and one
+                // label. Where that's too little, show icons only.
+                final label = MediaQuery.textScalerOf(context).scale(76);
+                final room = (box.maxWidth - 5 * 22 - label) / 10;
+                final labels = room >= 5;
+                return GNav(
+                  gap: labels ? 6 : 0,
+                  color: AppColors.textMuted,
+                  activeColor: Colors.white,
+                  iconSize: 22,
+                  tabBorderRadius: 999,
+                  tabBackgroundGradient: AppGradients.cta,
+                  textStyle: GoogleFonts.inter(
+                    color: Colors.white,
+                    fontWeight: FontWeight.w600,
+                    fontSize: 14,
+                  ),
+                  padding: EdgeInsets.symmetric(
+                    horizontal: (labels ? room : (box.maxWidth - 5 * 22) / 10)
+                        .clamp(5, 12),
+                    vertical: 14,
+                  ),
+                  tabs: [
+                    GButton(
+                      icon: Icons.home_rounded,
+                      text: labels ? 'Home' : '',
+                      semanticLabel: "Home",
+                    ),
+                    GButton(
+                      icon: Icons.insights_rounded,
+                      text: labels ? 'Drives' : '',
+                      semanticLabel: "Analytics",
+                    ),
+                    GButton(
+                      icon: Icons.directions_car_rounded,
+                      text: labels ? 'Garage' : '',
+                      semanticLabel: "Garage",
+                    ),
+                    GButton(
+                      icon: Icons.leaderboard_rounded,
+                      text: labels ? 'Insights' : '',
+                      semanticLabel: "Insights",
+                    ),
+                    GButton(
+                      icon: Icons.storefront_rounded,
+                      text: labels ? 'Bazaar' : '',
+                      semanticLabel: "Bazaar",
+                    ),
+                  ],
+                  selectedIndex: selectedIndex,
+                  onTabChange: onTabChange,
+                );
+              },
             ),
           ),
         ),
