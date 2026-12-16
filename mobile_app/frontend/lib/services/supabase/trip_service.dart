@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:latlong2/latlong.dart';
+import 'package:vehnway/services/trip_summary_builder.dart';
 import 'package:vehnway/utils/app_logger.dart';
 
 import 'supabase_core_service.dart';
@@ -54,6 +55,7 @@ class TripData {
   TripData({
     required this.shift,
     required this.route,
+    required this.gps,
     required this.events,
     required this.cells,
     required this.cellPoints,
@@ -65,6 +67,9 @@ class TripData {
   /// Correction to apply to the session's start/end (see [TripService.load]).
   final Duration shift;
   final List<LatLng> route;
+
+  /// Every usable GPS reading, oldest first.
+  final List<GpsFix> gps;
   final List<TripEvent> events;
   final List<String> cells;
   final List<TripHexPoint> cellPoints;
@@ -189,6 +194,21 @@ class TripService {
     return TripData(
       shift: shift,
       route: route,
+      gps: [
+        for (final g in gps)
+          if (g case {
+            'timestamp_ms': final num ms,
+            'latitude': final num lat,
+            'longitude': final num lon,
+            'speed': final num speed,
+          } when lat != 0 || lon != 0)
+            GpsFix(
+              ms.toInt(),
+              LatLng(lat.toDouble(), lon.toDouble()),
+              math.max(0, speed.toDouble()),
+              (g['bearing'] as num?)?.toDouble(),
+            ),
+      ],
       events: events,
       cells: cells,
       cellPoints: cellPoints,
@@ -305,7 +325,7 @@ class TripService {
   }
 
   Future<List<Map<String, dynamic>>> _gps(String id) =>
-      _paged('gps_data', 'timestamp_ms,latitude,longitude,speed', id);
+      _paged('gps_data', 'timestamp_ms,latitude,longitude,speed,bearing', id);
 
   /// IMU is logged at ~50 Hz, far too much to pull for a long trip. Take
   /// short slices spread evenly across the trip instead, so the chart covers

@@ -20,6 +20,15 @@ class WrappedCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final badge = trip.badge;
+    final stats = [
+      ('Time', _duration(trip.duration)),
+      ('Average', '${trip.avgSpeedKmh.round()} km/h'),
+      if (trip.topSpeedKmh case final top?)
+        ('Top speed', '${top.round()} km/h'),
+      if (trip.harshBrakes case final brakes?) ('Harsh brakes', '$brakes'),
+      if (trip.sharpTurns case final turns?) ('Sharp turns', '$turns'),
+      if (trip.roughSpots case final rough?) ('Rough spots', '$rough'),
+    ];
     final drawn = Curves.easeInOutCubic.transform(
       (progress / 0.75).clamp(0, 1),
     );
@@ -134,21 +143,18 @@ class WrappedCard extends StatelessWidget {
                     const SizedBox(height: 20),
                     const Divider(height: 1, color: Color(0x24FFFFFF)),
                     const SizedBox(height: 16),
-                    Row(
-                      children: [
-                        _Stat('Time', _duration(trip.duration)),
-                        _Stat('Average', '${trip.avgSpeedKmh.round()} km/h'),
-                        _Stat('Top speed', '${trip.topSpeedKmh.round()} km/h'),
-                      ],
-                    ),
-                    const SizedBox(height: 14),
-                    Row(
-                      children: [
-                        _Stat('Harsh brakes', '${trip.harshBrakes}'),
-                        _Stat('Sharp turns', '${trip.sharpTurns}'),
-                        _Stat('Potholes', '${trip.potholes ?? '–'}'),
-                      ],
-                    ),
+                    // Only what is known. Older trips have fewer numbers.
+                    for (var i = 0; i < stats.length; i += 3) ...[
+                      if (i > 0) const SizedBox(height: 14),
+                      Row(
+                        children: [
+                          for (var j = i; j < i + 3; j++)
+                            j < stats.length
+                                ? _Stat(stats[j].$1, stats[j].$2)
+                                : const Spacer(),
+                        ],
+                      ),
+                    ],
                   ],
                 ),
               ),

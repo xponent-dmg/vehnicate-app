@@ -14,7 +14,7 @@ TripSummary _trip({
   int hour = 10,
   int minutes = 25,
   int turns = 0,
-  int? potholes,
+  int? roughSpots,
   int? smoothness,
   List<LatLng> route = const [],
 }) => TripSummary(
@@ -24,7 +24,7 @@ TripSummary _trip({
   topSpeedKmh: 50,
   harshBrakes: 1,
   sharpTurns: turns,
-  potholes: potholes,
+  roughSpots: roughSpots,
   smoothness: smoothness,
   route: route,
 );
@@ -37,7 +37,7 @@ void main() {
     expect(_trip(hour: 3).badge, DriveBadge.nightOwl);
     expect(_trip(km: 7, minutes: 45).badge, DriveBadge.trafficSurvivor);
     expect(_trip(smoothness: 90).badge, DriveBadge.smoothOperator);
-    expect(_trip(potholes: 12).badge, DriveBadge.potholeVeteran);
+    expect(_trip(roughSpots: 12).badge, DriveBadge.potholeVeteran);
     expect(_trip(turns: 6).badge, DriveBadge.cornerCarver);
     expect(sampleTrips.map((t) => t.badge).toSet(), hasLength(4));
   });
@@ -73,7 +73,7 @@ void main() {
       expect([image.width, image.height], [1080, 1920]);
     }
     expect(find.text('Smoothness'), findsNothing);
-    expect(find.text('–'), findsOneWidget);
+    expect(find.text('Rough spots'), findsNothing);
   });
 
   testWidgets('swiping shows the next trip', (t) async {

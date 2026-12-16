@@ -7,11 +7,11 @@ class TripSummary {
     required this.start,
     required this.end,
     required this.distanceKm,
-    required this.topSpeedKmh,
-    required this.harshBrakes,
-    required this.sharpTurns,
     required this.route,
-    this.potholes,
+    this.topSpeedKmh,
+    this.harshBrakes,
+    this.sharpTurns,
+    this.roughSpots,
     this.smoothness,
   });
 
@@ -19,13 +19,15 @@ class TripSummary {
   final DateTime start;
   final DateTime end;
   final double distanceKm;
-  final double topSpeedKmh;
-  final int harshBrakes;
-  final int sharpTurns;
   final List<LatLng> route;
 
-  /// Null until the trip has been processed.
-  final int? potholes;
+  /// These three are null when the trip has no GPS readings to judge from.
+  final double? topSpeedKmh;
+  final int? harshBrakes;
+  final int? sharpTurns;
+
+  /// Road events that were more than mild. Null until the trip is processed.
+  final int? roughSpots;
 
   /// 0 to 100. Null when the trip was too short to judge.
   final int? smoothness;
@@ -86,8 +88,8 @@ enum DriveBadge {
       return trafficSurvivor;
     }
     if ((t.smoothness ?? 0) >= 90) return smoothOperator;
-    if ((t.potholes ?? 0) >= 12) return potholeVeteran;
-    if (t.sharpTurns >= 6) return cornerCarver;
+    if ((t.roughSpots ?? 0) >= 12) return potholeVeteran;
+    if ((t.sharpTurns ?? 0) >= 6) return cornerCarver;
     return everydayDriver;
   }
 
@@ -102,7 +104,7 @@ enum DriveBadge {
         t.harshBrakes == 0
             ? 'Not one harsh brake'
             : '${t.smoothness} out of 100 for smoothness',
-      potholeVeteran => '${t.potholes} potholes and still going',
+      potholeVeteran => '${t.roughSpots} rough spots and still going',
       cornerCarver => '${t.sharpTurns} sharp turns',
       everydayDriver => '$minutes minutes behind the wheel',
     };
