@@ -1,5 +1,5 @@
 import 'package:vehnway/Pages/wrapped/sample_trips.dart';
-import 'package:vehnway/Pages/wrapped/wrapped_page.dart';
+import 'package:vehnway/Pages/wrapped/wrapped_banner.dart';
 import 'package:vehnway/Pages/drive/drive_details_page.dart';
 import 'package:vehnway/Widgets/car_avatar.dart';
 import 'package:vehnway/Widgets/brand/brand.dart';
@@ -125,7 +125,14 @@ class DriveAnalyzePageState extends State<DriveAnalyzePage> {
         child: Column(
           children: [
             if (const String.fromEnvironment('ENVIRONMENT') == 'test')
-              const _WrappedPreview(),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 8, 20, 14),
+                child: WrappedBanner(
+                  trips: sampleTrips,
+                  subtitle: 'Try it with sample trips',
+                  sample: true,
+                ),
+              ),
             Expanded(
               child: Consumer<VehicleProvider>(
                 builder: (context, vehicleProvider, child) {
@@ -529,49 +536,3 @@ class _DriveTile extends StatelessWidget {
 
 /// Opens Drive Wrapped with made-up trips. Only in test builds, until cards
 /// are made from real ones.
-class _WrappedPreview extends StatelessWidget {
-  const _WrappedPreview();
-
-  @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.fromLTRB(24, 8, 24, 10),
-    child: GlassCard(
-      radius: 22,
-      padding: const EdgeInsets.fromLTRB(18, 14, 14, 14),
-      onTap:
-          () => Navigator.push(
-            context,
-            MaterialPageRoute(
-              builder: (_) => WrappedPage(trips: sampleTrips, sample: true),
-            ),
-          ),
-      child: Row(
-        children: [
-          const Icon(Icons.auto_awesome_rounded, color: AppColors.heroPink),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'Drive Wrapped',
-                  style: TextStyle(
-                    color: AppColors.text,
-                    fontSize: 15.5,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  'Try it with sample trips',
-                  style: TextStyle(color: AppColors.textMuted, fontSize: 13),
-                ),
-              ],
-            ),
-          ),
-          Icon(Icons.chevron_right_rounded, color: AppColors.textMuted),
-        ],
-      ),
-    ),
-  );
-}

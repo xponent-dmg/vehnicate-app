@@ -9,7 +9,7 @@ import 'package:intl/intl.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:provider/provider.dart';
 import 'package:vehnway/Pages/dashboard/widgets/home_widgets.dart';
-import 'package:vehnway/Pages/wrapped/wrapped_page.dart';
+import 'package:vehnway/Pages/wrapped/wrapped_banner.dart';
 import 'package:vehnway/Providers/vehicle_provider.dart';
 import 'package:vehnway/Widgets/brand/brand.dart';
 import 'package:vehnway/Widgets/car_avatar.dart';
@@ -135,6 +135,7 @@ class _DriveDetailsPageState extends State<DriveDetailsPage> {
             const SizedBox(height: 12),
             GridView.count(
               crossAxisCount: 2,
+              padding: EdgeInsets.zero,
               shrinkWrap: true,
               physics: const NeverScrollableScrollPhysics(),
               mainAxisSpacing: 12,
@@ -179,7 +180,10 @@ class _DriveDetailsPageState extends State<DriveDetailsPage> {
             ),
             if (_summary case final summary?) ...[
               const SizedBox(height: 12),
-              _WrappedRow(trip: summary),
+              WrappedBanner(
+                trips: [summary],
+                subtitle: 'Turn this trip into a card',
+              ),
             ],
             if (_loading)
               const Padding(
@@ -299,49 +303,6 @@ String _sevLabel(double p) =>
         : p < 0.6
         ? 'Moderate'
         : 'Rough';
-
-class _WrappedRow extends StatelessWidget {
-  const _WrappedRow({required this.trip});
-  final TripSummary trip;
-
-  @override
-  Widget build(BuildContext context) => GlassCard(
-    radius: 22,
-    padding: const EdgeInsets.fromLTRB(18, 14, 14, 14),
-    onTap:
-        () => Navigator.push(
-          context,
-          MaterialPageRoute(builder: (_) => WrappedPage(trips: [trip])),
-        ),
-    child: Row(
-      children: [
-        Icon(trip.badge.icon, color: AppColors.heroPink),
-        const SizedBox(width: 14),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                'Drive Wrapped',
-                style: TextStyle(
-                  color: AppColors.text,
-                  fontSize: 15.5,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-              const SizedBox(height: 2),
-              Text(
-                'See this trip as a card to share',
-                style: TextStyle(color: AppColors.textMuted, fontSize: 13),
-              ),
-            ],
-          ),
-        ),
-        Icon(Icons.chevron_right_rounded, color: AppColors.textMuted),
-      ],
-    ),
-  );
-}
 
 class _RoundButton extends StatelessWidget {
   const _RoundButton({required this.icon, required this.onTap});

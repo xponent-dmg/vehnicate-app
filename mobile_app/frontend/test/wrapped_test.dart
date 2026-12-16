@@ -5,6 +5,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:vehnway/Pages/wrapped/sample_trips.dart';
+import 'package:vehnway/Pages/wrapped/wrapped_banner.dart';
 import 'package:vehnway/Pages/wrapped/wrapped_card.dart';
 import 'package:vehnway/Pages/wrapped/wrapped_page.dart';
 import 'package:vehnway/models/trip_summary.dart';
@@ -86,5 +87,30 @@ void main() {
     await t.drag(find.byType(PageView), const Offset(-330, 0));
     await t.pumpAndSettle();
     expect(find.text('Long Hauler').hitTestable(), findsOneWidget);
+  });
+
+  testWidgets('the banner fits a small phone with large text', (t) async {
+    t.view.physicalSize = const Size(320, 600);
+    t.view.devicePixelRatio = 1;
+    addTearDown(t.view.reset);
+    await t.pumpWidget(
+      MaterialApp(
+        home: MediaQuery(
+          data: const MediaQueryData(textScaler: TextScaler.linear(1.6)),
+          child: ListView(
+            children: [
+              WrappedBanner(
+                trips: sampleTrips,
+                subtitle: 'See this trip as a card to share',
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    expect(t.takeException(), isNull);
+    await t.tap(find.text('Drive Wrapped'));
+    await t.pumpAndSettle();
+    expect(find.byType(WrappedPage), findsOneWidget);
   });
 }
