@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:vehnway/Pages/bazaar/bazaar_partners.dart';
 import 'package:vehnway/Pages/bazaar/coupon_ticket.dart';
+import 'package:vehnway/Pages/bazaar/partner_webview_page.dart';
 import 'package:vehnway/Widgets/brand/brand.dart';
 import 'package:vehnway/core/constants/app_gradients.dart';
 import 'package:vehnway/services/supabase/bazaar_service.dart';
@@ -166,7 +167,66 @@ class PartnerCard extends StatelessWidget {
                 ],
               ),
             ),
+        if (partner.url case final url?) ...[
+          const SizedBox(height: 14),
+          _WebsiteLink(name: partner.name, url: url),
+        ],
       ],
+    ),
+  );
+}
+
+/// The company's address on the web, as a button of its own inside the card.
+class _WebsiteLink extends StatelessWidget {
+  const _WebsiteLink({required this.name, required this.url});
+  final String name;
+  final String url;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    button: true,
+    label: 'Open $name website',
+    excludeSemantics: true,
+    child: Material(
+      color: AppColors.heroPink.withValues(alpha: 0.12),
+      borderRadius: BorderRadius.circular(14),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: () => openPartnerSite(context, name, url),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
+          child: Row(
+            children: [
+              const Icon(
+                Icons.language_rounded,
+                size: 19,
+                color: AppColors.heroPink,
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  Uri.parse(url).host.replaceFirst('www.', ''),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    color:
+                        AppColors.isLight
+                            ? AppColors.brandPink
+                            : AppColors.heroPink,
+                    fontSize: 14,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+              const Icon(
+                Icons.arrow_outward_rounded,
+                size: 18,
+                color: AppColors.heroPink,
+              ),
+            ],
+          ),
+        ),
+      ),
     ),
   );
 }

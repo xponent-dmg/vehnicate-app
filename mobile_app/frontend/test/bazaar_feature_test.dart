@@ -303,6 +303,7 @@ void main() {
     expect(service.partners.last.imageUrl, isNull);
     await _pump(t, 20, service);
     expect(find.byType(PartnerCard), findsOneWidget);
+    expect(find.byIcon(Icons.language_rounded), findsNothing);
     expect(find.text('Up to 12.5% off a general service'), findsOneWidget);
     expect(
       find.descendant(
@@ -315,6 +316,12 @@ void main() {
     await _settle(t);
     expect(find.text('1 Main Road'), findsOneWidget);
     expect(find.textContaining('website'), findsNothing);
+  });
+
+  testWidgets('a store with a website shows it', (t) async {
+    await _pump(t, 20, _Service());
+    expect(find.text('inspection.servicegeni.in'), findsOneWidget);
+    expect(find.byTooltip('Open Service Geni website'), findsOneWidget);
   });
 
   testWidgets('a Bazaar with no stores says so', (t) async {

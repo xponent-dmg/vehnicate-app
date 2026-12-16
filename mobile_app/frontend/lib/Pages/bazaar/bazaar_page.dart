@@ -5,6 +5,7 @@ import 'package:vehnway/Pages/bazaar/bazaar_lists.dart';
 import 'package:vehnway/Pages/bazaar/bazaar_partners.dart';
 import 'package:vehnway/Pages/bazaar/coupon_page.dart';
 import 'package:vehnway/Pages/bazaar/partner_page.dart';
+import 'package:vehnway/Pages/bazaar/partner_webview_page.dart';
 import 'package:vehnway/Providers/user_provider.dart';
 import 'package:vehnway/Widgets/brand/brand.dart';
 import 'package:vehnway/Widgets/star_loader.dart';
@@ -382,23 +383,54 @@ class _Banner extends StatelessWidget {
                           ),
                         ),
                         const Spacer(),
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 18,
-                            vertical: 9,
-                          ),
-                          decoration: BoxDecoration(
-                            color: Colors.white,
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                          child: const Text(
-                            'Get now',
-                            style: TextStyle(
-                              color: Color(0xFF4A25B8),
-                              fontSize: 13.5,
-                              fontWeight: FontWeight.w600,
+                        Row(
+                          children: [
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 18,
+                                vertical: 9,
+                              ),
+                              decoration: BoxDecoration(
+                                color: Colors.white,
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                              child: const Text(
+                                'Get now',
+                                style: TextStyle(
+                                  color: Color(0xFF4A25B8),
+                                  fontSize: 13.5,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
                             ),
-                          ),
+                            if (partner.url case final url?) ...[
+                              const SizedBox(width: 8),
+                              IconButton.outlined(
+                                tooltip: 'Open ${partner.name} website',
+                                onPressed:
+                                    () => openPartnerSite(
+                                      context,
+                                      partner.name,
+                                      url,
+                                    ),
+                                style: IconButton.styleFrom(
+                                  backgroundColor: const Color(0x2EFFFFFF),
+                                  side: const BorderSide(color: Colors.white54),
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(12),
+                                  ),
+                                  fixedSize: const Size(44, 36),
+                                  minimumSize: Size.zero,
+                                  padding: EdgeInsets.zero,
+                                ),
+                                icon: const Icon(
+                                  Icons.language_rounded,
+                                  color: Colors.white,
+                                  size: 20,
+                                ),
+                              ),
+                            ],
+                          ],
                         ),
                       ],
                     ),

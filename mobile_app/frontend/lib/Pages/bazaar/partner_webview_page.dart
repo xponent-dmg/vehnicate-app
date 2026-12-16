@@ -5,6 +5,14 @@ import 'package:webview_flutter/webview_flutter.dart';
 import 'package:vehnway/Widgets/star_loader.dart';
 import 'package:vehnway/core/constants/app_gradients.dart';
 
+void openPartnerSite(BuildContext context, String name, String url) =>
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => PartnerWebviewPage(partnerName: name, url: url),
+      ),
+    );
+
 /// Full-screen WebView that opens a partner's redemption URL.
 /// A branded app-bar is shown above the WebView so the user knows which
 /// partner they are dealing with.
