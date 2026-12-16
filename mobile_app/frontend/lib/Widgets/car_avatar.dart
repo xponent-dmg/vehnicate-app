@@ -4,7 +4,7 @@ import 'package:vehnway/Widgets/brand/brand.dart';
 import 'package:vehnway/core/constants/app_gradients.dart';
 import 'package:vehnway/models/vehicle_model.dart';
 
-/// A selectable 3D vehicle render (vehnicate.com models, CC-BY-4.0; see assets/images/vehicles/LICENSE.txt).
+/// A selectable 3D vehicle render (CC-BY-4.0 models; see assets/images/vehicles/LICENSE.txt).
 class CarAvatarOption {
   const CarAvatarOption(this.id, this.label, this.asset);
   final String id;
@@ -25,6 +25,9 @@ const List<CarAvatarOption> carAvatarOptions = [
   CarAvatarOption('suv', 'SUV', '$_dir/suv1.png'),
   CarAvatarOption('suv_green', 'SUV II', '$_dir/suv3.png'),
   CarAvatarOption('auto', 'Auto', '$_dir/auto2.png'),
+  CarAvatarOption('enfield', 'Royal Enfield', '$_dir/royal_enfield.webp'),
+  CarAvatarOption('motorcycle', 'Motorcycle', '$_dir/motorcycle.webp'),
+  CarAvatarOption('scooter', 'Scooter', '$_dir/scooter.webp'),
 ];
 
 /// Stores each vehicle's chosen avatar on the device only (no database).
@@ -107,6 +110,8 @@ class CarAvatarStore {
       'sedan' => 'sedan',
       'hatchback' => 'hatch',
       'auto' => 'auto',
+      'bike' || 'motorcycle' => 'motorcycle',
+      'scooter' => 'scooter',
       _ => 'creta',
     };
     return carAvatarOptions.firstWhere((o) => o.id == id);
