@@ -7,7 +7,7 @@ class AppUser {
   final String? address;
   final String? profilePictureUrl;
   final int? rpsScore;
-  final int? liquidEllar;
+  final double? liquidEllar;
   final int? frozenEllar;
   final double? distance;
 
@@ -36,7 +36,7 @@ class AppUser {
       profilePictureUrl:
           (map['profile_picture_url'] ?? map['profilepictureurl']) as String?,
       rpsScore: (map['rpsscore'] as num?)?.toInt(),
-      liquidEllar: (map['liquid_ellar'] as num?)?.toInt(),
+      liquidEllar: (map['liquid_ellar'] as num?)?.toDouble(),
       frozenEllar: (map['frozen_ellar'] as num?)?.toInt(),
       distance: (map['distance'] as num?)?.toDouble(),
     );
@@ -68,7 +68,7 @@ class AppUser {
     String? address,
     String? profilePictureUrl,
     int? rpsScore,
-    int? liquidEllar,
+    double? liquidEllar,
     int? frozenEllar,
     double? distance,
   }) {

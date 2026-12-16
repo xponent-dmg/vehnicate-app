@@ -1,149 +1,126 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_crashlytics/firebase_crashlytics.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
-import 'package:vehnway/Pages/bazaar/models/bazaar_offer.dart';
 import 'package:vehnway/core/constants/app_config.dart';
 import 'package:vehnway/services/supabase/supabase_core_service.dart';
 import 'package:vehnway/utils/app_logger.dart';
 
-class BazaarPurchaseResult {
-  final String status;
-  final int? ledgerId;
-  final double? buyerLiquidEllar;
-  final String offerId;
-
-  const BazaarPurchaseResult({
-    required this.status,
-    required this.offerId,
-    this.ledgerId,
-    this.buyerLiquidEllar,
+class BazaarCoupon {
+  const BazaarCoupon({
+    required this.code,
+    required this.partnerId,
+    required this.ellars,
+    required this.inspectionPct,
+    required this.servicePct,
+    required this.expiresAt,
+    this.usedAt,
   });
 
-  bool get alreadyPurchased => status == 'already_purchased';
+  factory BazaarCoupon.fromMap(Map<String, dynamic> map) => BazaarCoupon(
+    code: map['code'] as String,
+    partnerId: map['partner_id'] as String,
+    ellars: (map['ellars'] as num).toDouble(),
+    inspectionPct: (map['inspection_pct'] as num).toDouble(),
+    servicePct: (map['service_pct'] as num).toDouble(),
+    expiresAt: DateTime.parse(map['expires_at'] as String).toLocal(),
+    usedAt:
+        map['used_at'] == null
+            ? null
+            : DateTime.parse(map['used_at'] as String).toLocal(),
+  );
+
+  final String code;
+  final String partnerId;
+  final double ellars;
+  final double inspectionPct;
+  final double servicePct;
+  final DateTime expiresAt;
+  final DateTime? usedAt;
+
+  bool get isUsed => usedAt != null;
+  bool get isExpired => !isUsed && expiresAt.isBefore(DateTime.now());
+  bool get isReady => !isUsed && !isExpired;
+
+  /// Easier to read out: ABCD-EFGH.
+  String get displayCode =>
+      code.length == 8 ? '${code.substring(0, 4)}-${code.substring(4)}' : code;
 }
 
-class BazaarPurchaseException implements Exception {
+class BazaarException implements Exception {
+  const BazaarException(this.message, {this.uncertain = false});
   final String message;
-  const BazaarPurchaseException(this.message);
+
+  /// The purchase may have gone through, so a retry must reuse its request id.
+  final bool uncertain;
 
   @override
   String toString() => message;
 }
 
+/// Coupons bought with Liquid Ellars. See supabase/bazaar in the repo.
 class BazaarService {
-  static final BazaarService _instance = BazaarService._internal();
-  factory BazaarService() => _instance;
-  BazaarService._internal();
-
   final _core = SupabaseCoreService();
 
-  static const String bazaarTransactionType = 'bazaar_purchase';
-  static const String commentPrefix = 'bazaar:';
+  static const _notOn =
+      'Coupons are not switched on yet. No Ellars were spent.';
 
-  /// Extracts the offer ID from a ledger comment formatted as
-  /// `bazaar:<offer_id>` or `bazaar:<offer_id> | <title>`.
-  static String? parseOfferIdFromComment(String? comment) {
-    if (comment == null || !comment.startsWith(commentPrefix)) {
-      return null;
-    }
-    final rest = comment.substring(commentPrefix.length);
-    final separatorIndex = rest.indexOf(' | ');
-    final offerId =
-        (separatorIndex == -1 ? rest : rest.substring(0, separatorIndex))
-            .trim();
-    return offerId.isEmpty ? null : offerId;
-  }
-
-  /// Fetches the set of offer IDs the current user has already purchased
-  /// from `public.ledger`. Null if they couldn't be loaded, so the page doesn't
-  /// offer something again that was already bought.
-  Future<Set<String>?> fetchPurchasedOfferIds() async {
-    final firebaseUser = FirebaseAuth.instance.currentUser;
-    if (firebaseUser == null) return <String>{};
-
+  /// The user's coupons, newest first.
+  Future<List<BazaarCoupon>> fetchCoupons() async {
+    final user = FirebaseAuth.instance.currentUser;
+    if (user == null) return const [];
     try {
       final client = await _core.getAuthenticatedClient();
-      final response = await client
-          .from(AppConfig.tableLedger)
-          .select('comment')
-          .eq('sender_id', firebaseUser.uid)
-          .eq('type', bazaarTransactionType);
-
-      final ids = <String>{};
-      for (final row in response as List) {
-        final comment = (row as Map<String, dynamic>)['comment'] as String?;
-        final offerId = parseOfferIdFromComment(comment);
-        if (offerId != null) {
-          ids.add(offerId);
-        }
-      }
-      return ids;
-    } catch (e, stack) {
-      AppLogger.warning('Failed to load purchased bazaar offers', e, stack);
-      return null;
+      final rows = await client
+          .from(AppConfig.tableBazaarCoupons)
+          .select()
+          .eq('user_id', user.uid)
+          .order('created_at', ascending: false);
+      return rows.map(BazaarCoupon.fromMap).toList();
+    } on PostgrestException catch (e) {
+      // The table isn't there until the database script has been run.
+      if (e.code == 'PGRST205' || e.code == '42P01') return const [];
+      rethrow;
     }
   }
 
-  /// Atomically purchases [offer] via `purchase_bazaar_offer` RPC:
-  /// withdraws [offer.priceEllar] Liquid Ellars from the signed-in user,
-  /// deposits them to [offer.partnerUid], and records the transfer in `ledger`.
-  Future<BazaarPurchaseResult> purchaseOffer(BazaarOffer offer) async {
+  /// Takes [ellars] from the wallet and returns the new coupon. Calling again
+  /// with the same [requestId] returns the same coupon without charging twice.
+  Future<BazaarCoupon> buyCoupon({
+    required String requestId,
+    required String partnerId,
+    required double ellars,
+  }) async {
     try {
       final client = await _core.getAuthenticatedClient();
-      final response = await client.rpc(
-        'purchase_bazaar_offer',
+      final row = await client.rpc(
+        'buy_bazaar_coupon',
         params: {
-          'p_offer_id': offer.id,
-          'p_partner_uid': offer.partnerUid,
-          'p_amount': offer.priceEllar,
-          'p_offer_title': '${offer.partnerName} - ${offer.tagline}',
+          'p_request_id': requestId,
+          'p_partner_id': partnerId,
+          'p_ellars': ellars,
         },
       );
-
-      final map = Map<String, dynamic>.from(response as Map);
-      return BazaarPurchaseResult(
-        status: (map['status'] ?? 'purchased') as String,
-        offerId: (map['offer_id'] ?? offer.id) as String,
-        ledgerId: (map['ledger_id'] as num?)?.toInt(),
-        buyerLiquidEllar: (map['buyer_liquid_ellar'] as num?)?.toDouble(),
-      );
+      return BazaarCoupon.fromMap(Map<String, dynamic>.from(row as Map));
     } on PostgrestException catch (e, stack) {
-      AppLogger.error('Bazaar purchase RPC failed: ${e.message}', e, stack);
-      if (e.code == 'PGRST202') {
-        throw const BazaarPurchaseException(
-          'Buying offers is not switched on yet. No Ellars were spent.',
-        );
-      }
-      throw BazaarPurchaseException(_friendlyError(e.message));
+      AppLogger.error('Coupon purchase refused: ${e.message}', e, stack);
+      throw BazaarException(switch (e.message) {
+        'INSUFFICIENT_ELLARS' => "You don't have enough Liquid Ellars.",
+        'NOT_AUTHENTICATED' => 'Please sign in again to get a coupon.',
+        'PARTNER_NOT_FOUND' => 'This partner is not available right now.',
+        _ when e.code == 'PGRST202' => _notOn,
+        _ => "That didn't work. Please try again.",
+      });
     } catch (e, stack) {
-      AppLogger.error('Unexpected bazaar purchase failure', e, stack);
+      AppLogger.error('Coupon purchase failed', e, stack);
       FirebaseCrashlytics.instance.recordError(
         e,
         stack,
-        reason: 'Bazaar offer purchase failed',
+        reason: 'Bazaar coupon purchase failed',
       );
-      throw const BazaarPurchaseException(
-        'Could not confirm the purchase. Check your offers before trying again.',
+      throw const BazaarException(
+        "Couldn't confirm your coupon. Try again, you won't be charged twice.",
+        uncertain: true,
       );
     }
-  }
-
-  static String _friendlyError(String raw) {
-    if (raw.contains('INSUFFICIENT_ELLARS:')) {
-      final detail = raw.split('INSUFFICIENT_ELLARS:').last.trim();
-      return detail.isNotEmpty
-          ? detail
-          : 'You do not have enough Liquid Ellars for this offer.';
-    }
-    if (raw.contains('NOT_AUTHENTICATED:')) {
-      return 'Please sign in again to purchase offers.';
-    }
-    if (raw.contains('PARTNER_NOT_FOUND:')) {
-      return 'Partner account is currently unavailable.';
-    }
-    if (raw.contains('BUYER_NOT_FOUND:')) {
-      return 'User wallet not found. Please refresh your profile.';
-    }
-    return 'Purchase failed. Please try again.';
   }
 }

@@ -7,7 +7,7 @@ class AppConfig {
   static const String tableImuData = 'imu_data';
   static const String tableGpsData = 'gps_data';
   static const String tableFrames = 'frames';
-  static const String tableLedger = 'ledger';
+  static const String tableBazaarCoupons = 'bazaar_coupons';
 
   // Supabase Storage Buckets
   static const String bucketUserAvatars = 'user_avatars';

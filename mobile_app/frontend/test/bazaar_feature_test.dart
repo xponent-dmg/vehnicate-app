@@ -1,139 +1,141 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:vehnway/Pages/bazaar/data/bazaar_offers.dart';
-import 'package:vehnway/Pages/bazaar/models/bazaar_offer.dart';
-import 'package:vehnway/Pages/bazaar/widgets/offer_card.dart';
+import 'package:provider/provider.dart';
+import 'package:vehnway/Pages/bazaar/bazaar_page.dart';
+import 'package:vehnway/Pages/bazaar/bazaar_partners.dart';
+import 'package:vehnway/Pages/bazaar/coupon_page.dart';
+import 'package:vehnway/Providers/user_provider.dart';
+import 'package:vehnway/models/user_model.dart';
 import 'package:vehnway/services/supabase/bazaar_service.dart';
 
-void main() {
-  const testOffer = BazaarOffer(
-    id: 'service_geni_inspection',
-    partnerUid: 'partner_service_geni',
-    partnerName: 'Service Geni',
-    tagline: '10% off on vehicle inspection',
-    description: '10% discount on vehicle inspection in Chennai.',
-    category: 'Vehicle Health',
-    redeemUrl: 'https://inspection.servicegeni.in',
-    previewUrl: 'https://inspection.servicegeni.in',
-    priceEllar: 10,
-    accentColorValue: 0xFF1A73E8,
+class _User extends ChangeNotifier implements UserProvider {
+  _User(this.ellars);
+  final double ellars;
+  @override
+  AppUser? get currentUser => AppUser.fromMap({
+    'firebaseuid': 'x',
+    'liquid_ellar': ellars,
+  });
+  @override
+  Future<void> refresh() async {}
+  @override
+  dynamic noSuchMethod(Invocation i) => null;
+}
+
+class _Service implements BazaarService {
+  final requests = <(String, double)>[];
+  bool failOnce = false;
+  @override
+  Future<List<BazaarCoupon>> fetchCoupons() async => [];
+  @override
+  Future<BazaarCoupon> buyCoupon({
+    required String requestId,
+    required String partnerId,
+    required double ellars,
+  }) async {
+    requests.add((requestId, ellars));
+    if (failOnce) {
+      failOnce = false;
+      throw const BazaarException('Unclear', uncertain: true);
+    }
+    return BazaarCoupon(
+      code: 'ABCD2345',
+      partnerId: partnerId,
+      ellars: ellars,
+      inspectionPct: 10,
+      servicePct: 5,
+      expiresAt: DateTime.now().add(const Duration(days: 30)),
+    );
+  }
+}
+
+Future<void> _pump(WidgetTester t, double ellars, _Service service) async {
+  t.view.physicalSize = const Size(480, 1000);
+  t.view.devicePixelRatio = 1;
+  addTearDown(t.view.reset);
+  // The test font is far wider than the real one.
+  t.platformDispatcher.textScaleFactorTestValue = 0.5;
+  addTearDown(t.platformDispatcher.clearTextScaleFactorTestValue);
+  await t.pumpWidget(
+    ChangeNotifierProvider<UserProvider>(
+      create: (_) => _User(ellars),
+      child: MaterialApp(home: Scaffold(body: BazaarPage(service: service))),
+    ),
   );
+  await t.pump();
+}
 
-  group('BazaarService ledger comment parsing', () {
-    test('parses offer id from tagged ledger comment', () {
-      expect(
-        BazaarService.parseOfferIdFromComment(
-          'bazaar:service_geni_inspection | Service Geni - 10% off',
-        ),
-        'service_geni_inspection',
-      );
-      expect(
-        BazaarService.parseOfferIdFromComment('bazaar:service_geni_inspection'),
-        'service_geni_inspection',
-      );
-    });
+Future<void> _settle(WidgetTester t) async {
+  for (var i = 0; i < 10; i++) {
+    await t.pump(const Duration(milliseconds: 100));
+  }
+}
 
-    test('returns null for non-bazaar or empty comments', () {
-      expect(BazaarService.parseOfferIdFromComment(null), isNull);
-      expect(
-        BazaarService.parseOfferIdFromComment('Discovery reward (frozen)'),
-        isNull,
-      );
-      expect(BazaarService.parseOfferIdFromComment('bazaar:   '), isNull);
-    });
+Future<void> _buy(WidgetTester t) async {
+  await t.tap(find.text('Get coupon'));
+  await _settle(t);
+  await t.tap(
+    find.descendant(
+      of: find.byType(AlertDialog),
+      matching: find.text('Get coupon'),
+    ),
+  );
+  await _settle(t);
+}
 
-    test('Service Geni offer is configured with partner UID and 10 ellars', () {
-      expect(kBazaarOffers, isNotEmpty);
-      final serviceGeni = kBazaarOffers.first;
-      expect(serviceGeni.partnerName, 'Service Geni');
-      expect(serviceGeni.partnerUid, 'partner_service_geni');
-      expect(serviceGeni.priceEllar, 10);
-      expect(serviceGeni.redeemUrl, 'https://inspection.servicegeni.in');
-      expect(serviceGeni.partnerPageUrl, 'https://inspection.servicegeni.in');
-    });
+void main() {
+  test('discounts follow the agreed scale', () {
+    final p = kBazaarPartners.first;
+    expect([p.inspectionFor(14), p.serviceFor(14)], [10, 5]);
+    expect([p.inspectionFor(7), p.serviceFor(7)], [5, 2.5]);
+    expect([p.inspectionFor(3.5), p.serviceFor(3.5)], [2.5, 1.25]);
+    expect(
+      [10, 2.5, 1.25, 7.142857, 0.5].map(shortNumber),
+      ['10', '2.5', '1.25', '7.14', '0.5'],
+    );
   });
 
-  group('OfferCard widget states', () {
-    testWidgets(
-      'shows preview link and shortfall beside disabled Buy button when user lacks ellars',
-      (tester) async {
-        var bought = false;
+  testWidgets('starts at the most the wallet can buy', (t) async {
+    await _pump(t, 7.3, _Service());
+    expect(find.text('7 of 14'), findsOneWidget);
+    expect(find.text('5%'), findsOneWidget);
+    expect(find.text('2.5%'), findsOneWidget);
+  });
 
-        await tester.pumpWidget(
-          MaterialApp(
-            home: Scaffold(
-              body: SingleChildScrollView(
-                child: OfferCard(
-                  offer: testOffer,
-                  userLiquidEllar: 4,
-                  isPurchased: false,
-                  onBuy: () => bought = true,
-                ),
-              ),
-            ),
-          ),
-        );
+  testWidgets('sliding past the balance says how much more to earn', (t) async {
+    await _pump(t, 7, _Service());
+    await t.drag(find.byType(Slider), const Offset(500, 0));
+    await t.pump();
+    expect(find.text('14 of 14'), findsOneWidget);
+    expect(find.text('Earn 7 more to get this'), findsOneWidget);
+    expect(find.text('Get coupon'), findsNothing);
+  });
 
-        expect(find.text('View partner page'), findsOneWidget);
-        expect(find.text('Need 6 more Ellars'), findsOneWidget);
-        expect(find.text('Redeem discount'), findsNothing);
+  testWidgets('an empty wallet cannot buy', (t) async {
+    await _pump(t, 0, _Service());
+    expect(find.text('Earn 1 more to get this'), findsOneWidget);
+  });
 
-        // Tapping disabled button should not fire onBuy
-        await tester.tap(find.text('Need 6 more Ellars'));
-        await tester.pump();
-        expect(bought, isFalse);
-      },
-    );
+  testWidgets('buying opens the coupon', (t) async {
+    final service = _Service();
+    await _pump(t, 775, service);
+    await _buy(t);
+    expect(service.requests.single.$2, 14);
+    expect(find.byType(CouponPage), findsOneWidget);
+    expect(find.text('ABCD-2345'), findsOneWidget);
+  });
 
-    testWidgets(
-      'enables Buy button, shows preview link, and hides shortfall when user has enough ellars',
-      (tester) async {
-        var bought = false;
-
-        await tester.pumpWidget(
-          MaterialApp(
-            home: Scaffold(
-              body: SingleChildScrollView(
-                child: OfferCard(
-                  offer: testOffer,
-                  userLiquidEllar: 10,
-                  isPurchased: false,
-                  onBuy: () => bought = true,
-                ),
-              ),
-            ),
-          ),
-        );
-
-        expect(find.text('View partner page'), findsOneWidget);
-        expect(find.text('Buy for 10 Ellars'), findsOneWidget);
-        expect(find.textContaining('Need '), findsNothing);
-        expect(find.text('Redeem discount'), findsNothing);
-
-        await tester.tap(find.text('Buy for 10 Ellars'));
-        await tester.pump();
-        expect(bought, isTrue);
-      },
-    );
-
-    testWidgets('shows Unlocked and Redeem once purchased', (tester) async {
-      await tester.pumpWidget(
-        const MaterialApp(
-          home: Scaffold(
-            body: SingleChildScrollView(
-              child: OfferCard(
-                offer: testOffer,
-                userLiquidEllar: 0,
-                isPurchased: true,
-              ),
-            ),
-          ),
-        ),
-      );
-      expect(find.text('Unlocked'), findsOneWidget);
-      expect(find.text('Redeem discount'), findsOneWidget);
-      expect(find.text('View partner page'), findsNothing);
-      expect(find.textContaining('Buy for'), findsNothing);
-    });
+  testWidgets('retrying after an unclear failure reuses the request', (
+    t,
+  ) async {
+    final service = _Service()..failOnce = true;
+    await _pump(t, 20, service);
+    await _buy(t);
+    expect(find.byType(CouponPage), findsNothing);
+    await t.pump(const Duration(seconds: 6));
+    await _settle(t);
+    await _buy(t);
+    expect(service.requests, hasLength(2));
+    expect(service.requests[0], service.requests[1]);
   });
 }

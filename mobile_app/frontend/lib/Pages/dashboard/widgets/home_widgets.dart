@@ -28,7 +28,7 @@ class StatsStrip extends StatelessWidget {
           child: _StatTile(
             icon: Icons.water_drop_rounded,
             color: const Color(0xFFE779AE),
-            value: '${user?.liquidEllar ?? 0}',
+            value: '${(user?.liquidEllar ?? 0).floor()}',
             label: 'Liquid Ellar',
           ),
         ),

@@ -499,7 +499,7 @@ class _RewardsState extends State<_Rewards> {
                 icon: Icons.water_drop_outlined,
                 iconColor: AppColors.heroPink,
                 label: 'Liquid Ellar',
-                value: '${user?.liquidEllar ?? 0}',
+                value: '${(user?.liquidEllar ?? 0).floor()}',
               ),
             ),
             const SizedBox(width: 10),
