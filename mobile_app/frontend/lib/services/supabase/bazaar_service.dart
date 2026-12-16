@@ -73,8 +73,8 @@ class BazaarService {
   static const _notOn =
       'Coupons are not switched on yet. No Ellars were spent.';
 
-  /// The user's coupons, newest first.
-  Future<List<BazaarCoupon>> fetchCoupons() async {
+  /// The user's coupons, ones that still work first. At most [limit].
+  Future<List<BazaarCoupon>> fetchCoupons({int limit = 1000}) async {
     final user = FirebaseAuth.instance.currentUser;
     if (user == null) return const [];
     try {
@@ -83,7 +83,9 @@ class BazaarService {
           .from(AppConfig.tableBazaarCoupons)
           .select()
           .eq('user_id', user.uid)
-          .order('created_at', ascending: false);
+          .order('used_at', ascending: false, nullsFirst: true)
+          .order('expires_at', ascending: false)
+          .limit(limit);
       return rows.map(BazaarCoupon.fromMap).toList();
     } on PostgrestException catch (e) {
       // The table isn't there until the database script has been run.

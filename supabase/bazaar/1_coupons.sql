@@ -1,6 +1,6 @@
 -- Bazaar coupons. Run the whole file once in the Supabase SQL editor.
 --
--- Adds two new tables and three functions. Existing tables aren't altered, and
+-- Adds two new tables and five functions. Existing tables aren't altered, and
 -- no existing data changes. Before saving, it buys and uses a pretend coupon,
 -- checks the numbers, and undoes that purchase. If anything is off you get a
 -- red error and NOTHING is saved.
@@ -102,14 +102,10 @@ begin
   return c;
 end $$;
 
--- Service Geni: look a coupon up, and mark it used when p_use_for is given.
-create function public.partner_coupon(p_key text, p_code text, p_use_for text default null)
-returns jsonb
+-- Finds the company an access key belongs to. Only used by the two below.
+create function public.bazaar_partner_by_key(p_key text) returns public.bazaar_partners
 language plpgsql security definer set search_path = '' as $$
-declare
-  p public.bazaar_partners;
-  c public.bazaar_coupons;
-  just_used boolean := false;
+declare p public.bazaar_partners;
 begin
   select * into p from public.bazaar_partners
     where key_hash = encode(sha256(convert_to(upper(trim(coalesce(p_key, ''))), 'UTF8')), 'hex');
@@ -117,7 +113,37 @@ begin
     perform pg_sleep(1);
     raise exception 'WRONG_KEY';
   end if;
+  return p;
+end $$;
 
+-- Company sheet: all of that company's coupons, oldest first.
+-- The buyer's name is the only personal detail it gives out.
+create function public.partner_coupons(p_key text) returns jsonb
+language plpgsql security definer set search_path = '' as $$
+declare p public.bazaar_partners := public.bazaar_partner_by_key(p_key);
+begin
+  return (
+    select coalesce(jsonb_agg(jsonb_build_object(
+      'code', c.code, 'name', left(coalesce(u.name, ''), 80), 'ellars', c.ellars,
+      'inspection_pct', c.inspection_pct, 'service_pct', c.service_pct,
+      'status', case when c.used_at is not null then 'used'
+                     when c.expires_at <= now() then 'expired' else 'valid' end,
+      'created_at', c.created_at, 'expires_at', c.expires_at,
+      'used_at', c.used_at, 'used_for', c.used_for) order by c.created_at, c.id), '[]')
+    from public.bazaar_coupons c
+    left join public.user_details u on u.firebaseuid = c.user_id
+    where c.partner_id = p.id);
+end $$;
+
+-- Company sheet: look a coupon up, and mark it used when p_use_for is given.
+create function public.partner_coupon(p_key text, p_code text, p_use_for text default null)
+returns jsonb
+language plpgsql security definer set search_path = '' as $$
+declare
+  p public.bazaar_partners := public.bazaar_partner_by_key(p_key);
+  c public.bazaar_coupons;
+  just_used boolean := false;
+begin
   select * into c from public.bazaar_coupons
     where partner_id = p.id
       and code = upper(regexp_replace(coalesce(p_code, ''), '[^A-Za-z0-9]', '', 'g'))
@@ -139,9 +165,12 @@ begin
 end $$;
 
 revoke execute on function public.bazaar_random_code(int),
+  public.bazaar_partner_by_key(text),
+  public.partner_coupons(text),
   public.buy_bazaar_coupon(uuid, text, numeric),
   public.partner_coupon(text, text, text) from public, anon, authenticated;
 grant execute on function public.buy_bazaar_coupon(uuid, text, numeric),
+  public.partner_coupons(text),
   public.partner_coupon(text, text, text) to anon, authenticated;
 
 -- Add Service Geni, then try everything with a pretend purchase.
@@ -177,6 +206,11 @@ begin
     if s is distinct from 'just_used' then raise exception 'TEST FAILED: using it gave %', s; end if;
     s := public.partner_coupon(k, c.code, 'service') ->> 'status';
     if s is distinct from 'used' then raise exception 'TEST FAILED: it could be used twice (%)', s; end if;
+    if jsonb_array_length(public.partner_coupons(k)) <> 1
+       or public.partner_coupons(k) -> 0 ->> 'code' <> c.code
+       or public.partner_coupons(k) -> 0 ->> 'status' <> 'used' then
+      raise exception 'TEST FAILED: the sheet would show %', public.partner_coupons(k);
+    end if;
     raise exception 'UNDO_PRETEND_PURCHASE';
   exception when others then
     if sqlerrm <> 'UNDO_PRETEND_PURCHASE' then raise; end if;

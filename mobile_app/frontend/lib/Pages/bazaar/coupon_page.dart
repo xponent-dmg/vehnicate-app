@@ -295,7 +295,7 @@ class _CouponPageState extends State<CouponPage> with TickerProviderStateMixin {
   }
 }
 
-/// Practice only: does what staff do on their own page.
+/// Practice only: does what staff do in their sheet.
 class _PretendStaff extends StatelessWidget {
   const _PretendStaff({required this.onUse});
   final void Function(String usedFor) onUse;

@@ -4,13 +4,17 @@ import 'package:vehnway/Pages/bazaar/bazaar_partners.dart';
 import 'package:vehnway/services/supabase/bazaar_service.dart';
 
 /// Pretend coupons for trying the Bazaar out in test builds. They live in
-/// memory until the app closes: no database, and no real Ellars.
+/// memory until practice mode is switched or the app closes: no database, and no real Ellars.
 class PracticeBazaarService implements BazaarService {
   final _coupons = <BazaarCoupon>[];
   double spent = 0;
 
   @override
-  Future<List<BazaarCoupon>> fetchCoupons() async => [..._coupons];
+  Future<List<BazaarCoupon>> fetchCoupons({int limit = 1000}) async =>
+      [
+        ..._coupons.where((c) => c.isReady),
+        ..._coupons.where((c) => !c.isReady),
+      ].take(limit).toList();
 
   @override
   Future<BazaarCoupon?> fetchCoupon(String code) async =>
@@ -39,7 +43,7 @@ class PracticeBazaarService implements BazaarService {
     return coupon;
   }
 
-  /// What Service Geni's staff would do on their page.
+  /// What Service Geni's staff would do in their sheet.
   BazaarCoupon redeem(BazaarCoupon c, String usedFor) {
     final used = BazaarCoupon(
       code: c.code,

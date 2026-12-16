@@ -438,7 +438,7 @@ class _ConfirmDialog extends StatelessWidget {
       'You get one ${partner.name} coupon for '
       '${shortNumber(partner.inspectionFor(ellars))}% off an inspection or '
       '${shortNumber(partner.serviceFor(ellars))}% off a service. '
-      '${practice ? 'This is practice, so no real Ellars are spent.' : "The Ellars leave your wallet now and can't be returned."}',
+      '${practice ? 'This is practice, so no real Ellars are spent.' : "The Ellars leave your wallet now and can't be returned. ${partner.name} will see your name with the coupon."}',
       style: TextStyle(color: AppColors.textBody, height: 1.5),
     ),
     actions: [

@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
+import 'package:vehnway/Pages/bazaar/bazaar_cards.dart';
+import 'package:vehnway/Pages/bazaar/bazaar_lists.dart';
 import 'package:vehnway/Pages/bazaar/bazaar_partners.dart';
 import 'package:vehnway/Pages/bazaar/coupon_page.dart';
-import 'package:vehnway/Pages/bazaar/coupon_ticket.dart';
 import 'package:vehnway/Pages/bazaar/partner_page.dart';
 import 'package:vehnway/Providers/user_provider.dart';
 import 'package:vehnway/Widgets/brand/brand.dart';
@@ -27,13 +27,16 @@ class BazaarPage extends StatefulWidget {
 class _BazaarPageState extends State<BazaarPage>
     with AutomaticKeepAliveClientMixin {
   late final BazaarService _real = widget.service ?? BazaarService();
-  final _pretend = PracticeBazaarService();
+  var _pretend = PracticeBazaarService();
 
   /// Test builds start in practice mode, where nothing real is spent.
   late bool _practice = _isTestBuild && widget.service == null;
   static const _isTestBuild = String.fromEnvironment('ENVIRONMENT') == 'test';
 
   BazaarService get _service => _practice ? _pretend : _real;
+
+  /// How many companies and coupons show here. View all has the rest.
+  static const _preview = 3;
 
   List<BazaarCoupon>? _coupons;
   bool _loadFailed = false;
@@ -53,7 +56,7 @@ class _BazaarPageState extends State<BazaarPage>
   Future<void> _loadCoupons() async {
     try {
       final service = _service;
-      final coupons = await service.fetchCoupons();
+      final coupons = await service.fetchCoupons(limit: _preview);
       if (!mounted || service != _service) return;
       setState(() {
         _coupons = coupons;
@@ -96,8 +99,13 @@ class _BazaarPageState extends State<BazaarPage>
     if (mounted) _loadCoupons();
   }
 
+  void _viewAll(Widget page) =>
+      Navigator.push(context, MaterialPageRoute(builder: (_) => page));
+
+  /// Either way, practice starts over: full balance and no pretend coupons.
   void _setPractice(bool on) {
     setState(() {
+      _pretend = PracticeBazaarService();
       _practice = on;
       _coupons = null;
       _loadFailed = false;
@@ -111,13 +119,9 @@ class _BazaarPageState extends State<BazaarPage>
     final balance =
         (context.watch<UserProvider>().currentUser?.liquidEllar ?? 0) -
         (_practice ? _pretend.spent : 0);
-    final coupons = [...?_coupons]
-      ..sort((a, b) => (a.isReady ? 0 : 1) - (b.isReady ? 0 : 1));
+    final coupons = _coupons ?? const <BazaarCoupon>[];
     final filter = _filter;
-    final partners = [
-      for (final p in kBazaarPartners)
-        if (filter == null || p.fullPct(filter) > 0) p,
-    ];
+    final partners = partnersOffering(filter);
 
     return StarRefreshIndicator(
       onRefresh: _refresh,
@@ -136,52 +140,48 @@ class _BazaarPageState extends State<BazaarPage>
           const SizedBox(height: 14),
           _Banners(onOpen: _openPartner),
           const _Heading('Services'),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              for (final service in PartnerService.values)
-                _ServiceButton(
-                  service: service,
-                  selected: filter == service,
-                  onTap:
-                      () => setState(
-                        () => _filter = filter == service ? null : service,
-                      ),
-                ),
-            ],
+          ServiceFilter(
+            selected: filter,
+            onChanged: (service) => setState(() => _filter = service),
           ),
-          const _Heading('Companies'),
-          for (final partner in partners)
+          _Heading(
+            'Companies',
+            onViewAll:
+                () => _viewAll(
+                  AllCompaniesPage(filter: filter, onOpen: _openPartner),
+                ),
+          ),
+          for (final partner in partners.take(_preview))
             Padding(
               padding: const EdgeInsets.only(bottom: 10),
-              child: _PartnerCard(
+              child: PartnerCard(
                 partner: partner,
                 filter: filter,
                 onTap: () => _openPartner(partner),
               ),
             ),
-          const _Heading('Your coupons'),
+          _Heading(
+            'Your coupons',
+            onViewAll:
+                coupons.isEmpty
+                    ? null
+                    : () => _viewAll(
+                      AllCouponsPage(service: _service, onOpen: _openCoupon),
+                    ),
+          ),
           if (_coupons == null && !_loadFailed)
             const Padding(
               padding: EdgeInsets.all(24),
               child: Center(child: StarLoader()),
             )
           else if (_loadFailed)
-            const _Note("Couldn't load your coupons. Pull down to try again.")
+            const BazaarNote(
+              "Couldn't load your coupons. Pull down to try again.",
+            )
           else if (coupons.isEmpty)
-            const _Note('Coupons you get will show up here.')
+            const BazaarNote('Coupons you get will show up here.')
           else
-            for (final coupon in coupons)
-              for (final partner in kBazaarPartners)
-                if (partner.id == coupon.partnerId)
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 10),
-                    child: _CouponRow(
-                      coupon: coupon,
-                      partner: partner,
-                      onTap: () => _openCoupon(coupon, partner),
-                    ),
-                  ),
+            ...couponRows(coupons, _openCoupon),
         ],
       ),
     );
@@ -189,13 +189,30 @@ class _BazaarPageState extends State<BazaarPage>
 }
 
 class _Heading extends StatelessWidget {
-  const _Heading(this.text);
+  const _Heading(this.text, {this.onViewAll});
   final String text;
+  final VoidCallback? onViewAll;
 
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.fromLTRB(4, 26, 4, 12),
-    child: Text(text, style: BrandText.display(size: 20)),
+    padding: const EdgeInsets.fromLTRB(4, 18, 0, 4),
+    child: ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: 48),
+      child: Row(
+        children: [
+          Expanded(child: Text(text, style: BrandText.display(size: 20))),
+          if (onViewAll != null)
+            TextButton(
+              onPressed: onViewAll,
+              child: Text(
+                'View all',
+                semanticsLabel: 'View all, $text',
+                style: TextStyle(color: AppColors.heroPink, fontSize: 14),
+              ),
+            ),
+        ],
+      ),
+    ),
   );
 }
 
@@ -223,17 +240,6 @@ class _PracticeSwitch extends StatelessWidget {
       on ? 'No real Ellars are spent' : 'Off: coupons cost real Ellars',
       style: TextStyle(color: AppColors.textMuted, fontSize: 13),
     ),
-  );
-}
-
-class _Note extends StatelessWidget {
-  const _Note(this.text);
-  final String text;
-
-  @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
-    child: Text(text, style: TextStyle(color: AppColors.textMuted)),
   );
 }
 
@@ -363,194 +369,4 @@ class _Banner extends StatelessWidget {
       ),
     ),
   );
-}
-
-class _ServiceButton extends StatelessWidget {
-  const _ServiceButton({
-    required this.service,
-    required this.selected,
-    required this.onTap,
-  });
-  final PartnerService service;
-  final bool selected;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) => Semantics(
-    button: true,
-    selected: selected,
-    child: InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(20),
-      child: SizedBox(
-        width: 104,
-        child: Column(
-          children: [
-            AnimatedContainer(
-              duration: const Duration(milliseconds: 180),
-              width: 68,
-              height: 68,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: selected ? const Color(0xFF6D3BDB) : AppColors.cardFill,
-                border: Border.all(color: AppColors.cardBorder),
-              ),
-              child: Icon(
-                service.icon,
-                size: 28,
-                color: selected ? Colors.white : AppColors.heroPink,
-              ),
-            ),
-            const SizedBox(height: 8),
-            Text(
-              service.label,
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                color: selected ? AppColors.text : AppColors.textBody,
-                fontSize: 13,
-              ),
-            ),
-          ],
-        ),
-      ),
-    ),
-  );
-}
-
-class _PartnerCard extends StatelessWidget {
-  const _PartnerCard({
-    required this.partner,
-    required this.filter,
-    required this.onTap,
-  });
-  final BazaarPartner partner;
-  final PartnerService? filter;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) => GlassCard(
-    radius: 22,
-    padding: const EdgeInsets.all(16),
-    onTap: onTap,
-    child: Column(
-      children: [
-        Row(
-          children: [
-            PartnerMark(partner, size: 56),
-            const SizedBox(width: 14),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    partner.name,
-                    style: TextStyle(
-                      color: AppColors.text,
-                      fontSize: 16,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                  const SizedBox(height: 3),
-                  Text(
-                    partner.about,
-                    style: TextStyle(color: AppColors.textMuted, fontSize: 13),
-                  ),
-                ],
-              ),
-            ),
-            Icon(Icons.chevron_right_rounded, color: AppColors.textMuted),
-          ],
-        ),
-        const SizedBox(height: 14),
-        Divider(height: 1, color: AppColors.cardBorder),
-        for (final service in PartnerService.values)
-          if (partner.fullPct(service) > 0 &&
-              (filter == null || filter == service))
-            Padding(
-              padding: const EdgeInsets.only(top: 12),
-              child: Row(
-                children: [
-                  Icon(service.icon, size: 18, color: AppColors.textMuted),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Text(
-                      service.label,
-                      style: TextStyle(color: AppColors.textBody, fontSize: 14),
-                    ),
-                  ),
-                  Text(
-                    'Up to ${shortNumber(partner.fullPct(service))}% off',
-                    style: TextStyle(
-                      color: AppColors.text,
-                      fontSize: 14,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-      ],
-    ),
-  );
-}
-
-class _CouponRow extends StatelessWidget {
-  const _CouponRow({
-    required this.coupon,
-    required this.partner,
-    required this.onTap,
-  });
-  final BazaarCoupon coupon;
-  final BazaarPartner partner;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final date = DateFormat('d MMM yyyy');
-    return Opacity(
-      opacity: coupon.isReady ? 1 : 0.55,
-      child: GlassCard(
-        radius: 20,
-        padding: const EdgeInsets.all(14),
-        onTap: onTap,
-        child: Row(
-          children: [
-            PartnerMark(partner),
-            const SizedBox(width: 14),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    partner.name,
-                    style: TextStyle(
-                      color: AppColors.text,
-                      fontSize: 15,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                  const SizedBox(height: 3),
-                  Text(
-                    '${shortNumber(coupon.inspectionPct)}% inspection or '
-                    '${shortNumber(coupon.servicePct)}% service',
-                    style: TextStyle(color: AppColors.textBody, fontSize: 13),
-                  ),
-                  const SizedBox(height: 3),
-                  Text(
-                    coupon.isUsed
-                        ? 'Used on ${date.format(coupon.usedAt!)}'
-                        : coupon.isExpired
-                        ? 'Expired on ${date.format(coupon.expiresAt)}'
-                        : 'Valid till ${date.format(coupon.expiresAt)}',
-                    style: TextStyle(color: AppColors.textMuted, fontSize: 12),
-                  ),
-                ],
-              ),
-            ),
-            Icon(Icons.chevron_right_rounded, color: AppColors.textMuted),
-          ],
-        ),
-      ),
-    );
-  }
 }

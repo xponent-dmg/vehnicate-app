@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
+import 'package:vehnway/Pages/bazaar/bazaar_cards.dart';
+import 'package:vehnway/Pages/bazaar/bazaar_lists.dart';
 import 'package:vehnway/Pages/bazaar/bazaar_page.dart';
 import 'package:vehnway/Pages/bazaar/bazaar_partners.dart';
 import 'package:vehnway/Pages/bazaar/coupon_page.dart';
@@ -26,7 +28,7 @@ class _Service implements BazaarService {
   final requests = <(String, double)>[];
   bool failOnce = false;
   @override
-  Future<List<BazaarCoupon>> fetchCoupons() async => [];
+  Future<List<BazaarCoupon>> fetchCoupons({int limit = 1000}) async => [];
   BazaarCoupon? live;
   @override
   Future<BazaarCoupon?> fetchCoupon(String code) async => live;
@@ -219,5 +221,42 @@ void main() {
     await t.tap(find.byTooltip('Back'));
     await _settle(t);
     expect(find.textContaining('Used on'), findsOneWidget);
+  });
+
+  testWidgets('the Bazaar shows three coupons, View all shows the rest', (
+    t,
+  ) async {
+    final service = PracticeBazaarService();
+    final buying = [
+      for (var i = 0; i < 5; i++)
+        service.buyCoupon(
+          requestId: '$i',
+          partnerId: 'partner_service_geni',
+          ellars: 2,
+        ),
+    ];
+    await t.pump(const Duration(seconds: 1));
+    final first = (await Future.wait(buying)).first;
+    service.redeem(first, 'service');
+    await _pump(t, 20, service);
+    await t.drag(find.byType(Scrollable).first, const Offset(0, -900));
+    await _settle(t);
+    expect(find.byType(CouponRow), findsNWidgets(3));
+    // Ones that still work come first.
+    expect(find.textContaining('Used on'), findsNothing);
+
+    await t.tap(find.text('View all').last);
+    await _settle(t);
+    expect(find.byType(CouponRow), findsNWidgets(5));
+    expect(find.textContaining('Used on'), findsOneWidget);
+  });
+
+  testWidgets('View all companies opens a company', (t) async {
+    await _pump(t, 20, _Service());
+    await t.tap(find.text('View all').first);
+    await _settle(t);
+    expect(find.byType(AllCompaniesPage), findsOneWidget);
+    await _openPartner(t);
+    expect(find.byType(Slider), findsOneWidget);
   });
 }
