@@ -12,10 +12,13 @@ import 'package:vehnway/utils/app_logger.dart';
 
 /// Drive Wrapped cards to swipe through and share as pictures.
 class WrappedPage extends StatefulWidget {
-  const WrappedPage({super.key, required this.cards});
+  const WrappedPage({super.key, required this.cards, this.onStartDrive});
 
   /// Each builds a card, given how far it has played in, from 0 to 1.
   final List<Widget Function(double progress)> cards;
+
+  /// For a card that asks for a drive: shown as a button instead of Share.
+  final VoidCallback? onStartDrive;
 
   @override
   State<WrappedPage> createState() => _WrappedPageState();
@@ -168,15 +171,22 @@ class _WrappedPageState extends State<WrappedPage>
               ),
             Padding(
               padding: const EdgeInsets.fromLTRB(24, 16, 24, 16),
-              child: Builder(
-                builder:
-                    (button) => BrandButton(
-                      label: 'Share',
-                      icon: Icons.ios_share_rounded,
-                      loading: _sharing,
-                      onPressed: () => _share(button),
-                    ),
-              ),
+              child:
+                  widget.onStartDrive != null
+                      ? BrandButton(
+                        label: 'Start a drive',
+                        icon: Icons.play_arrow_rounded,
+                        onPressed: widget.onStartDrive,
+                      )
+                      : Builder(
+                        builder:
+                            (button) => BrandButton(
+                              label: 'Share',
+                              icon: Icons.ios_share_rounded,
+                              loading: _sharing,
+                              onPressed: () => _share(button),
+                            ),
+                      ),
             ),
           ],
         ),

@@ -149,7 +149,12 @@ void main() {
     expect(find.text('Take a drive to start December'), findsOneWidget);
     await t.tap(find.text('Drive Wrapped'));
     await t.pumpAndSettle();
-    expect(find.byType(WrappedPage), findsNothing);
+    expect(t.takeException(), isNull);
+    expect(find.text('Still parked'), findsOneWidget);
+    expect(find.text('Start a drive'), findsOneWidget);
+    expect(find.text('Share'), findsNothing);
+    await t.tap(find.byTooltip('Back'));
+    await t.pumpAndSettle();
 
     await show([drive(DateTime.utc(2026, 12, 8), km: 0)]);
     expect(find.text('Your December card is on its way'), findsOneWidget);

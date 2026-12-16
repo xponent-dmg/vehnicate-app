@@ -5,11 +5,19 @@ import 'package:vehnway/Widgets/brand/brand.dart';
 /// Opens Drive Wrapped. Brighter than the cards around it, in both themes, so
 /// people notice it.
 class WrappedBanner extends StatelessWidget {
-  const WrappedBanner({super.key, required this.subtitle, this.card});
+  const WrappedBanner({
+    super.key,
+    required this.subtitle,
+    this.card,
+    this.onStartDrive,
+  });
   final String subtitle;
 
   /// The card to open. Without one, the banner only shows its text.
   final Widget Function(double progress)? card;
+
+  /// See [WrappedPage.onStartDrive].
+  final VoidCallback? onStartDrive;
 
   static const _radius = BorderRadius.all(Radius.circular(24));
 
@@ -44,7 +52,11 @@ class WrappedBanner extends StatelessWidget {
                   : () => Navigator.push(
                     context,
                     MaterialPageRoute(
-                      builder: (_) => WrappedPage(cards: [card!]),
+                      builder:
+                          (_) => WrappedPage(
+                            cards: [card!],
+                            onStartDrive: onStartDrive,
+                          ),
                     ),
                   ),
           child: CustomPaint(
