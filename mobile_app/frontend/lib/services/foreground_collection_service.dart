@@ -2,7 +2,7 @@ import 'dart:async';
 
 import 'package:flutter_foreground_task/flutter_foreground_task.dart';
 
-/// Owns the Android foreground notification for an IMU-only drive.
+/// Owns the Android foreground notification for a running trip.
 ///
 /// Sensor acquisition stays in [ImuCollectionController]; this task exists so
 /// Android keeps the active drive visible to the user while the app is not on
@@ -11,20 +11,20 @@ class ForegroundCollectionService {
   static const _serviceId = 1201;
   static const stopActionId = 'stop_imu_collection';
   static const restoreActionId = 'restore_imu_notification';
-  static const _notificationTitle = 'VehnWay is collecting drive data';
-  static const _notificationText = 'IMU and location collection is active.';
+  static const _notificationTitle = 'Trip is recording';
+  static const _notificationText = 'Tap End trip when you finish driving.';
   static const _notificationButtons = [
-    NotificationButton(id: stopActionId, text: 'Stop'),
+    NotificationButton(id: stopActionId, text: 'End trip'),
   ];
 
   static void initialize() {
     FlutterForegroundTask.init(
       androidNotificationOptions: AndroidNotificationOptions(
-        channelId: 'vehnway_imu_collection',
-        channelName: 'VehnWay data collection',
-        channelDescription: 'Shown while an IMU-only drive is being collected.',
-        channelImportance: NotificationChannelImportance.HIGH,
-        priority: NotificationPriority.HIGH,
+        channelId: 'vehnway_trip_running',
+        channelName: 'Trip recording',
+        channelDescription: 'Shown while a trip is recording.',
+        channelImportance: NotificationChannelImportance.LOW,
+        priority: NotificationPriority.LOW,
         onlyAlertOnce: true,
       ),
       iosNotificationOptions: const IOSNotificationOptions(
@@ -34,7 +34,8 @@ class ForegroundCollectionService {
       foregroundTaskOptions: ForegroundTaskOptions(
         eventAction: ForegroundTaskEventAction.repeat(15000),
         autoRunOnBoot: false,
-        allowWakeLock: false,
+        // Keeps readings and the parked-car check running with the screen off.
+        allowWakeLock: true,
         allowWifiLock: false,
       ),
     );
@@ -55,8 +56,8 @@ class ForegroundCollectionService {
     final result = await FlutterForegroundTask.startService(
       serviceId: _serviceId,
       serviceTypes: const [
+        // Not dataSync: Android 15 stops those after 6 hours.
         ForegroundServiceTypes.location,
-        ForegroundServiceTypes.dataSync,
       ],
       notificationTitle: _notificationTitle,
       notificationText: _notificationText,

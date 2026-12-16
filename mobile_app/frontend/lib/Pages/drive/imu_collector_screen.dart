@@ -4,62 +4,18 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:vehnway/Widgets/brand/brand.dart';
 import 'package:flutter/services.dart';
-import 'package:firebase_auth/firebase_auth.dart';
 import 'package:provider/provider.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:camera/camera.dart';
+import 'package:vehnway/Providers/imu_collection_controller.dart';
 import 'package:vehnway/Providers/vehicle_provider.dart';
 import 'package:vehnway/Widgets/custom_snackbar.dart';
 import 'package:vehnway/services/camera_service_rgb.dart';
 import 'package:vehnway/services/device_id_service.dart';
-import 'package:vehnway/services/sensor_service.dart';
 import 'package:location/location.dart' as loc;
 import 'package:vehnway/core/constants/app_gradients.dart';
-import 'package:vehnway/core/constants/app_config.dart';
 import 'package:vehnway/utils/app_logger.dart';
 import 'package:wakelock_plus/wakelock_plus.dart';
-import 'package:uuid/uuid.dart';
-import 'package:flutter_foreground_task/flutter_foreground_task.dart';
-
-@pragma('vm:entry-point')
-void startCallback() {
-  FlutterForegroundTask.setTaskHandler(MyTaskHandler());
-}
-
-class MyTaskHandler extends TaskHandler {
-  @override
-  Future<void> onStart(DateTime timestamp, TaskStarter starter) async {}
-
-  @override
-  void onRepeatEvent(DateTime timestamp) {}
-
-  @override
-  Future<void> onDestroy(DateTime timestamp, bool isBackground) async {}
-
-  @override
-  void onNotificationPressed() {
-    FlutterForegroundTask.launchApp();
-  }
-
-  @override
-  void onNotificationButtonPressed(String id) {
-    if (id == 'stop_collection') {
-      FlutterForegroundTask.sendDataToMain({'action': 'stop_collection'});
-    }
-  }
-
-  @override
-  void onNotificationDismissed() {
-    FlutterForegroundTask.updateService(
-      notificationTitle: 'vehnWay',
-      notificationText: 'IMU data collection is active',
-      notificationButtons: const [
-        NotificationButton(id: 'stop_collection', text: 'Stop'),
-      ],
-    );
-  }
-}
 
 class ImuCollector extends StatefulWidget {
   const ImuCollector({super.key, this.useCamera = true});
@@ -76,26 +32,16 @@ class ImuCollector extends StatefulWidget {
 
 class _ImuCollectorState extends State<ImuCollector>
     with WidgetsBindingObserver {
-  final SensorService _sensorService = SensorService();
   final CameraServiceRGB _cameraService = CameraServiceRGB();
   final DeviceIdService _deviceIdService = DeviceIdService();
-  final supabase = Supabase.instance.client;
+  late final ImuCollectionController _trip;
 
-  // Collection state
-  bool isCollecting = false;
-  bool isStopping = false;
-
-  // Data collection state
-  int _imuDataCount = 0;
-  int _uploadedImuCount = 0;
-
-  // Time tracking
-  DateTime? _driveStartTime;
-  DateTime? _driveEndTime;
-
-  // Config
+  bool _isStarting = false;
+  bool _wasCollecting = false;
   String _deviceId = 'pending...';
-  String _sessionId = '';
+
+  bool get isCollecting => _trip.isCollecting;
+  bool get isStopping => _trip.isStopping;
 
   @override
   void initState() {
@@ -107,13 +53,9 @@ class _ImuCollectorState extends State<ImuCollector>
           ? [DeviceOrientation.landscapeLeft, DeviceOrientation.landscapeRight]
           : [DeviceOrientation.portraitUp, DeviceOrientation.portraitDown],
     );
-    AppLogger.info('ImuCollector initialized');
-    isCollecting = _sensorService.isCollecting;
-    _imuDataCount = _sensorService.processedCount;
-    _uploadedImuCount = _sensorService.uploadedCount;
-    _sensorService.setDataCountCallback(_updateDataCounts);
-    _initForegroundTask();
-    FlutterForegroundTask.addTaskDataCallback(_onTaskData);
+    _trip = context.read<ImuCollectionController>();
+    _wasCollecting = _trip.isCollecting;
+    _trip.addListener(_onTripChanged);
     _initAll();
 
     // Listen to camera service stats updates
@@ -122,48 +64,26 @@ class _ImuCollectorState extends State<ImuCollector>
     };
   }
 
-  void _onTaskData(Object data) {
-    if (data is Map && data['action'] == 'stop_collection' && isCollecting) {
-      stopCollection();
+  /// The trip can also end from the notification or by itself.
+  void _onTripChanged() {
+    if (!mounted) return;
+    if (_wasCollecting && !_trip.isCollecting && widget.useCamera) {
+      unawaited(
+        _cameraService.stopStreaming().catchError((Object e, StackTrace st) {
+          AppLogger.error('Failed to stop camera', e, st);
+        }),
+      );
+      unawaited(WakelockPlus.disable());
     }
-  }
-
-  void _updateDataCounts(int processed, int uploaded) {
-    if (mounted) {
-      setState(() {
-        _imuDataCount = processed;
-        _uploadedImuCount = uploaded;
-      });
-    }
-  }
-
-  void _initForegroundTask() {
-    FlutterForegroundTask.init(
-      androidNotificationOptions: AndroidNotificationOptions(
-        channelId: 'vehnicate_background',
-        channelName: 'Vehnicate Data Collection',
-        channelDescription: 'Keeps data collection running in the background',
-        channelImportance: NotificationChannelImportance.LOW,
-        priority: NotificationPriority.LOW,
-      ),
-      iosNotificationOptions: const IOSNotificationOptions(
-        showNotification: true,
-        playSound: false,
-      ),
-      foregroundTaskOptions: ForegroundTaskOptions(
-        eventAction: ForegroundTaskEventAction.repeat(5000),
-        autoRunOnBoot: false,
-        allowWakeLock: false,
-        allowWifiLock: false,
-      ),
-    );
+    _wasCollecting = _trip.isCollecting;
+    setState(() {});
   }
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.paused ||
         state == AppLifecycleState.inactive) {
-      if (widget.useCamera && isCollecting) {
+      if (widget.useCamera && isCollecting && !isStopping) {
         CustomSnackBar.showWarning(
           context,
           'Camera recording stopped because app was put in background.',
@@ -221,16 +141,14 @@ class _ImuCollectorState extends State<ImuCollector>
     }
   }
 
-  void startCollection() async {
-    if (isCollecting) return;
-
-    // 1. Request Location Service (Gated)
-    // Use location package to trigger the native Google Play Services popup
-    final loc.Location location = loc.Location();
-    bool serviceEnabled = await location.serviceEnabled();
-    if (!serviceEnabled) {
-      serviceEnabled = await location.requestService();
-      if (!serviceEnabled) {
+  Future<void> startCollection() async {
+    if (isCollecting || _isStarting) return;
+    setState(() => _isStarting = true);
+    try {
+      // Triggers the Google Play Services prompt when location is off.
+      final location = loc.Location();
+      if (!await location.serviceEnabled() &&
+          !await location.requestService()) {
         if (mounted) {
           CustomSnackBar.showError(
             context,
@@ -239,169 +157,53 @@ class _ImuCollectorState extends State<ImuCollector>
         }
         return;
       }
-    }
+      if (!mounted) return;
 
-    // 2. Enable Wakelock
-    if (widget.useCamera) {
-      await WakelockPlus.enable();
-    }
-
-    if (!mounted) return;
-    final vehicleId = context.read<VehicleProvider>().vehicleId;
-    if (vehicleId == null) {
-      if (mounted) {
+      final vehicleId = context.read<VehicleProvider>().vehicleId;
+      if (vehicleId == null) {
         CustomSnackBar.showError(
           context,
           'Error: No vehicle selected. Please go to Garage and select a vehicle.',
         );
-      }
-      if (widget.useCamera) await WakelockPlus.disable();
-      return;
-    }
-
-    try {
-      final currentUser = FirebaseAuth.instance.currentUser;
-      if (currentUser == null) {
-        throw Exception('User not logged in');
-      }
-
-      // Capture start time
-      _driveStartTime = DateTime.now().toUtc();
-
-      // Generate session UUID
-      _sessionId = const Uuid().v4();
-
-      // Create session in database first (so frames can reference it)
-      await supabase.from(AppConfig.tableSessions).insert({
-        'session_id': _sessionId,
-        'user_id': currentUser.uid,
-        'vehicle_id': vehicleId,
-        'start_time': _driveStartTime!.toIso8601String(),
-        'status': 'active',
-        'distance': 0.0,
-        'imu_only': !widget.useCamera,
-      });
-
-      // Start Sensor collection
-      if (!mounted) return;
-      await _sensorService.start(
-        context: context,
-        sessionId: _sessionId,
-        onDataCountUpdate: _updateDataCounts,
-      );
-
-      if (widget.useCamera) {
-        await _cameraService.startStreaming(
-          vehicleId: vehicleId.toString(),
-          deviceId: _deviceId,
-          sessionId: _sessionId,
-        );
-      }
-
-      setState(() => isCollecting = true);
-
-      if (!widget.useCamera) {
-        if (await FlutterForegroundTask.isRunningService == false) {
-          final result = await FlutterForegroundTask.startService(
-            notificationTitle: 'vehnWay',
-            notificationText: 'IMU data collection is active',
-            notificationButtons: const [
-              NotificationButton(id: 'stop_collection', text: 'Stop'),
-            ],
-            callback: startCallback,
-          );
-          if (result is ServiceRequestFailure) {
-            throw Exception(result.error);
-          }
-        }
-      }
-      // CustomSnackBar.showSuccess(context, 'Data collection started!');
-    } catch (e, st) {
-      AppLogger.error('Failed to start collection', e, st);
-      if (mounted) {
-        CustomSnackBar.showError(context, 'Failed to start collection: $e');
-      }
-      _driveStartTime = null; // Reset if failed
-      // CustomSnackBar.showError(context, 'Failed to start collection: $e');
-      if (widget.useCamera) await WakelockPlus.disable();
-    }
-  }
-
-  void stopCollection() async {
-    if (isStopping) return;
-
-    setState(() {
-      isStopping = true;
-    });
-
-    try {
-      // Capture end time
-      _driveEndTime = DateTime.now().toUtc();
-
-      // Stop Sensor collection and Camera streaming in parallel
-      final stopTasks = <Future<void>>[_sensorService.stop(context)];
-      if (widget.useCamera) {
-        stopTasks.add(_cameraService.stopStreaming());
-      }
-      await Future.wait(stopTasks);
-
-      // Send start and end times to backend
-      if (_driveStartTime != null && _driveEndTime != null) {
-        await _saveDriveSession();
-      }
-
-      if (mounted) {
-        setState(() {
-          isCollecting = false;
-          isStopping = false;
-        });
-      }
-
-      if (widget.useCamera) await WakelockPlus.disable();
-
-      if (!widget.useCamera) {
-        await FlutterForegroundTask.stopService();
-        FlutterForegroundTask.removeTaskDataCallback(_onTaskData);
-      }
-
-      // CustomSnackBar.showSuccess(context, 'Data collection stopped!');
-    } catch (e, st) {
-      AppLogger.error('Error stopping collection', e, st);
-      if (mounted) {
-        setState(() {
-          isStopping = false;
-        });
-      }
-      if (widget.useCamera) await WakelockPlus.disable();
-      if (!widget.useCamera) {
-        await FlutterForegroundTask.stopService();
-        FlutterForegroundTask.removeTaskDataCallback(_onTaskData);
-      }
-    }
-  }
-
-  Future<void> _saveDriveSession() async {
-    try {
-      if (_driveStartTime == null || _driveEndTime == null) {
         return;
       }
 
-      // Update existing session
-      await supabase
-          .from(AppConfig.tableSessions)
-          .update({
-            'end_time': _driveEndTime!.toIso8601String(),
-            'status': 'completed',
-          })
-          .eq('session_id', _sessionId);
-    } catch (e, st) {
-      AppLogger.error('Failed to save drive session times', e, st);
-      if (mounted) {
-        CustomSnackBar.showWarning(
-          context,
-          'Warning: Failed to save drive session times',
+      if (widget.useCamera) await WakelockPlus.enable();
+      await _trip.start(
+        vehicleId: vehicleId.toString(),
+        useCamera: widget.useCamera,
+      );
+      if (widget.useCamera && mounted && _trip.isCollecting) {
+        await _cameraService.startStreaming(
+          vehicleId: vehicleId.toString(),
+          deviceId: _deviceId,
+          sessionId: _trip.sessionId,
         );
       }
+    } catch (e, st) {
+      AppLogger.error('Failed to start collection', e, st);
+      if (widget.useCamera && !_trip.isCollecting) {
+        await WakelockPlus.disable();
+      }
+      if (mounted) {
+        CustomSnackBar.showError(context, 'Failed to start collection: $e');
+      }
+    } finally {
+      if (mounted) setState(() => _isStarting = false);
+    }
+  }
+
+  Future<void> stopCollection() async {
+    if (!isCollecting || isStopping) return;
+    final saved = await _trip.stop();
+    if (!mounted) return;
+    if (saved) {
+      CustomSnackBar.showSuccess(context, 'Trip saved');
+    } else {
+      CustomSnackBar.showWarning(
+        context,
+        "No connection. The trip's end time is kept and will be saved later.",
+      );
     }
   }
 
@@ -409,9 +211,7 @@ class _ImuCollectorState extends State<ImuCollector>
   void dispose() {
     ImuCollector._open--;
     WidgetsBinding.instance.removeObserver(this);
-    if (!isCollecting) {
-      FlutterForegroundTask.removeTaskDataCallback(_onTaskData);
-    }
+    _trip.removeListener(_onTripChanged);
     if (widget.useCamera) WakelockPlus.disable();
     _cameraService.dispose();
     SystemChrome.setPreferredOrientations([
@@ -610,8 +410,8 @@ class _ImuCollectorState extends State<ImuCollector>
             child: _buildStatCard(
               Icons.sensors_rounded,
               'Sensor readings',
-              '${_imuDataCount - _uploadedImuCount}',
-              '$_uploadedImuCount uploaded',
+              '${_trip.processedCount - _trip.uploadedCount}',
+              '${_trip.uploadedCount} uploaded',
             ),
           ),
           if (widget.useCamera) ...[
@@ -647,7 +447,7 @@ class _ImuCollectorState extends State<ImuCollector>
                       : (isCollecting ? 'Stop drive' : 'Start drive'),
               icon:
                   isCollecting ? Icons.stop_rounded : Icons.play_arrow_rounded,
-              loading: isStopping,
+              loading: isStopping || _isStarting,
               secondary: isCollecting,
               onPressed:
                   (isCollecting && !isStopping)

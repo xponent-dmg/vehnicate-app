@@ -1,147 +1,247 @@
 import 'dart:async';
 
 import 'package:firebase_auth/firebase_auth.dart';
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_foreground_task/flutter_foreground_task.dart';
-import 'package:provider/provider.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:supabase_flutter/supabase_flutter.dart' hide User;
 import 'package:uuid/uuid.dart';
-import 'package:vehnway/Providers/vehicle_provider.dart';
-import 'package:vehnway/Widgets/custom_snackbar.dart';
 import 'package:vehnway/core/constants/app_config.dart';
 import 'package:vehnway/services/foreground_collection_service.dart';
 import 'package:vehnway/services/sensor_service.dart';
+import 'package:vehnway/services/trip_alerts.dart';
+import 'package:vehnway/services/trip_end_store.dart';
+import 'package:vehnway/services/trip_watch.dart';
 import 'package:vehnway/utils/app_logger.dart';
 
-/// Session state that outlives the IMU collector route for camera-off drives.
-class ImuCollectionController extends ChangeNotifier {
-  final SensorService _sensorService = SensorService();
-  final SupabaseClient _supabase = Supabase.instance.client;
-
-  bool _isCollecting = false;
-  bool _isStopping = false;
-  int _processedCount = 0;
-  int _uploadedCount = 0;
-  DateTime? _driveStartTime;
-  String _sessionId = '';
-
+/// Owns the running trip. It outlives the drive screen, so leaving the screen
+/// and coming back never loses track of which trip is recording.
+class ImuCollectionController extends ChangeNotifier
+    with WidgetsBindingObserver {
   ImuCollectionController() {
     FlutterForegroundTask.addTaskDataCallback(_onForegroundTaskData);
+    WidgetsBinding.instance.addObserver(this);
+    try {
+      _authSub = FirebaseAuth.instance.authStateChanges().listen((user) {
+        if (user != null) unawaited(saveMissingEnds());
+      });
+    } catch (e, st) {
+      AppLogger.error('Trip controller could not watch sign-in', e, st);
+    }
   }
+
+  final SensorService _sensorService = SensorService();
+  final TripEndStore _ends = TripEndStore();
+
+  StreamSubscription<User?>? _authSub;
+  StreamSubscription<dynamic>? _gpsSub;
+  Timer? _watchTimer;
+  TripWatch? _watch;
+
+  bool _isCollecting = false;
+  bool _isStarting = false;
+  bool _isStopping = false;
+  bool _savingEnds = false;
+  int _processedCount = 0;
+  int _uploadedCount = 0;
+  DateTime _lastCountNotify = DateTime.fromMillisecondsSinceEpoch(0);
+  String _sessionId = '';
+  String _userId = '';
 
   bool get isCollecting => _isCollecting;
   bool get isStopping => _isStopping;
   int get processedCount => _processedCount;
   int get uploadedCount => _uploadedCount;
+  String get sessionId => _sessionId;
 
-  Future<bool> start(BuildContext context) async {
-    if (_isCollecting || _isStopping) return _isCollecting;
+  SupabaseClient get _supabase => Supabase.instance.client;
 
-    final vehicleId = context.read<VehicleProvider>().vehicleId;
-    if (vehicleId == null) {
-      CustomSnackBar.showError(
-        context,
-        'Select a vehicle before starting a drive.',
-      );
-      return false;
-    }
-
-    if (!await ForegroundCollectionService.ensureNotificationPermission()) {
-      if (context.mounted) {
-        CustomSnackBar.showError(
-          context,
-          'Notification permission is required for IMU-only collection.',
-        );
-      }
-      return false;
-    }
-
+  /// Starts a trip. Throws if it can't be started.
+  Future<void> start({
+    required String vehicleId,
+    required bool useCamera,
+  }) async {
+    if (_isCollecting || _isStarting || _isStopping) return;
+    _isStarting = true;
     var foregroundStarted = false;
     try {
       final user = FirebaseAuth.instance.currentUser;
       if (user == null) throw Exception('User not logged in');
 
-      _driveStartTime = DateTime.now().toUtc();
-      _sessionId = const Uuid().v4();
-      _processedCount = 0;
-      _uploadedCount = 0;
+      // The trip records without it, but then nothing shows that it's running.
+      await ForegroundCollectionService.ensureNotificationPermission();
 
-      await _supabase.from(AppConfig.tableSessions).insert({
-        'session_id': _sessionId,
-        'user_id': user.uid,
-        'vehicle_id': vehicleId,
-        'start_time': _driveStartTime!.toIso8601String(),
-        'status': 'active',
-        'distance': 0.0,
-        'imu_only': true,
-      });
-
+      // Before the session row, so a failure here leaves no open trip behind.
       foregroundStarted = await ForegroundCollectionService.start();
       if (!foregroundStarted) {
-        throw Exception('Unable to start the foreground collection service');
+        throw Exception('Unable to keep recording in the background');
       }
 
-      if (!context.mounted) {
-        throw StateError(
-          'Drive screen was closed before collection could start',
-        );
-      }
+      final startedAt = DateTime.now().toUtc();
+      final sessionId = const Uuid().v4();
+      _userId = user.uid;
+      _sessionId = sessionId;
 
+      // Stored first: if the insert reaches the server but the app dies before
+      // hearing back, the trip can still be closed.
+      await _ends.put(sessionId, _userId, startedAt);
+      await _supabase.from(AppConfig.tableSessions).insert({
+        'session_id': sessionId,
+        'user_id': user.uid,
+        'vehicle_id': vehicleId,
+        'start_time': startedAt.toIso8601String(),
+        'status': 'active',
+        'distance': 0.0,
+        'imu_only': !useCamera,
+      });
+
+      _processedCount = 0;
+      _uploadedCount = 0;
+      _watch = TripWatch(startedAt);
+      _gpsSub = _sensorService.sensorStream.listen(_onSensor, onError: (_) {});
       await _sensorService.start(
-        context: context,
-        sessionId: _sessionId,
-        onDataCountUpdate: (processed, uploaded) {
-          _processedCount = processed;
-          _uploadedCount = uploaded;
-          notifyListeners();
-        },
+        sessionId: sessionId,
+        onDataCountUpdate: _onCounts,
       );
-
+      _watchTimer = Timer.periodic(
+        const Duration(seconds: 20),
+        (_) => _checkTrip(),
+      );
       _isCollecting = true;
-      notifyListeners();
-      return true;
-    } catch (error, stackTrace) {
-      AppLogger.error('Failed to start IMU-only collection', error, stackTrace);
+    } catch (_) {
       if (foregroundStarted) await ForegroundCollectionService.stop();
-      _driveStartTime = null;
-      _sessionId = '';
-      if (context.mounted) {
-        CustomSnackBar.showError(context, 'Failed to start collection: $error');
-      }
+      _reset();
+      rethrow;
+    } finally {
+      _isStarting = false;
       notifyListeners();
+    }
+  }
+
+  /// Ends the trip. If the end time can't be saved now it is kept on the phone
+  /// and sent later; returns whether it was saved.
+  Future<bool> stop() async {
+    if (!_isCollecting || _isStopping) return true;
+    _isStopping = true;
+    notifyListeners();
+
+    final sessionId = _sessionId;
+    final now = DateTime.now().toUtc();
+    final end = _watch?.endTime(now) ?? now;
+    var saved = false;
+    _watchTimer?.cancel();
+    try {
+      await _ends.put(sessionId, _userId, end);
+      // Offline, the last upload can hang; it must not hold up the ending.
+      await _sensorService.stop().timeout(
+        const Duration(seconds: 30),
+        onTimeout: () {},
+      );
+      saved = await _saveEnd(sessionId, _userId, end);
+    } catch (e, st) {
+      AppLogger.error('Failed to end trip cleanly', e, st);
+    } finally {
+      await ForegroundCollectionService.stop();
+      await TripAlerts.clear();
+      _reset();
+      _isCollecting = false;
+      _isStopping = false;
+      notifyListeners();
+    }
+    return saved;
+  }
+
+  /// Closes trips from this phone whose end time never reached the server.
+  Future<void> saveMissingEnds() async {
+    if (_savingEnds) return;
+    _savingEnds = true;
+    try {
+      final uid = FirebaseAuth.instance.currentUser?.uid;
+      if (uid == null) return;
+      for (final MapEntry(key: id, value: trip)
+          in (await _ends.load()).entries) {
+        if (id == _sessionId || trip.userId != uid) continue;
+        await _saveEnd(id, uid, trip.end);
+      }
+    } catch (e, st) {
+      AppLogger.error('Could not save missing trip ends', e, st);
+    } finally {
+      _savingEnds = false;
+    }
+  }
+
+  Future<bool> _saveEnd(String sessionId, String userId, DateTime end) async {
+    try {
+      await _supabase
+          .from(AppConfig.tableSessions)
+          .update({
+            'end_time': end.toUtc().toIso8601String(),
+            'status': 'completed',
+          })
+          .eq('session_id', sessionId)
+          .eq('user_id', userId)
+          .isFilter('end_time', null)
+          .timeout(const Duration(seconds: 20));
+      await _ends.remove(sessionId);
+      return true;
+    } catch (e, st) {
+      AppLogger.error('Trip end not saved yet, will retry', e, st);
       return false;
     }
   }
 
-  Future<void> stop([BuildContext? context]) async {
-    if (!_isCollecting || _isStopping) return;
-    _isStopping = true;
-    notifyListeners();
+  void _onSensor(dynamic event) {
+    if (event is! Map || event['type'] != 'gps') return;
+    _watch?.addFix(
+      DateTime.fromMillisecondsSinceEpoch(
+        event['timestamp'] as int,
+        isUtc: true,
+      ),
+      (event['latitude'] as num).toDouble(),
+      (event['longitude'] as num).toDouble(),
+    );
+  }
 
-    try {
-      await _sensorService.stop(context);
-      if (_driveStartTime != null && _sessionId.isNotEmpty) {
-        await _supabase
-            .from(AppConfig.tableSessions)
-            .update({
-              'end_time': DateTime.now().toUtc().toIso8601String(),
-              'status': 'completed',
-            })
-            .eq('session_id', _sessionId);
-      }
-    } catch (error, stackTrace) {
-      AppLogger.error('Failed to stop IMU-only collection', error, stackTrace);
-      if (context?.mounted ?? false) {
-        CustomSnackBar.showError(context!, 'Failed to stop collection: $error');
-      }
-    } finally {
-      await ForegroundCollectionService.stop();
-      _isCollecting = false;
-      _isStopping = false;
-      _driveStartTime = null;
-      _sessionId = '';
-      notifyListeners();
+  Future<void> _checkTrip() async {
+    final watch = _watch;
+    if (watch == null || !_isCollecting || _isStopping) return;
+    final now = DateTime.now().toUtc();
+    final action = watch.check(now);
+    if (action == TripWatchAction.end) {
+      final parked = watch.hasLocation;
+      await stop();
+      await TripAlerts.ended(parked: parked);
+      return;
     }
+    // If the app is killed, this is the end time the trip will get.
+    await _ends.put(_sessionId, _userId, watch.endTime(now));
+    if (action == TripWatchAction.remindStill) await TripAlerts.still();
+    if (action == TripWatchAction.remindLong) {
+      await TripAlerts.long(now.difference(watch.startedAt).inHours);
+    }
+  }
+
+  // Readings arrive 50 times a second; the screens don't need that.
+  void _onCounts(int processed, int uploaded) {
+    final uploadedChanged = uploaded != _uploadedCount;
+    _processedCount = processed;
+    _uploadedCount = uploaded;
+    final now = DateTime.now();
+    if (!uploadedChanged &&
+        now.difference(_lastCountNotify) < const Duration(milliseconds: 500)) {
+      return;
+    }
+    _lastCountNotify = now;
+    notifyListeners();
+  }
+
+  void _reset() {
+    _watchTimer?.cancel();
+    _watchTimer = null;
+    unawaited(_gpsSub?.cancel());
+    _gpsSub = null;
+    _watch = null;
+    _sessionId = '';
+    _userId = '';
   }
 
   void _onForegroundTaskData(Object data) {
@@ -154,8 +254,16 @@ class ImuCollectionController extends ChangeNotifier {
   }
 
   @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) unawaited(saveMissingEnds());
+  }
+
+  @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     FlutterForegroundTask.removeTaskDataCallback(_onForegroundTaskData);
+    unawaited(_authSub?.cancel());
+    _reset();
     _sensorService.dispose();
     super.dispose();
   }

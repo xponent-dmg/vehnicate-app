@@ -5,6 +5,7 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_crashlytics/firebase_crashlytics.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_foreground_task/flutter_foreground_task.dart';
 import 'package:vehnway/core/theme/theme_controller.dart';
 import 'package:flutter_native_splash/flutter_native_splash.dart';
 import 'package:hive_flutter/hive_flutter.dart';
@@ -44,6 +45,8 @@ Future<void> main() async {
 
 Future<void> _initializeServices() async {
   try {
+    // Lets the End trip button on the notification reach the app.
+    FlutterForegroundTask.initCommunicationPort();
     ForegroundCollectionService.initialize();
     await DailyReminderService.initialize();
 

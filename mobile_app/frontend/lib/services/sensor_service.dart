@@ -47,7 +47,7 @@ class SensorService {
   }
 
   Future<void> start({
-    required BuildContext context,
+    BuildContext? context,
     required String sessionId,
     Function(int processed, int uploaded)? onDataCountUpdate,
   }) async {
@@ -187,6 +187,11 @@ class SensorService {
     _subscription?.cancel();
     _uploadTimer?.cancel();
     _isCollecting = false;
+
+    // Let an upload that's under way finish, so the flush isn't skipped.
+    for (var i = 0; i < 100 && _isUploading; i++) {
+      await Future.delayed(const Duration(milliseconds: 100));
+    }
 
     // Final Flush
     if (_imuBuffer.isNotEmpty || _gpsBuffer.isNotEmpty) {
