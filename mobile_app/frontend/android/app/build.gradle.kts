@@ -13,6 +13,10 @@ val hasReleaseKeystore = listOf(
     "storePassword",
 ).all { !keystoreProperties.getProperty(it).isNullOrBlank() }
 
+// Optional key for the test app only (never in git). Without the file, test
+// builds use the normal debug key.
+val testAppKeystore = file("test-app.keystore")
+
 plugins {
     id("com.android.application")
     id("kotlin-android")
@@ -42,6 +46,14 @@ android {
     }
 
     signingConfigs {
+        if (testAppKeystore.exists()) {
+            create("testApp") {
+                storeFile = testAppKeystore
+                storePassword = "android"
+                keyAlias = "testapp"
+                keyPassword = "android"
+            }
+        }
         if (hasReleaseKeystore) {
             create("release") {
                 keyAlias = keystoreProperties.getProperty("keyAlias")!!
@@ -80,6 +92,14 @@ android {
             if (hasReleaseKeystore) {
                 signingConfig = signingConfigs.getByName("release")
             }
+        }
+    }
+}
+
+if (testAppKeystore.exists()) {
+    androidComponents {
+        onVariants(selector().withBuildType("debug").withFlavor("environment" to "dev")) {
+            it.signingConfig.setConfig(android.signingConfigs.getByName("testApp"))
         }
     }
 }
