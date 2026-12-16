@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:vehnway/Widgets/star_loader.dart';
 import 'glass_lite_container.dart';
 import 'package:vehnway/core/constants/app_gradients.dart';
 
@@ -172,7 +173,7 @@ class CustomLoadingDialog extends StatelessWidget {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            CircularProgressIndicator(color: Theme.of(context).primaryColor),
+            StarLoader(),
             const SizedBox(width: 20),
             Text(
               message,

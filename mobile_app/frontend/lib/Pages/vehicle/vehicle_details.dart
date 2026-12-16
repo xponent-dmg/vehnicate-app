@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:vehnway/Widgets/star_loader.dart';
 import 'package:vehnway/Widgets/car_avatar.dart';
 import 'package:vehnway/Widgets/glass_lite_container.dart';
 import 'package:provider/provider.dart';
@@ -158,9 +159,7 @@ class _VehicleDetailsPageState extends State<VehicleDetailsPage> {
             ),
             const SizedBox(height: 15),
             if (_isLoadingDocs)
-              const Center(
-                child: CircularProgressIndicator(color: AppColors.buttonBlue),
-              )
+              const Center(child: StarLoader())
             else
               GridView.count(
                 shrinkWrap: true,
@@ -721,11 +720,7 @@ class _VehicleDetailsPageState extends State<VehicleDetailsPage> {
                       url,
                       loadingBuilder: (context, child, loadingProgress) {
                         if (loadingProgress == null) return child;
-                        return const Center(
-                          child: CircularProgressIndicator(
-                            color: AppColors.buttonBlue,
-                          ),
-                        );
+                        return const Center(child: StarLoader());
                       },
                       errorBuilder: (context, error, stackTrace) {
                         return Container(
@@ -946,10 +941,7 @@ class _PdfWebViewPageState extends State<_PdfWebViewPage> {
       body: Stack(
         children: [
           WebViewWidget(controller: _controller),
-          if (_isLoading)
-            const Center(
-              child: CircularProgressIndicator(color: AppColors.buttonBlue),
-            ),
+          if (_isLoading) const Center(child: StarLoader()),
         ],
       ),
     );

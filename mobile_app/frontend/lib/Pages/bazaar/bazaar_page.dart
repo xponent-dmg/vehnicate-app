@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:vehnway/Widgets/star_loader.dart';
+import 'package:vehnway/Widgets/star_refresh_indicator.dart';
 import 'package:provider/provider.dart';
 import 'package:vehnway/Pages/bazaar/data/bazaar_offers.dart';
 import 'package:vehnway/Pages/bazaar/models/bazaar_offer.dart';
@@ -100,8 +102,7 @@ class _BazaarPageState extends State<BazaarPage>
     final mine = purchased == null ? const <Widget>[] : cards(true);
     final available = purchased == null ? const <Widget>[] : cards(false);
 
-    return RefreshIndicator(
-      color: AppColors.brandPink,
+    return StarRefreshIndicator(
       onRefresh: _refresh,
       child: ListView(
         physics: const AlwaysScrollableScrollPhysics(),
@@ -119,7 +120,7 @@ class _BazaarPageState extends State<BazaarPage>
               child: Center(
                 child:
                     _loading
-                        ? const CircularProgressIndicator()
+                        ? const StarLoader()
                         : Text(
                           "Couldn't load your offers. Pull down to try again.",
                           style: TextStyle(color: AppColors.textMuted),

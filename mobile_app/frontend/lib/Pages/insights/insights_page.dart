@@ -1,5 +1,7 @@
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
+import 'package:vehnway/Widgets/star_loader.dart';
+import 'package:vehnway/Widgets/star_refresh_indicator.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 import 'package:vehnway/Pages/dashboard/widgets/home_widgets.dart';
@@ -80,10 +82,9 @@ class _InsightsPageState extends State<InsightsPage>
     if (_section == _Section.leaderboard) return const LeaderboardSection();
     final trips = _trips;
     if (trips == null) {
-      return const Center(child: CircularProgressIndicator());
+      return const Center(child: StarLoader());
     }
-    return RefreshIndicator(
-      color: AppColors.brandPink,
+    return StarRefreshIndicator(
       onRefresh: _load,
       child: ListView(
         physics: const AlwaysScrollableScrollPhysics(),

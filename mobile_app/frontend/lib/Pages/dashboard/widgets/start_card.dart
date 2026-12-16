@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:vehnway/Widgets/star_loader.dart';
 import 'package:provider/provider.dart';
 import 'package:vehnway/Providers/imu_collection_controller.dart';
 import 'package:vehnway/Providers/vehicle_provider.dart';
@@ -60,10 +61,7 @@ class _StartCardState extends State<StartCard> {
     final vehicle = vp.selectedVehicle;
 
     if (vp.isLoading && vehicle == null) {
-      return const SizedBox(
-        height: 300,
-        child: Center(child: CircularProgressIndicator()),
-      );
+      return const SizedBox(height: 300, child: Center(child: StarLoader()));
     }
 
     if (vehicle == null) {

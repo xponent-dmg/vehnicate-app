@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
+import 'package:vehnway/Widgets/star_loader.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:h3_flutter/h3_flutter.dart';
 import 'package:intl/intl.dart';
@@ -163,9 +164,7 @@ class _DriveDetailsPageState extends State<DriveDetailsPage> {
             if (_loading)
               const Padding(
                 padding: EdgeInsets.only(top: 40),
-                child: Center(
-                  child: CircularProgressIndicator(color: AppColors.heroPink),
-                ),
+                child: Center(child: StarLoader()),
               ),
             if (_data != null) ...[
               if (_data!.speed.length > 2)
@@ -331,9 +330,7 @@ class _TripMapCard extends StatelessWidget {
             Center(
               child:
                   loading
-                      ? const CircularProgressIndicator(
-                        color: AppColors.heroPink,
-                      )
+                      ? const StarLoader()
                       : Text(
                         'No route recorded for this trip',
                         style: TextStyle(color: AppColors.textMuted),

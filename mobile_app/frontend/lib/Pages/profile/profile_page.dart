@@ -1,5 +1,6 @@
 import 'dart:io';
 import 'package:flutter/material.dart';
+import 'package:vehnway/Widgets/star_refresh_indicator.dart';
 import 'package:vehnway/services/start_drive_widget.dart';
 import 'package:vehnway/core/theme/theme_controller.dart';
 import 'package:vehnway/Pages/dashboard/widgets/home_widgets.dart';
@@ -426,7 +427,7 @@ class _ProfilePageState extends State<ProfilePage> {
       backgroundColor: AppColors.darkBackground,
       body: BrandBackground(
         child: SafeArea(
-          child: RefreshIndicator(
+          child: StarRefreshIndicator(
             onRefresh: () async {
               await Provider.of<UserProvider>(context, listen: false).refresh();
             },

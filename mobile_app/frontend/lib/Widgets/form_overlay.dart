@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:vehnway/Widgets/star_loader.dart';
 import 'glass_lite_container.dart';
 import 'package:vehnway/core/constants/app_gradients.dart';
 
@@ -205,17 +206,7 @@ class FormOverlay {
                               ),
                               child:
                                   isSubmitting
-                                      ? SizedBox(
-                                        height: 20,
-                                        width: 20,
-                                        child: CircularProgressIndicator(
-                                          strokeWidth: 2,
-                                          valueColor:
-                                              AlwaysStoppedAnimation<Color>(
-                                                AppColors.text,
-                                              ),
-                                        ),
-                                      )
+                                      ? StarLoader.small(color: AppColors.text)
                                       : Text(
                                         submitButtonText,
                                         style: TextStyle(

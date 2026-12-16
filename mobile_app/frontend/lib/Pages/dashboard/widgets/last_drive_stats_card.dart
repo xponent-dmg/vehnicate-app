@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:vehnway/Widgets/star_loader.dart';
 import 'package:provider/provider.dart';
 import 'package:intl/intl.dart';
 import 'package:vehnway/utils/ist_date_time.dart';
@@ -20,10 +21,7 @@ class LastDriveStatsCard extends StatelessWidget {
         hasBorder: false,
         backgroundColor: AppColors.background,
         padding: const EdgeInsets.all(20),
-        child: const SizedBox(
-          height: 120,
-          child: Center(child: CircularProgressIndicator()),
-        ),
+        child: const SizedBox(height: 120, child: Center(child: StarLoader())),
       );
     }
 

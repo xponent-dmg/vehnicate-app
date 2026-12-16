@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:vehnway/Widgets/star_loader.dart';
 import 'package:vehnway/services/auth_service.dart';
 import 'package:vehnway/Widgets/custom_snackbar.dart';
 import 'package:vehnway/core/constants/app_gradients.dart';
@@ -240,16 +241,7 @@ class _SignupPageState extends State<SignupPage> {
                         ),
                         child:
                             _isLoading
-                                ? SizedBox(
-                                  height: 20,
-                                  width: 20,
-                                  child: CircularProgressIndicator(
-                                    strokeWidth: 2,
-                                    valueColor: AlwaysStoppedAnimation<Color>(
-                                      AppColors.text,
-                                    ),
-                                  ),
-                                )
+                                ? StarLoader.small(color: AppColors.text)
                                 : const Text(
                                   'Sign up',
                                   style: TextStyle(

@@ -5,6 +5,7 @@
 import 'dart:ui';
 
 import 'package:flutter/material.dart';
+import 'package:vehnway/Widgets/star_loader.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:vehnway/core/constants/app_gradients.dart';
 
@@ -270,13 +271,8 @@ class BrandButton extends StatelessWidget {
             child: Center(
               child:
                   loading
-                      ? SizedBox(
-                        width: 20,
-                        height: 20,
-                        child: CircularProgressIndicator(
-                          strokeWidth: 2,
-                          color: secondary ? AppColors.text : Colors.white,
-                        ),
+                      ? StarLoader.small(
+                        color: secondary ? AppColors.text : Colors.white,
                       )
                       : Row(
                         mainAxisSize: MainAxisSize.min,

@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:vehnway/core/constants/app_gradients.dart';
 import '../../Widgets/animations/rising_particles.dart';
-import '../../Widgets/animations/step_rotating_shape.dart';
+import '../../Widgets/star_loader.dart';
 
 class LoadingPage extends StatefulWidget {
   final Duration duration;
@@ -54,16 +54,7 @@ class _LoadingPageState extends State<LoadingPage> {
               Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  SizedBox(
-                    width: 40,
-                    height: 40,
-                    child: StepRotatingShape(
-                      size: 25,
-                      rotationDuration: const Duration(milliseconds: 600),
-                      pauseDuration: const Duration(milliseconds: 300),
-                      color: Theme.of(context).primaryColor,
-                    ),
-                  ),
+                  const StarLoader(),
                   const SizedBox(height: 16),
                   Text(
                     'Calibrating the engine...',

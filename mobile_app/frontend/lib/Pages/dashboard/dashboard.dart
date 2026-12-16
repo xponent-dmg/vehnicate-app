@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:vehnway/Widgets/star_loader.dart';
 import 'package:vehnway/Widgets/car_avatar.dart';
 import 'package:vehnway/Widgets/brand/brand.dart';
 import 'package:vehnway/utils/ist_date_time.dart';
@@ -436,14 +437,7 @@ class _DashboardPageState extends State<DashboardPage> {
                               ),
                               child:
                                   isSubmitting
-                                      ? SizedBox(
-                                        width: 20,
-                                        height: 20,
-                                        child: CircularProgressIndicator(
-                                          color: AppColors.text,
-                                          strokeWidth: 2,
-                                        ),
-                                      )
+                                      ? StarLoader.small(color: AppColors.text)
                                       : Text(
                                         'Add Vehicle',
                                         style: TextStyle(

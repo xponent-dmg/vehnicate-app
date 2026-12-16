@@ -1,5 +1,6 @@
 import 'dart:io';
 import 'package:flutter/material.dart';
+import 'package:vehnway/Widgets/star_loader.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:path/path.dart' as path;
 import 'package:vehnway/Widgets/glass_lite_container.dart';
@@ -196,9 +197,7 @@ class _UploadDocumentSheetState extends State<UploadDocumentSheet> {
             if (_selectedFile != null) ...[
               const SizedBox(height: 20),
               if (_isUploading)
-                const Center(
-                  child: CircularProgressIndicator(color: AppColors.buttonBlue),
-                )
+                const Center(child: StarLoader())
               else
                 ElevatedButton.icon(
                   onPressed: _uploadFile,

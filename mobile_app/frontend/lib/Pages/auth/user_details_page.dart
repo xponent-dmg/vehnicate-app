@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:vehnway/Widgets/star_loader.dart';
 import 'package:provider/provider.dart';
 import 'package:vehnway/Providers/user_provider.dart';
 
@@ -185,13 +186,7 @@ class _UserDetailsPageState extends State<UserDetailsPage> {
                           ),
                           child:
                               _isVerifyingUsername
-                                  ? const SizedBox(
-                                    width: 16,
-                                    height: 16,
-                                    child: CircularProgressIndicator(
-                                      strokeWidth: 2,
-                                    ),
-                                  )
+                                  ? const StarLoader.small(size: 16)
                                   : const Text('Verify'),
                         ),
                       ),
@@ -243,16 +238,7 @@ class _UserDetailsPageState extends State<UserDetailsPage> {
                         ),
                         child:
                             _isLoading
-                                ? SizedBox(
-                                  height: 20,
-                                  width: 20,
-                                  child: CircularProgressIndicator(
-                                    strokeWidth: 2,
-                                    valueColor: AlwaysStoppedAnimation<Color>(
-                                      AppColors.text,
-                                    ),
-                                  ),
-                                )
+                                ? StarLoader.small(color: AppColors.text)
                                 : const Text(
                                   'Continue',
                                   style: TextStyle(

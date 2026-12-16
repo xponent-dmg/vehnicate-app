@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:vehnway/Widgets/star_loader.dart';
 import 'package:intl/intl.dart';
 import 'package:vehnway/Pages/insights/insights_widgets.dart';
 import 'package:vehnway/Widgets/brand/brand.dart';
@@ -180,7 +181,7 @@ class _LeaderboardSectionState extends State<LeaderboardSection> {
             if (snap.connectionState != ConnectionState.done) {
               return const Padding(
                 padding: EdgeInsets.all(40),
-                child: Center(child: CircularProgressIndicator()),
+                child: Center(child: StarLoader()),
               );
             }
             if (snap.hasError) {

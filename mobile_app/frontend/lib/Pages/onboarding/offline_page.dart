@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:vehnway/Widgets/star_loader.dart';
 import 'package:vehnway/core/constants/app_gradients.dart';
 
 /// Full-screen page shown when the device has no internet connection.
@@ -252,16 +253,7 @@ class _RetryButton extends StatelessWidget {
         child: Center(
           child:
               isRetrying
-                  ? const SizedBox(
-                    width: 22,
-                    height: 22,
-                    child: CircularProgressIndicator(
-                      strokeWidth: 2,
-                      valueColor: AlwaysStoppedAnimation<Color>(
-                        AppColors.primary,
-                      ),
-                    ),
-                  )
+                  ? const StarLoader.small(size: 22)
                   : Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
