@@ -164,7 +164,7 @@ class _CouponPageState extends State<CouponPage> with TickerProviderStateMixin {
                 const SizedBox(height: 8),
                 if (_coupon.practice)
                   _PretendStaff(onUse: _pretendStaff)
-                else
+                else if (partner.url case final url?)
                   TextButton(
                     onPressed:
                         () => Navigator.push(
@@ -173,7 +173,7 @@ class _CouponPageState extends State<CouponPage> with TickerProviderStateMixin {
                             builder:
                                 (_) => PartnerWebviewPage(
                                   partnerName: partner.name,
-                                  url: partner.url,
+                                  url: url,
                                 ),
                           ),
                         ),

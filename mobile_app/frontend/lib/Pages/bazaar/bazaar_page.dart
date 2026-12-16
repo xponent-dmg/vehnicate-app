@@ -38,6 +38,7 @@ class _BazaarPageState extends State<BazaarPage>
   /// How many companies and coupons show here. View all has the rest.
   static const _preview = 3;
 
+  List<BazaarPartner>? _partners;
   List<BazaarCoupon>? _coupons;
   bool _loadFailed = false;
 
@@ -50,15 +51,20 @@ class _BazaarPageState extends State<BazaarPage>
   @override
   void initState() {
     super.initState();
-    _loadCoupons();
+    _load();
   }
 
-  Future<void> _loadCoupons() async {
+  Future<void> _load() async {
     try {
       final service = _service;
-      final coupons = await service.fetchCoupons(limit: _preview);
+      final (partners, coupons) =
+          await (
+            service.fetchPartners(),
+            service.fetchCoupons(limit: _preview),
+          ).wait;
       if (!mounted || service != _service) return;
       setState(() {
+        _partners = partners;
         _coupons = coupons;
         _loadFailed = false;
       });
@@ -68,7 +74,7 @@ class _BazaarPageState extends State<BazaarPage>
   }
 
   Future<void> _refresh() =>
-      Future.wait([context.read<UserProvider>().refresh(), _loadCoupons()]);
+      Future.wait([context.read<UserProvider>().refresh(), _load()]);
 
   Future<void> _openPartner(BazaarPartner partner) async {
     await Navigator.push(
@@ -79,12 +85,12 @@ class _BazaarPageState extends State<BazaarPage>
               partner: partner,
               service: _service,
               onCouponClosed: () {
-                if (mounted) _loadCoupons();
+                if (mounted) _load();
               },
             ),
       ),
     );
-    if (mounted) _loadCoupons();
+    if (mounted) _load();
   }
 
   Future<void> _openCoupon(BazaarCoupon coupon, BazaarPartner partner) async {
@@ -96,7 +102,7 @@ class _BazaarPageState extends State<BazaarPage>
                 CouponPage(coupon: coupon, partner: partner, service: _service),
       ),
     );
-    if (mounted) _loadCoupons();
+    if (mounted) _load();
   }
 
   void _viewAll(Widget page) =>
@@ -107,10 +113,11 @@ class _BazaarPageState extends State<BazaarPage>
     setState(() {
       _pretend = PracticeBazaarService();
       _practice = on;
+      _partners = null;
       _coupons = null;
       _loadFailed = false;
     });
-    _loadCoupons();
+    _load();
   }
 
   @override
@@ -122,7 +129,10 @@ class _BazaarPageState extends State<BazaarPage>
             : context.watch<UserProvider>().currentUser?.liquidEllar ?? 0;
     final coupons = _coupons ?? const <BazaarCoupon>[];
     final filter = _filter;
-    final partners = partnersOffering(filter);
+    final all = _partners ?? const <BazaarPartner>[];
+    final open = partnersOffering(all, null);
+    final partners = partnersOffering(all, filter);
+    final loading = _partners == null && !_loadFailed;
 
     return StarRefreshIndicator(
       onRefresh: _refresh,
@@ -139,50 +149,68 @@ class _BazaarPageState extends State<BazaarPage>
           if (_isTestBuild && widget.service == null)
             _PracticeSwitch(on: _practice, onChanged: _setPractice),
           const SizedBox(height: 14),
-          _Banners(onOpen: _openPartner),
-          const _Heading('Services'),
-          ServiceFilter(
-            selected: filter,
-            onChanged: (service) => setState(() => _filter = service),
-          ),
-          _Heading(
-            'Companies',
-            onViewAll:
-                () => _viewAll(
-                  AllCompaniesPage(filter: filter, onOpen: _openPartner),
-                ),
-          ),
-          for (final partner in partners.take(_preview))
-            Padding(
-              padding: const EdgeInsets.only(bottom: 10),
-              child: PartnerCard(
-                partner: partner,
-                filter: filter,
-                onTap: () => _openPartner(partner),
-              ),
-            ),
-          _Heading(
-            'Your coupons',
-            onViewAll:
-                coupons.isEmpty
-                    ? null
-                    : () => _viewAll(
-                      AllCouponsPage(service: _service, onOpen: _openCoupon),
-                    ),
-          ),
-          if (_coupons == null && !_loadFailed)
+          if (loading)
             const Padding(
-              padding: EdgeInsets.all(24),
+              padding: EdgeInsets.all(48),
               child: Center(child: StarLoader()),
             )
-          else if (_loadFailed)
+          else if (_partners == null)
             const BazaarNote(
-              "Couldn't load your coupons. Pull down to try again.",
+              "Couldn't load the Bazaar. Pull down to try again.",
             )
-          else if (coupons.isEmpty)
-            const BazaarNote('Coupons you get will show up here.')
-          else
-            ...couponRows(coupons, _openCoupon),
+          else if (open.isEmpty)
+            const BazaarNote('No companies in the Bazaar right now.')
+          else ...[
+            _Banners(partners: open, onOpen: _openPartner),
+            const _Heading('Services'),
+            ServiceFilter(
+              selected: filter,
+              onChanged: (service) => setState(() => _filter = service),
+            ),
+            _Heading(
+              'Companies',
+              onViewAll:
+                  () => _viewAll(
+                    AllCompaniesPage(
+                      partners: all,
+                      filter: filter,
+                      onOpen: _openPartner,
+                    ),
+                  ),
+            ),
+            for (final partner in partners.take(_preview))
+              Padding(
+                padding: const EdgeInsets.only(bottom: 10),
+                child: PartnerCard(
+                  partner: partner,
+                  filter: filter,
+                  onTap: () => _openPartner(partner),
+                ),
+              ),
+          ],
+          if (_partners != null) ...[
+            _Heading(
+              'Your coupons',
+              onViewAll:
+                  coupons.isEmpty
+                      ? null
+                      : () => _viewAll(
+                        AllCouponsPage(
+                          service: _service,
+                          partners: all,
+                          onOpen: _openCoupon,
+                        ),
+                      ),
+            ),
+            if (_loadFailed)
+              const BazaarNote(
+                "Couldn't load your coupons. Pull down to try again.",
+              )
+            else if (coupons.isEmpty)
+              const BazaarNote('Coupons you get will show up here.')
+            else
+              ...couponRows(coupons, all, _openCoupon),
+          ],
         ],
       ),
     );
@@ -246,7 +274,8 @@ class _PracticeSwitch extends StatelessWidget {
 
 /// Swipeable promos, one per company.
 class _Banners extends StatefulWidget {
-  const _Banners({required this.onOpen});
+  const _Banners({required this.partners, required this.onOpen});
+  final List<BazaarPartner> partners;
   final void Function(BazaarPartner) onOpen;
 
   @override
@@ -255,9 +284,19 @@ class _Banners extends StatefulWidget {
 
 class _BannersState extends State<_Banners> {
   // With several, the edge of the next one shows.
-  final _controller = PageController(
-    viewportFraction: kBazaarPartners.length > 1 ? 0.92 : 1,
-  );
+  late var _controller = _newController();
+
+  PageController _newController() =>
+      PageController(viewportFraction: widget.partners.length > 1 ? 0.92 : 1);
+
+  @override
+  void didUpdateWidget(_Banners old) {
+    super.didUpdateWidget(old);
+    if ((old.partners.length > 1) == (widget.partners.length > 1)) return;
+    final before = _controller;
+    _controller = _newController();
+    WidgetsBinding.instance.addPostFrameCallback((_) => before.dispose());
+  }
 
   @override
   void dispose() {
@@ -272,10 +311,10 @@ class _BannersState extends State<_Banners> {
       controller: _controller,
       padEnds: false,
       children: [
-        for (final partner in kBazaarPartners)
+        for (final partner in widget.partners)
           Padding(
             padding: EdgeInsets.only(
-              right: kBazaarPartners.length > 1 ? 10 : 0,
+              right: widget.partners.length > 1 ? 10 : 0,
             ),
             child: _Banner(
               partner: partner,

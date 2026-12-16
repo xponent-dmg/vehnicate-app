@@ -1,6 +1,7 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_crashlytics/firebase_crashlytics.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:vehnway/Pages/bazaar/bazaar_partners.dart';
 import 'package:vehnway/core/constants/app_config.dart';
 import 'package:vehnway/services/supabase/supabase_core_service.dart';
 import 'package:vehnway/utils/app_logger.dart';
@@ -20,7 +21,7 @@ class BazaarCoupon {
 
   factory BazaarCoupon.fromMap(Map<String, dynamic> map) => BazaarCoupon(
     code: map['code'] as String,
-    partnerId: map['partner_id'] as String,
+    partnerId: map['store_id'] as String,
     ellars: (map['ellars'] as num).toDouble(),
     inspectionPct: (map['inspection_pct'] as num).toDouble(),
     servicePct: (map['service_pct'] as num).toDouble(),
@@ -73,6 +74,22 @@ class BazaarService {
   static const _notOn =
       'Coupons are not switched on yet. No Ellars were spent.';
 
+  /// Companies in the Bazaar, including closed ones.
+  Future<List<BazaarPartner>> fetchPartners() async {
+    try {
+      final client = await _core.getAuthenticatedClient();
+      final rows = await client.rpc('bazaar_stores') as List;
+      return [
+        for (final row in rows)
+          BazaarPartner.fromStore(Map<String, dynamic>.from(row as Map)),
+      ];
+    } on PostgrestException catch (e) {
+      // The function isn't there until the database script has been run.
+      if (e.code == 'PGRST202') return kBazaarPartners;
+      rethrow;
+    }
+  }
+
   /// The user's coupons, ones that still work first. At most [limit].
   Future<List<BazaarCoupon>> fetchCoupons({int limit = 1000}) async {
     final user = FirebaseAuth.instance.currentUser;
@@ -119,7 +136,7 @@ class BazaarService {
         'buy_bazaar_coupon',
         params: {
           'p_request_id': requestId,
-          'p_partner_id': partnerId,
+          'p_store_id': partnerId,
           'p_ellars': ellars,
         },
       );
@@ -129,7 +146,7 @@ class BazaarService {
       throw BazaarException(switch (e.message) {
         'INSUFFICIENT_ELLARS' => "You don't have enough Liquid Ellars.",
         'NOT_AUTHENTICATED' => 'Please sign in again to get a coupon.',
-        'PARTNER_NOT_FOUND' => 'This partner is not available right now.',
+        'STORE_NOT_FOUND' => 'This store is not available right now.',
         _ when e.code == 'PGRST202' => _notOn,
         _ => "That didn't work. Please try again.",
       });

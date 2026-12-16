@@ -143,23 +143,33 @@ class _PartnerPageState extends State<PartnerPage> {
                 style: TextStyle(color: AppColors.textMuted, height: 1.5),
               ),
               const SizedBox(height: 8),
-              TextButton(
-                onPressed:
-                    () => Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder:
-                            (_) => PartnerWebviewPage(
-                              partnerName: partner.name,
-                              url: partner.url,
-                            ),
-                      ),
-                    ),
-                child: Text(
-                  'Open ${partner.name} website',
-                  style: TextStyle(color: AppColors.textBody),
+              if (partner.address != null || partner.phone != null)
+                SelectableText(
+                  [
+                    if (partner.address case final address?) address,
+                    if (partner.phone case final phone?) phone,
+                  ].join('\n'),
+                  textAlign: TextAlign.center,
+                  style: TextStyle(color: AppColors.textBody, height: 1.5),
                 ),
-              ),
+              if (partner.url case final url?)
+                TextButton(
+                  onPressed:
+                      () => Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder:
+                              (_) => PartnerWebviewPage(
+                                partnerName: partner.name,
+                                url: url,
+                              ),
+                        ),
+                      ),
+                  child: Text(
+                    'Open ${partner.name} website',
+                    style: TextStyle(color: AppColors.textBody),
+                  ),
+                ),
             ],
           ),
         ),

@@ -239,6 +239,21 @@ class PartnerMark extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final asset = partner.markAsset;
+    final url = partner.imageUrl;
+    final initials = Text(
+      partner.name
+          .split(' ')
+          .where((w) => w.isNotEmpty)
+          .map((w) => w.characters.first)
+          .take(2)
+          .join(),
+      textScaler: TextScaler.noScaling,
+      style: TextStyle(
+        color: Colors.white,
+        fontSize: size * 0.36,
+        fontWeight: FontWeight.w600,
+      ),
+    );
     return Container(
       width: size,
       height: size,
@@ -256,15 +271,16 @@ class PartnerMark extends StatelessWidget {
       child:
           asset != null
               ? Image.asset(asset, excludeFromSemantics: true)
-              : Text(
-                partner.name.split(' ').map((w) => w[0]).take(2).join(),
-                textScaler: TextScaler.noScaling,
-                style: TextStyle(
-                  color: Colors.white,
-                  fontSize: size * 0.36,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
+              : url != null
+              ? Image.network(
+                url,
+                width: size,
+                height: size,
+                fit: BoxFit.cover,
+                excludeFromSemantics: true,
+                errorBuilder: (_, _, _) => initials,
+              )
+              : initials,
     );
   }
 }

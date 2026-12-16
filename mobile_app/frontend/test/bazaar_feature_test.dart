@@ -28,7 +28,11 @@ class _Service implements BazaarService {
   final requests = <(String, double)>[];
   bool failOnce = false;
   @override
-  Future<List<BazaarCoupon>> fetchCoupons({int limit = 1000}) async => [];
+  Future<List<BazaarCoupon>> fetchCoupons({int limit = 1000}) async => coupons;
+  List<BazaarCoupon> coupons = [];
+  List<BazaarPartner> partners = kBazaarPartners;
+  @override
+  Future<List<BazaarPartner>> fetchPartners() async => partners;
   BazaarCoupon? live;
   @override
   Future<BazaarCoupon?> fetchCoupon(String code) async => live;
@@ -258,5 +262,63 @@ void main() {
     expect(find.byType(AllCompaniesPage), findsOneWidget);
     await _openPartner(t);
     expect(find.byType(Slider), findsOneWidget);
+  });
+
+  testWidgets('stores come from the database, closed ones only for coupons', (
+    t,
+  ) async {
+    Map<String, dynamic> row(String id, String slug, bool open) => {
+      'id': id,
+      'slug': slug,
+      'name': 'Shop $id',
+      'description': null,
+      'address': '1 Main Road',
+      'contact_number': null,
+      'store_image': 'http://not-secure/x.png',
+      'website': null,
+      'is_active': open,
+      'max_ellars': 20,
+      'inspection_pct': 0,
+      'service_pct': 12.5,
+      'valid_days': 30,
+    };
+    final service =
+        _Service()
+          ..partners = [
+            BazaarPartner.fromStore(row('a', 'partner_service_geni', true)),
+            BazaarPartner.fromStore(row('b', 'new_one', false)),
+          ]
+          ..coupons = [
+            BazaarCoupon.fromMap({
+              'code': 'ABCD2345',
+              'store_id': 'b',
+              'ellars': 20,
+              'inspection_pct': 0,
+              'service_pct': 12.5,
+              'expires_at': '2099-01-01T00:00:00Z',
+            }),
+          ];
+    expect(service.partners.first.logoAsset, isNotNull);
+    expect(service.partners.last.logoAsset, isNull);
+    expect(service.partners.last.imageUrl, isNull);
+    await _pump(t, 20, service);
+    expect(find.byType(PartnerCard), findsOneWidget);
+    expect(find.text('Up to 12.5% off a general service'), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byType(CouponRow),
+        matching: find.text('Shop b'),
+      ),
+      findsOneWidget,
+    );
+    await t.tap(find.byType(PartnerCard));
+    await _settle(t);
+    expect(find.text('1 Main Road'), findsOneWidget);
+    expect(find.textContaining('website'), findsNothing);
+  });
+
+  testWidgets('a Bazaar with no stores says so', (t) async {
+    await _pump(t, 20, _Service()..partners = []);
+    expect(find.text('No companies in the Bazaar right now.'), findsOneWidget);
   });
 }

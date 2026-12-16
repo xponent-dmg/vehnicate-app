@@ -13,6 +13,9 @@ class PracticeBazaarService implements BazaarService {
   double get balance => 100 - spent;
 
   @override
+  Future<List<BazaarPartner>> fetchPartners() async => kBazaarPartners;
+
+  @override
   Future<List<BazaarCoupon>> fetchCoupons({int limit = 1000}) async =>
       [
         ..._coupons.where((c) => c.isReady),

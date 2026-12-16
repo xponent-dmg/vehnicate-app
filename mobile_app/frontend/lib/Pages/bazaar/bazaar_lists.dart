@@ -7,17 +7,21 @@ import 'package:vehnway/Widgets/star_refresh_indicator.dart';
 import 'package:vehnway/core/constants/app_gradients.dart';
 import 'package:vehnway/services/supabase/bazaar_service.dart';
 
-List<BazaarPartner> partnersOffering(PartnerService? service) => [
-  for (final p in kBazaarPartners)
-    if (service == null || p.fullPct(service) > 0) p,
+List<BazaarPartner> partnersOffering(
+  List<BazaarPartner> partners,
+  PartnerService? service,
+) => [
+  for (final p in partners)
+    if (p.isOpen && (service == null || p.fullPct(service) > 0)) p,
 ];
 
 List<Widget> couponRows(
   List<BazaarCoupon> coupons,
+  List<BazaarPartner> partners,
   void Function(BazaarCoupon, BazaarPartner) onOpen,
 ) => [
   for (final coupon in coupons)
-    for (final partner in kBazaarPartners)
+    for (final partner in partners)
       if (partner.id == coupon.partnerId)
         Padding(
           padding: const EdgeInsets.only(bottom: 10),
@@ -31,7 +35,13 @@ List<Widget> couponRows(
 
 /// Every company, opened from "View all" on the Bazaar.
 class AllCompaniesPage extends StatefulWidget {
-  const AllCompaniesPage({super.key, this.filter, required this.onOpen});
+  const AllCompaniesPage({
+    super.key,
+    required this.partners,
+    this.filter,
+    required this.onOpen,
+  });
+  final List<BazaarPartner> partners;
   final PartnerService? filter;
   final void Function(BazaarPartner) onOpen;
 
@@ -51,7 +61,7 @@ class _AllCompaniesPageState extends State<AllCompaniesPage> {
         onChanged: (service) => setState(() => _filter = service),
       ),
       const SizedBox(height: 20),
-      for (final partner in partnersOffering(_filter))
+      for (final partner in partnersOffering(widget.partners, _filter))
         Padding(
           padding: const EdgeInsets.only(bottom: 10),
           child: PartnerCard(
@@ -69,9 +79,11 @@ class AllCouponsPage extends StatefulWidget {
   const AllCouponsPage({
     super.key,
     required this.service,
+    required this.partners,
     required this.onOpen,
   });
   final BazaarService service;
+  final List<BazaarPartner> partners;
 
   /// Finishes when the coupon is closed.
   final Future<void> Function(BazaarCoupon, BazaarPartner) onOpen;
@@ -125,7 +137,7 @@ class _AllCouponsPageState extends State<AllCouponsPage> {
             child: Center(child: StarLoader()),
           )
         else
-          ...couponRows(coupons, _open),
+          ...couponRows(coupons, widget.partners, _open),
       ],
     );
   }
