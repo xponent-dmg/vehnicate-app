@@ -130,6 +130,7 @@ flutter:
     - assets/
     - assets/images/
     - assets/images/vehicles/
+    - assets/images/partners/
     - .env.prod
     - .env.test
   # An image asset can refer to one or more resolution-specific "variants", see

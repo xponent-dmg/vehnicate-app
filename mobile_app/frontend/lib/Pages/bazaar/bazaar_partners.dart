@@ -20,6 +20,8 @@ class BazaarPartner {
     required this.about,
     required this.headline,
     required this.bannerAsset,
+    this.markAsset,
+    this.logoAsset,
     required this.url,
     required this.maxEllars,
     required this.inspectionPct,
@@ -34,6 +36,11 @@ class BazaarPartner {
   /// On the banner at the top of the Bazaar.
   final String headline;
   final String bannerAsset;
+
+  /// Square symbol and full logo, both on white. Initials and the name are
+  /// used without them.
+  final String? markAsset;
+  final String? logoAsset;
   final String url;
 
   /// Spend this much for the full discount. Less gives a smaller one.
@@ -59,6 +66,8 @@ const kBazaarPartners = [
     about: 'Car care in Chennai',
     headline: 'Up to 10% off a car inspection',
     bannerAsset: 'assets/images/vehicles/creta23.png',
+    markAsset: 'assets/images/partners/service_geni_mark.png',
+    logoAsset: 'assets/images/partners/service_geni_logo.png',
     url: 'https://inspection.servicegeni.in',
     maxEllars: 14,
     inspectionPct: 10,

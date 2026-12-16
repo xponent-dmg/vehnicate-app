@@ -436,7 +436,7 @@ class _PartnerCard extends StatelessWidget {
       children: [
         Row(
           children: [
-            PartnerMark(partner.name, size: 56),
+            PartnerMark(partner, size: 56),
             const SizedBox(width: 14),
             Expanded(
               child: Column(
@@ -515,7 +515,7 @@ class _CouponRow extends StatelessWidget {
         onTap: onTap,
         child: Row(
           children: [
-            PartnerMark(partner.name),
+            PartnerMark(partner),
             const SizedBox(width: 14),
             Expanded(
               child: Column(

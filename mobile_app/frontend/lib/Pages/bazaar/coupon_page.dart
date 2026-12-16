@@ -206,13 +206,8 @@ class _CouponPageState extends State<CouponPage> with TickerProviderStateMixin {
         padding: const EdgeInsets.fromLTRB(24, 36, 24, 18),
         child: Column(
           children: [
-            PartnerMark(widget.partner.name, size: 68),
-            const SizedBox(height: 16),
-            Text(
-              widget.partner.name,
-              style: BrandText.display(size: 24, color: Colors.white),
-            ),
-            const SizedBox(height: 12),
+            PartnerLogo(widget.partner),
+            const SizedBox(height: 18),
             Text(
               switch (_coupon.usedFor) {
                 'inspection' =>

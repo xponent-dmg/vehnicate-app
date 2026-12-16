@@ -1,6 +1,7 @@
 import 'dart:math';
 
 import 'package:flutter/material.dart';
+import 'package:vehnway/Pages/bazaar/bazaar_partners.dart';
 import 'package:vehnway/Widgets/brand/brand.dart';
 
 /// A coupon shape: two parts with a dashed tear line and a notch on each side.
@@ -229,31 +230,74 @@ class RedeemedStamp extends StatelessWidget {
   }
 }
 
-/// Stands in for a partner's logo until there is an image for it.
+/// A partner's symbol in a rounded square, or their initials.
 class PartnerMark extends StatelessWidget {
-  const PartnerMark(this.name, {super.key, this.size = 52});
-  final String name;
+  const PartnerMark(this.partner, {super.key, this.size = 52});
+  final BazaarPartner partner;
   final double size;
 
   @override
-  Widget build(BuildContext context) => Container(
-    width: size,
-    height: size,
-    alignment: Alignment.center,
-    decoration: BoxDecoration(
-      color: const Color(0xFF2A1463),
-      borderRadius: BorderRadius.circular(size * 0.28),
-    ),
-    child: Text(
-      name.split(' ').map((w) => w[0]).take(2).join(),
-      textScaler: TextScaler.noScaling,
-      style: TextStyle(
-        color: Colors.white,
-        fontSize: size * 0.36,
-        fontWeight: FontWeight.w600,
+  Widget build(BuildContext context) {
+    final asset = partner.markAsset;
+    return Container(
+      width: size,
+      height: size,
+      alignment: Alignment.center,
+      clipBehavior: Clip.antiAlias,
+      decoration: BoxDecoration(
+        color: asset == null ? const Color(0xFF2A1463) : Colors.white,
+        borderRadius: BorderRadius.circular(size * 0.28),
       ),
-    ),
-  );
+      // Keeps a white tile visible on a white card.
+      foregroundDecoration: BoxDecoration(
+        border: Border.all(color: Colors.black.withValues(alpha: 0.08)),
+        borderRadius: BorderRadius.circular(size * 0.28),
+      ),
+      child:
+          asset != null
+              ? Image.asset(asset, excludeFromSemantics: true)
+              : Text(
+                partner.name.split(' ').map((w) => w[0]).take(2).join(),
+                textScaler: TextScaler.noScaling,
+                style: TextStyle(
+                  color: Colors.white,
+                  fontSize: size * 0.36,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+    );
+  }
+}
+
+/// A partner's full logo on a white plate, or their symbol and name.
+class PartnerLogo extends StatelessWidget {
+  const PartnerLogo(this.partner, {super.key});
+  final BazaarPartner partner;
+
+  @override
+  Widget build(BuildContext context) {
+    final asset = partner.logoAsset;
+    if (asset == null) {
+      return Column(
+        children: [
+          PartnerMark(partner, size: 68),
+          const SizedBox(height: 16),
+          Text(
+            partner.name,
+            style: BrandText.display(size: 24, color: Colors.white),
+          ),
+        ],
+      );
+    }
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 18),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(20),
+      ),
+      child: Image.asset(asset, width: 210, semanticLabel: partner.name),
+    );
+  }
 }
 
 /// White button, used on top of a ticket.

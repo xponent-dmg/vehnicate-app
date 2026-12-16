@@ -252,7 +252,7 @@ class _PartnerTicketState extends State<PartnerTicket> {
           children: [
             Row(
               children: [
-                PartnerMark(partner.name, size: 46),
+                PartnerMark(partner, size: 46),
                 const SizedBox(width: 14),
                 Expanded(
                   child: Column(
