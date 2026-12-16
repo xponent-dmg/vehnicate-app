@@ -12,10 +12,8 @@ class _User extends ChangeNotifier implements UserProvider {
   _User(this.ellars);
   final double ellars;
   @override
-  AppUser? get currentUser => AppUser.fromMap({
-    'firebaseuid': 'x',
-    'liquid_ellar': ellars,
-  });
+  AppUser? get currentUser =>
+      AppUser.fromMap({'firebaseuid': 'x', 'liquid_ellar': ellars});
   @override
   Future<void> refresh() async {}
   @override
@@ -65,6 +63,11 @@ Future<void> _pump(WidgetTester t, double ellars, _Service service) async {
   await t.pump();
 }
 
+Future<void> _openPartner(WidgetTester t) async {
+  await t.tap(find.text('Service Geni').last);
+  await _settle(t);
+}
+
 Future<void> _settle(WidgetTester t) async {
   for (var i = 0; i < 10; i++) {
     await t.pump(const Duration(milliseconds: 100));
@@ -89,14 +92,18 @@ void main() {
     expect([p.inspectionFor(14), p.serviceFor(14)], [10, 5]);
     expect([p.inspectionFor(7), p.serviceFor(7)], [5, 2.5]);
     expect([p.inspectionFor(3.5), p.serviceFor(3.5)], [2.5, 1.25]);
-    expect(
-      [10, 2.5, 1.25, 7.142857, 0.5].map(shortNumber),
-      ['10', '2.5', '1.25', '7.14', '0.5'],
-    );
+    expect([10, 2.5, 1.25, 7.142857, 0.5].map(shortNumber), [
+      '10',
+      '2.5',
+      '1.25',
+      '7.14',
+      '0.5',
+    ]);
   });
 
   testWidgets('starts at the most the wallet can buy', (t) async {
     await _pump(t, 7.3, _Service());
+    await _openPartner(t);
     expect(find.text('7 of 14'), findsOneWidget);
     expect(find.text('5%'), findsOneWidget);
     expect(find.text('2.5%'), findsOneWidget);
@@ -104,6 +111,7 @@ void main() {
 
   testWidgets('sliding past the balance says how much more to earn', (t) async {
     await _pump(t, 7, _Service());
+    await _openPartner(t);
     await t.drag(find.byType(Slider), const Offset(500, 0));
     await t.pump();
     expect(find.text('14 of 14'), findsOneWidget);
@@ -111,14 +119,29 @@ void main() {
     expect(find.text('Get coupon'), findsNothing);
   });
 
+  testWidgets('lists companies, and a service narrows what they show', (
+    t,
+  ) async {
+    await _pump(t, 20, _Service());
+    expect(find.byType(Slider), findsNothing);
+    expect(find.text('Up to 10% off'), findsOneWidget);
+    expect(find.text('Up to 5% off'), findsOneWidget);
+    await t.tap(find.text('General service').first);
+    await _settle(t);
+    expect(find.text('Up to 10% off'), findsNothing);
+    expect(find.text('Up to 5% off'), findsOneWidget);
+  });
+
   testWidgets('an empty wallet cannot buy', (t) async {
     await _pump(t, 0, _Service());
+    await _openPartner(t);
     expect(find.text('Earn 1 more to get this'), findsOneWidget);
   });
 
   testWidgets('buying opens the coupon', (t) async {
     final service = _Service();
     await _pump(t, 775, service);
+    await _openPartner(t);
     await _buy(t);
     expect(service.requests.single.$2, 14);
     expect(find.byType(CouponPage), findsOneWidget);
@@ -130,10 +153,14 @@ void main() {
   ) async {
     final service = _Service()..failOnce = true;
     await _pump(t, 20, service);
+    await _openPartner(t);
     await _buy(t);
     expect(find.byType(CouponPage), findsNothing);
     await t.pump(const Duration(seconds: 6));
+    // Leaving the page and coming back must not lose track of it.
+    await t.tap(find.byTooltip('Back'));
     await _settle(t);
+    await _openPartner(t);
     await _buy(t);
     expect(service.requests, hasLength(2));
     expect(service.requests[0], service.requests[1]);
