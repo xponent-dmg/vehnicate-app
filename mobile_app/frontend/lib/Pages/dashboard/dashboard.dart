@@ -41,6 +41,7 @@ class _DashboardPageState extends State<DashboardPage> {
       extendBody: true,
       backgroundColor: Colors.transparent,
       body: SafeArea(
+        bottom: false,
         child: StarRefreshIndicator(
           onRefresh: () async {
             await Future.wait([
@@ -50,7 +51,12 @@ class _DashboardPageState extends State<DashboardPage> {
           },
           child: SingleChildScrollView(
             physics: const AlwaysScrollableScrollPhysics(),
-            padding: const EdgeInsets.fromLTRB(16, 4, 16, 120),
+            padding: EdgeInsets.fromLTRB(
+              16,
+              4,
+              16,
+              MediaQuery.paddingOf(context).bottom + 24,
+            ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [

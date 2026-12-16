@@ -182,6 +182,7 @@ class _PermissionsWidgetState extends State<PermissionsWidget> {
             const SizedBox(height: 6),
           ],
           ListView.separated(
+            padding: EdgeInsets.zero,
             itemCount: _permissions.length,
             shrinkWrap: true,
             physics: const NeverScrollableScrollPhysics(),

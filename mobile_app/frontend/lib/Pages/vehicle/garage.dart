@@ -492,6 +492,7 @@ class GaragePageState extends State<GaragePage> {
         return Scaffold(
           backgroundColor: Colors.transparent,
           body: SafeArea(
+            bottom: false,
             child: StarRefreshIndicator(
               onRefresh: () async {
                 await vehicleProvider.refresh();
@@ -510,8 +511,7 @@ class GaragePageState extends State<GaragePage> {
     if (vehicles.isEmpty) {
       return LayoutBuilder(
         builder: (context, constraints) {
-          final bottomNavigationOffset =
-              MediaQuery.of(context).padding.bottom + 104.0;
+          final bottomNavigationOffset = MediaQuery.paddingOf(context).bottom;
           final visibleHeight = (constraints.maxHeight - bottomNavigationOffset)
               .clamp(0.0, constraints.maxHeight);
 
@@ -561,7 +561,12 @@ class GaragePageState extends State<GaragePage> {
 
     return ListView.builder(
       physics: const AlwaysScrollableScrollPhysics(),
-      padding: const EdgeInsets.symmetric(horizontal: 24.0, vertical: 10),
+      padding: EdgeInsets.fromLTRB(
+        24,
+        10,
+        24,
+        MediaQuery.paddingOf(context).bottom + 4,
+      ),
       itemCount: vehicles.length,
       itemBuilder: (context, index) {
         return _buildVehicleCard(vehicles[index]);

@@ -114,23 +114,29 @@ class _HomeState extends State<Home> {
               ),
             ),
             Expanded(
-              child: MediaQuery.removePadding(
-                context: context,
-                removeTop: true,
-                child: PageView(
-                  controller: _pageController,
-                  onPageChanged: (index) {
-                    if (_tabAnimating) return;
-                    setState(() => selectedIndex = index);
-                  },
-                  children: [
-                    DashboardPage(),
-                    DriveAnalyzePage(key: _driveAnalyzeKey),
-                    GaragePage(key: _garageKey),
-                    const InsightsPage(),
-                    const BazaarPage(),
-                  ],
-                ),
+              // The Builder gives us the context inside the Scaffold, where the
+              // bottom padding includes the nav bar. Pages use it to keep their
+              // last items clear of the bar.
+              child: Builder(
+                builder:
+                    (context) => MediaQuery.removePadding(
+                      context: context,
+                      removeTop: true,
+                      child: PageView(
+                        controller: _pageController,
+                        onPageChanged: (index) {
+                          if (_tabAnimating) return;
+                          setState(() => selectedIndex = index);
+                        },
+                        children: [
+                          DashboardPage(),
+                          DriveAnalyzePage(key: _driveAnalyzeKey),
+                          GaragePage(key: _garageKey),
+                          const InsightsPage(),
+                          const BazaarPage(),
+                        ],
+                      ),
+                    ),
               ),
             ),
           ],

@@ -119,6 +119,7 @@ class DriveAnalyzePageState extends State<DriveAnalyzePage> {
     return Scaffold(
       backgroundColor: Colors.transparent,
       body: SafeArea(
+        bottom: false,
         child: Column(
           children: [
             Expanded(
@@ -181,7 +182,7 @@ class DriveAnalyzePageState extends State<DriveAnalyzePage> {
                     return LayoutBuilder(
                       builder: (context, constraints) {
                         final bottomNavigationOffset =
-                            MediaQuery.of(context).padding.bottom + 104.0;
+                            MediaQuery.paddingOf(context).bottom;
                         final visibleHeight = (constraints.maxHeight -
                                 bottomNavigationOffset)
                             .clamp(0.0, constraints.maxHeight);
@@ -244,7 +245,7 @@ class DriveAnalyzePageState extends State<DriveAnalyzePage> {
                         20,
                         4,
                         20,
-                        MediaQuery.paddingOf(context).bottom + 120,
+                        MediaQuery.paddingOf(context).bottom + 24,
                       ),
                       children:
                           vehicleProvider.isLoading && rawDrives.isEmpty
