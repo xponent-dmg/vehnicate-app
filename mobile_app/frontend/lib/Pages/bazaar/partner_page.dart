@@ -13,6 +13,7 @@ import 'package:vehnway/Widgets/brand/brand.dart';
 import 'package:vehnway/Widgets/custom_snackbar.dart';
 import 'package:vehnway/Widgets/star_loader.dart';
 import 'package:vehnway/core/constants/app_gradients.dart';
+import 'package:vehnway/services/practice_bazaar_service.dart';
 import 'package:vehnway/services/supabase/bazaar_service.dart';
 
 /// A purchase that may have gone through. Kept while the app is open, even if
@@ -21,9 +22,17 @@ import 'package:vehnway/services/supabase/bazaar_service.dart';
 
 /// One company: choose how many Ellars to spend and get a coupon.
 class PartnerPage extends StatefulWidget {
-  const PartnerPage({super.key, required this.partner, required this.service});
+  const PartnerPage({
+    super.key,
+    required this.partner,
+    required this.service,
+    this.onCouponClosed,
+  });
   final BazaarPartner partner;
   final BazaarService service;
+
+  /// The new coupon's page was closed. It may have been used by then.
+  final VoidCallback? onCouponClosed;
 
   @override
   State<PartnerPage> createState() => _PartnerPageState();
@@ -38,7 +47,12 @@ class _PartnerPageState extends State<PartnerPage> {
     setState(() => _buying = true);
     final ok = await showDialog<bool>(
       context: context,
-      builder: (_) => _ConfirmDialog(partner: partner, ellars: ellars),
+      builder:
+          (_) => _ConfirmDialog(
+            partner: partner,
+            ellars: ellars,
+            practice: widget.service is PracticeBazaarService,
+          ),
     );
     if (!mounted) return;
     if (ok != true) return setState(() => _buying = false);
@@ -61,21 +75,35 @@ class _PartnerPageState extends State<PartnerPage> {
       if (mounted) CustomSnackBar.showError(context, e.message);
     }
     if (!mounted) return;
-    context.read<UserProvider>().refresh();
+    if (widget.service is! PracticeBazaarService) {
+      context.read<UserProvider>().refresh();
+    }
     if (bought == null) return setState(() => _buying = false);
     // Back from the coupon goes to the Bazaar, where it's now listed.
-    Navigator.pushReplacement(
+    final onClosed = widget.onCouponClosed;
+    await Navigator.pushReplacement(
       context,
       MaterialPageRoute(
-        builder: (_) => CouponPage(coupon: bought!, partner: partner),
+        builder:
+            (_) => CouponPage(
+              coupon: bought!,
+              partner: partner,
+              service: widget.service,
+              isNew: true,
+            ),
       ),
     );
+    onClosed?.call();
   }
 
   @override
   Widget build(BuildContext context) {
     final partner = widget.partner;
-    final balance = context.watch<UserProvider>().currentUser?.liquidEllar ?? 0;
+    final service = widget.service;
+    final practice = service is PracticeBazaarService ? service : null;
+    final balance =
+        (context.watch<UserProvider>().currentUser?.liquidEllar ?? 0) -
+        (practice?.spent ?? 0);
     return Scaffold(
       backgroundColor: AppColors.darkBackground,
       body: BrandBackground(
@@ -91,6 +119,10 @@ class _PartnerPageState extends State<PartnerPage> {
                     icon: Icon(Icons.arrow_back_rounded, color: AppColors.text),
                   ),
                   const Spacer(),
+                  if (practice != null) ...[
+                    const PracticeTag(),
+                    const SizedBox(width: 8),
+                  ],
                   EllarBalance(balance),
                   const SizedBox(width: 8),
                 ],
@@ -384,7 +416,12 @@ class _Percent extends StatelessWidget {
 }
 
 class _ConfirmDialog extends StatelessWidget {
-  const _ConfirmDialog({required this.partner, required this.ellars});
+  const _ConfirmDialog({
+    required this.partner,
+    required this.ellars,
+    required this.practice,
+  });
+  final bool practice;
   final BazaarPartner partner;
   final double ellars;
 
@@ -401,7 +438,7 @@ class _ConfirmDialog extends StatelessWidget {
       'You get one ${partner.name} coupon for '
       '${shortNumber(partner.inspectionFor(ellars))}% off an inspection or '
       '${shortNumber(partner.serviceFor(ellars))}% off a service. '
-      "The Ellars leave your wallet now and can't be returned.",
+      '${practice ? 'This is practice, so no real Ellars are spent.' : "The Ellars leave your wallet now and can't be returned."}',
       style: TextStyle(color: AppColors.textBody, height: 1.5),
     ),
     actions: [

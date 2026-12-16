@@ -14,6 +14,8 @@ class BazaarCoupon {
     required this.servicePct,
     required this.expiresAt,
     this.usedAt,
+    this.usedFor,
+    this.practice = false,
   });
 
   factory BazaarCoupon.fromMap(Map<String, dynamic> map) => BazaarCoupon(
@@ -27,6 +29,7 @@ class BazaarCoupon {
         map['used_at'] == null
             ? null
             : DateTime.parse(map['used_at'] as String).toLocal(),
+    usedFor: map['used_for'] as String?,
   );
 
   final String code;
@@ -36,6 +39,12 @@ class BazaarCoupon {
   final double servicePct;
   final DateTime expiresAt;
   final DateTime? usedAt;
+
+  /// `inspection` or `service`, once used.
+  final String? usedFor;
+
+  /// A pretend coupon from [PracticeBazaarService].
+  final bool practice;
 
   bool get isUsed => usedAt != null;
   bool get isExpired => !isUsed && expiresAt.isBefore(DateTime.now());
@@ -81,6 +90,18 @@ class BazaarService {
       if (e.code == 'PGRST205' || e.code == '42P01') return const [];
       rethrow;
     }
+  }
+
+  /// One coupon as it is now, to notice when staff mark it used.
+  Future<BazaarCoupon?> fetchCoupon(String code) async {
+    final client = await _core.getAuthenticatedClient();
+    final row =
+        await client
+            .from(AppConfig.tableBazaarCoupons)
+            .select()
+            .eq('code', code)
+            .maybeSingle();
+    return row == null ? null : BazaarCoupon.fromMap(row);
   }
 
   /// Takes [ellars] from the wallet and returns the new coupon. Calling again

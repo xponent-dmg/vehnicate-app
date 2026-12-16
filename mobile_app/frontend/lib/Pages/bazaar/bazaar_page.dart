@@ -10,6 +10,7 @@ import 'package:vehnway/Widgets/brand/brand.dart';
 import 'package:vehnway/Widgets/star_loader.dart';
 import 'package:vehnway/Widgets/star_refresh_indicator.dart';
 import 'package:vehnway/core/constants/app_gradients.dart';
+import 'package:vehnway/services/practice_bazaar_service.dart';
 import 'package:vehnway/services/supabase/bazaar_service.dart';
 
 /// Companies whose coupons can be bought with Liquid Ellars.
@@ -25,7 +26,14 @@ class BazaarPage extends StatefulWidget {
 
 class _BazaarPageState extends State<BazaarPage>
     with AutomaticKeepAliveClientMixin {
-  late final BazaarService _service = widget.service ?? BazaarService();
+  late final BazaarService _real = widget.service ?? BazaarService();
+  final _pretend = PracticeBazaarService();
+
+  /// Test builds start in practice mode, where nothing real is spent.
+  late bool _practice = _isTestBuild && widget.service == null;
+  static const _isTestBuild = String.fromEnvironment('ENVIRONMENT') == 'test';
+
+  BazaarService get _service => _practice ? _pretend : _real;
 
   List<BazaarCoupon>? _coupons;
   bool _loadFailed = false;
@@ -44,8 +52,9 @@ class _BazaarPageState extends State<BazaarPage>
 
   Future<void> _loadCoupons() async {
     try {
-      final coupons = await _service.fetchCoupons();
-      if (!mounted) return;
+      final service = _service;
+      final coupons = await service.fetchCoupons();
+      if (!mounted || service != _service) return;
       setState(() {
         _coupons = coupons;
         _loadFailed = false;
@@ -62,24 +71,46 @@ class _BazaarPageState extends State<BazaarPage>
     await Navigator.push(
       context,
       MaterialPageRoute(
-        builder: (_) => PartnerPage(partner: partner, service: _service),
+        builder:
+            (_) => PartnerPage(
+              partner: partner,
+              service: _service,
+              onCouponClosed: () {
+                if (mounted) _loadCoupons();
+              },
+            ),
       ),
     );
     if (mounted) _loadCoupons();
   }
 
-  void _openCoupon(BazaarCoupon coupon, BazaarPartner partner) =>
-      Navigator.push(
-        context,
-        MaterialPageRoute(
-          builder: (_) => CouponPage(coupon: coupon, partner: partner),
-        ),
-      );
+  Future<void> _openCoupon(BazaarCoupon coupon, BazaarPartner partner) async {
+    await Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder:
+            (_) =>
+                CouponPage(coupon: coupon, partner: partner, service: _service),
+      ),
+    );
+    if (mounted) _loadCoupons();
+  }
+
+  void _setPractice(bool on) {
+    setState(() {
+      _practice = on;
+      _coupons = null;
+      _loadFailed = false;
+    });
+    _loadCoupons();
+  }
 
   @override
   Widget build(BuildContext context) {
     super.build(context);
-    final balance = context.watch<UserProvider>().currentUser?.liquidEllar ?? 0;
+    final balance =
+        (context.watch<UserProvider>().currentUser?.liquidEllar ?? 0) -
+        (_practice ? _pretend.spent : 0);
     final coupons = [...?_coupons]
       ..sort((a, b) => (a.isReady ? 0 : 1) - (b.isReady ? 0 : 1));
     final filter = _filter;
@@ -100,6 +131,8 @@ class _BazaarPageState extends State<BazaarPage>
         ),
         children: [
           Align(alignment: Alignment.centerLeft, child: EllarBalance(balance)),
+          if (_isTestBuild && widget.service == null)
+            _PracticeSwitch(on: _practice, onChanged: _setPractice),
           const SizedBox(height: 14),
           _Banners(onOpen: _openPartner),
           const _Heading('Services'),
@@ -163,6 +196,33 @@ class _Heading extends StatelessWidget {
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.fromLTRB(4, 26, 4, 12),
     child: Text(text, style: BrandText.display(size: 20)),
+  );
+}
+
+/// Only in test builds.
+class _PracticeSwitch extends StatelessWidget {
+  const _PracticeSwitch({required this.on, required this.onChanged});
+  final bool on;
+  final ValueChanged<bool> onChanged;
+
+  @override
+  Widget build(BuildContext context) => SwitchListTile(
+    value: on,
+    onChanged: onChanged,
+    contentPadding: const EdgeInsets.symmetric(horizontal: 4),
+    activeTrackColor: AppColors.brandPink,
+    title: Text(
+      'Practice mode',
+      style: TextStyle(
+        color: AppColors.text,
+        fontSize: 14.5,
+        fontWeight: FontWeight.w600,
+      ),
+    ),
+    subtitle: Text(
+      on ? 'No real Ellars are spent' : 'Off: coupons cost real Ellars',
+      style: TextStyle(color: AppColors.textMuted, fontSize: 13),
+    ),
   );
 }
 

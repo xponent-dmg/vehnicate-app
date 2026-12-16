@@ -6,6 +6,8 @@ import 'package:vehnway/Pages/bazaar/bazaar_partners.dart';
 import 'package:vehnway/Pages/bazaar/coupon_page.dart';
 import 'package:vehnway/Providers/user_provider.dart';
 import 'package:vehnway/models/user_model.dart';
+import 'package:vehnway/Pages/bazaar/coupon_ticket.dart';
+import 'package:vehnway/services/practice_bazaar_service.dart';
 import 'package:vehnway/services/supabase/bazaar_service.dart';
 
 class _User extends ChangeNotifier implements UserProvider {
@@ -25,6 +27,9 @@ class _Service implements BazaarService {
   bool failOnce = false;
   @override
   Future<List<BazaarCoupon>> fetchCoupons() async => [];
+  BazaarCoupon? live;
+  @override
+  Future<BazaarCoupon?> fetchCoupon(String code) async => live;
   @override
   Future<BazaarCoupon> buyCoupon({
     required String requestId,
@@ -47,7 +52,7 @@ class _Service implements BazaarService {
   }
 }
 
-Future<void> _pump(WidgetTester t, double ellars, _Service service) async {
+Future<void> _pump(WidgetTester t, double ellars, BazaarService service) async {
   t.view.physicalSize = const Size(480, 1000);
   t.view.devicePixelRatio = 1;
   addTearDown(t.view.reset);
@@ -164,5 +169,55 @@ void main() {
     await _buy(t);
     expect(service.requests, hasLength(2));
     expect(service.requests[0], service.requests[1]);
+  });
+
+  testWidgets('the ticket tears by itself once staff use the coupon', (
+    t,
+  ) async {
+    final service = _Service();
+    await _pump(t, 20, service);
+    await _openPartner(t);
+    await _buy(t);
+    await t.pump(const Duration(seconds: 5));
+    expect(find.byType(RedeemedStamp), findsNothing);
+
+    service.live = BazaarCoupon(
+      code: 'ABCD2345',
+      partnerId: 'partner_service_geni',
+      ellars: 14,
+      inspectionPct: 10,
+      servicePct: 5,
+      expiresAt: DateTime.now().add(const Duration(days: 30)),
+      usedAt: DateTime.now(),
+      usedFor: 'service',
+    );
+    await t.pump(const Duration(seconds: 4));
+    for (var i = 0; i < 3; i++) {
+      await _settle(t);
+    }
+    expect(find.text('REDEEMED'), findsOneWidget);
+    expect(find.text('5% off\nyour general service'), findsOneWidget);
+    expect(find.text('Copy code'), findsNothing);
+    expect(t.widget<CouponTicket>(find.byType(CouponTicket)).tear, 1);
+  });
+
+  testWidgets('practice buys and redeems without the real service', (t) async {
+    final service = PracticeBazaarService();
+    await _pump(t, 20, service);
+    await _openPartner(t);
+    await _buy(t);
+    await _settle(t);
+    expect(find.text('Practice'), findsOneWidget);
+    expect(service.spent, 14);
+    await t.tap(find.text('Vehicle inspection'));
+    for (var i = 0; i < 3; i++) {
+      await _settle(t);
+    }
+    expect(find.text('REDEEMED'), findsOneWidget);
+
+    // Back in the list it's marked used.
+    await t.tap(find.byTooltip('Back'));
+    await _settle(t);
+    expect(find.textContaining('Used on'), findsOneWidget);
   });
 }
