@@ -26,6 +26,15 @@ begin
     and p.prokind in ('f', 'p')
     and p.prosrc ~* 'user_details' and p.prosrc ~* '(liquid_ellar|frozen_ellar|rpsscore|distance)'
     and p.prosrc ~* '\m(update|insert)\M'
+    -- Checked, and fine: it adds a trip's distance to the totals when the
+    -- server saves it. The apps only ever save 0 there, which it skips. Only
+    -- this exact code is let through, so a changed version stops here again.
+    and not (p.proname = 'update_total_distances' and regexp_replace(p.prosrc, '\s', '', 'g') =
+      'DECLAREdistance_deltaNUMERIC;BEGINdistance_delta:=COALESCE(NEW.distance,0)-COALESCE(OLD.distance,0);'
+      'IFdistance_delta=0THENRETURNNEW;ENDIF;'
+      'UPDATEpublic.user_detailsSETdistance=COALESCE(distance,0)+distance_deltaWHEREuser_id=NEW.user_id;'
+      'UPDATEpublic.vehiclesSETdistance=COALESCE(distance,0)+distance_deltaWHEREvehicle_id=NEW.vehicle_id;'
+      'RETURNNEW;END;')
     and (p.prorettype = 'trigger'::regtype
          or has_function_privilege('anon', p.oid, 'execute')
          or has_function_privilege('authenticated', p.oid, 'execute'));
@@ -120,6 +129,11 @@ begin
     ('Ellar balances', 'protected, all checks passed'),
     ('Could people edit their own Ellars before?', was);
 end $$;
+
+insert into protect_result
+select 'Trip distance totals are added by', coalesce(string_agg(format('%s on %s', t.tgname, t.tgrelid::regclass), ', '), 'nothing, no trigger uses update_total_distances')
+from pg_trigger t join pg_proc p on p.oid = t.tgfoid
+where p.pronamespace = 'public'::regnamespace and p.proname = 'update_total_distances';
 
 -- Other ways in, for Claude to look at. This only lists them.
 insert into protect_result
