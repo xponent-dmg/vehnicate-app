@@ -88,7 +88,7 @@ class WrappedLayout extends StatelessWidget {
       child: SizedBox.fromSize(
         size: size,
         child: DecoratedBox(
-          decoration: const BoxDecoration(color: Color(0xFF08070C)),
+          decoration: const BoxDecoration(color: Color(0xFF04090C)),
           child: Stack(
             children: [
               Positioned.fill(child: CustomPaint(painter: _Glow(colors))),
@@ -406,7 +406,7 @@ class _RoutePainter extends CustomPainter {
 
     // Start is a ring, the car's place now is a dot.
     final start = place(points.first);
-    canvas.drawCircle(start, 6.5, Paint()..color = const Color(0xFF08070C));
+    canvas.drawCircle(start, 6.5, Paint()..color = const Color(0xFF04090C));
     canvas.drawCircle(start, 6.5, stroke(2.5)..color = Colors.white);
     final head = metric.getTangentForOffset(metric.length * drawn)?.position;
     if (head != null && drawn > 0) {

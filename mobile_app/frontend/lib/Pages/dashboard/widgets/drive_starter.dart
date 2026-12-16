@@ -30,7 +30,7 @@ class DriveStarter {
               onPressed: () => Navigator.of(dialogContext).pop(false),
               child: const Text(
                 'Without camera',
-                style: TextStyle(color: AppColors.lightPurple),
+                style: TextStyle(color: AppColors.lightTeal),
               ),
             ),
             FilledButton(
@@ -111,7 +111,7 @@ class DriveStarter {
                     child: const Icon(
                       Icons.screen_rotation_rounded,
                       size: 54,
-                      color: AppColors.lightPurple,
+                      color: AppColors.lightTeal,
                     ),
                   ),
                   const SizedBox(height: 16),

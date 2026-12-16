@@ -237,7 +237,7 @@ class _Heading extends StatelessWidget {
               child: Text(
                 'View all',
                 semanticsLabel: 'View all, $text',
-                style: TextStyle(color: AppColors.heroPink, fontSize: 14),
+                style: TextStyle(color: AppColors.heroTeal, fontSize: 14),
               ),
             ),
         ],
@@ -257,7 +257,7 @@ class _PracticeSwitch extends StatelessWidget {
     value: on,
     onChanged: onChanged,
     contentPadding: const EdgeInsets.symmetric(horizontal: 4),
-    activeTrackColor: AppColors.brandPink,
+    activeTrackColor: AppColors.brandTeal,
     title: Text(
       'Practice mode',
       style: TextStyle(
@@ -336,13 +336,13 @@ class _Banner extends StatelessWidget {
   Widget build(BuildContext context) => Material(
     borderRadius: BorderRadius.circular(24),
     clipBehavior: Clip.antiAlias,
-    color: const Color(0xFF2A1463),
+    color: const Color(0xFF012B3C),
     child: Ink(
       decoration: const BoxDecoration(
         gradient: LinearGradient(
           begin: Alignment.centerLeft,
           end: Alignment.centerRight,
-          colors: [Color(0xFF3A1A8C), Color(0xFF9A3BC9)],
+          colors: [Color(0xFF013444), Color(0xFF2C93AA)],
         ),
       ),
       child: InkWell(
@@ -397,7 +397,7 @@ class _Banner extends StatelessWidget {
                               child: const Text(
                                 'Get now',
                                 style: TextStyle(
-                                  color: Color(0xFF4A25B8),
+                                  color: Color(0xFF015973),
                                   fontSize: 13.5,
                                   fontWeight: FontWeight.w600,
                                 ),

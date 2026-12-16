@@ -187,7 +187,7 @@ class _NavAction extends StatelessWidget {
         gradient: AppGradients.cta,
         boxShadow: [
           BoxShadow(
-            color: AppColors.brandPink.withValues(alpha: 0.40),
+            color: AppColors.brandTeal.withValues(alpha: 0.40),
             blurRadius: 22,
             offset: const Offset(0, 8),
           ),

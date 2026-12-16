@@ -139,7 +139,7 @@ class _StartCardState extends State<StartCard> {
               _StatusDot(
                 label: collecting ? 'Recording' : 'Ready',
                 color:
-                    collecting ? AppColors.brandPinkSoft : AppColors.liveGreen,
+                    collecting ? AppColors.brandTealSoft : AppColors.liveGreen,
               ),
             ],
           ),
@@ -159,8 +159,8 @@ class _StartCardState extends State<StartCard> {
                   decoration: BoxDecoration(
                     gradient: RadialGradient(
                       colors: [
-                        AppColors.brandPink.withValues(alpha: 0.35),
-                        AppColors.brandPurple.withValues(alpha: 0.12),
+                        AppColors.brandTeal.withValues(alpha: 0.35),
+                        AppColors.brandDeep.withValues(alpha: 0.12),
                         Colors.transparent,
                       ],
                     ),

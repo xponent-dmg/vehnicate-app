@@ -156,9 +156,9 @@ ThemeData _buildTheme() {
     canvasColor: AppColors.darkBackground,
     textTheme: _textTheme(base.textTheme),
     colorScheme: (light ? ColorScheme.light : ColorScheme.dark)(
-      primary: AppColors.heroPink,
+      primary: AppColors.heroTeal,
       onPrimary: Colors.white,
-      secondary: AppColors.heroViolet,
+      secondary: AppColors.heroBlue,
       onSecondary: Colors.white,
       surface: AppColors.background,
       onSurface: AppColors.text,
@@ -194,7 +194,7 @@ ThemeData _buildTheme() {
     ),
     elevatedButtonTheme: ElevatedButtonThemeData(
       style: ElevatedButton.styleFrom(
-        backgroundColor: AppColors.brandPink,
+        backgroundColor: AppColors.brandTeal,
         foregroundColor: Colors.white,
         elevation: 0,
         shape: pill,
@@ -203,7 +203,7 @@ ThemeData _buildTheme() {
     ),
     filledButtonTheme: FilledButtonThemeData(
       style: FilledButton.styleFrom(
-        backgroundColor: AppColors.brandPink,
+        backgroundColor: AppColors.brandTeal,
         foregroundColor: Colors.white,
         shape: pill,
       ),
@@ -216,10 +216,10 @@ ThemeData _buildTheme() {
       ),
     ),
     textButtonTheme: TextButtonThemeData(
-      style: TextButton.styleFrom(foregroundColor: AppColors.heroPink),
+      style: TextButton.styleFrom(foregroundColor: AppColors.heroTeal),
     ),
     floatingActionButtonTheme: const FloatingActionButtonThemeData(
-      backgroundColor: AppColors.brandPink,
+      backgroundColor: AppColors.brandTeal,
       foregroundColor: Colors.white,
       shape: StadiumBorder(),
     ),
@@ -230,11 +230,11 @@ ThemeData _buildTheme() {
       labelStyle: TextStyle(color: AppColors.textMuted),
       border: field(AppColors.border),
       enabledBorder: field(AppColors.border),
-      focusedBorder: field(AppColors.brandPinkSoft),
+      focusedBorder: field(AppColors.brandTealSoft),
       errorBorder: field(AppColors.error),
     ),
     progressIndicatorTheme: const ProgressIndicatorThemeData(
-      color: AppColors.heroPink,
+      color: AppColors.heroTeal,
     ),
     snackBarTheme: SnackBarThemeData(
       backgroundColor: AppColors.background,
@@ -246,9 +246,9 @@ ThemeData _buildTheme() {
       ),
     ),
     textSelectionTheme: const TextSelectionThemeData(
-      cursorColor: AppColors.brandPinkSoft,
-      selectionColor: Color(0x66BE326C),
-      selectionHandleColor: AppColors.brandPinkSoft,
+      cursorColor: AppColors.brandTealSoft,
+      selectionColor: Color(0x660A7791),
+      selectionHandleColor: AppColors.brandTealSoft,
     ),
   );
 }

@@ -28,7 +28,7 @@ class WrappedBanner extends StatelessWidget {
       borderRadius: _radius,
       boxShadow: [
         BoxShadow(
-          color: Color(0x52C02A8C),
+          color: Color(0x520E7C96),
           blurRadius: 22,
           offset: Offset(0, 6),
         ),
@@ -42,7 +42,7 @@ class WrappedBanner extends StatelessWidget {
           gradient: LinearGradient(
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
-            colors: [Color(0xFF5B21B6), Color(0xFFA21C8A), Color(0xFFDB2777)],
+            colors: [Color(0xFF013A4C), Color(0xFF0A7791), Color(0xFF3E9DB3)],
           ),
         ),
         child: InkWell(
@@ -111,7 +111,7 @@ class _RouteLine extends CustomPainter {
         ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 8),
     );
     canvas.drawPath(path, line(3.5, Colors.white));
-    canvas.drawCircle(start, 5, Paint()..color = const Color(0xFFA21C8A));
+    canvas.drawCircle(start, 5, Paint()..color = const Color(0xFF0A7791));
     canvas.drawCircle(start, 5, line(2.5, Colors.white));
     canvas.drawCircle(end, 11, Paint()..color = const Color(0x59FFFFFF));
     canvas.drawCircle(end, 5.5, Paint()..color = Colors.white);

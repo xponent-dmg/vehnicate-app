@@ -27,7 +27,7 @@ class CouponTicket extends StatelessWidget {
     final colors =
         faded
             ? const [Color(0xFF55555F), Color(0xFF4A4A54), Color(0xFF3F3F48)]
-            : const [Color(0xFF5B36D9), Color(0xFF7B38D1), Color(0xFF9A3BC9)];
+            : const [Color(0xFF015973), Color(0xFF0A7791), Color(0xFF2C93AA)];
     // It rips open from the left, then comes away and drops a little.
     final rip = Curves.easeInOut.transform((tear / 0.6).clamp(0, 1));
     final drop = Curves.easeOutBack.transform(((tear - 0.6) / 0.4).clamp(0, 1));
@@ -178,7 +178,7 @@ class RedeemedStamp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const ink = Color(0xFFBE185D);
+    const ink = Color(0xFF015973);
     final t = Curves.easeInCubic.transform(progress);
     return Opacity(
       opacity: (progress * 2.5).clamp(0, 1),
@@ -260,7 +260,7 @@ class PartnerMark extends StatelessWidget {
       alignment: Alignment.center,
       clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
-        color: asset == null ? const Color(0xFF2A1463) : Colors.white,
+        color: asset == null ? const Color(0xFF012B3C) : Colors.white,
         borderRadius: BorderRadius.circular(size * 0.28),
       ),
       // Keeps a white tile visible on a white card.
@@ -328,7 +328,7 @@ class TicketButton extends StatelessWidget {
     style: FilledButton.styleFrom(
       minimumSize: const Size.fromHeight(52),
       backgroundColor: Colors.white,
-      foregroundColor: const Color(0xFF4A25B8),
+      foregroundColor: const Color(0xFF015973),
       disabledBackgroundColor: Colors.white.withValues(alpha: 0.2),
       disabledForegroundColor: Colors.white,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),

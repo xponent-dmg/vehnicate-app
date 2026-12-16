@@ -5,9 +5,9 @@ class DriveDetailsConstants {
   // Colors
   static const Color primaryBackground = AppColors.deepBlack;
   static Color get cardBackground => AppColors.background;
-  static const Color accentPurple = AppColors.mutedPurple;
-  static const Color lightPurple = AppColors.vividPurple;
-  static const Color darkPurple = AppColors.deepPurpleAccent;
+  static const Color accentTeal = AppColors.mutedTeal;
+  static const Color lightTeal = AppColors.vividTeal;
+  static const Color darkTeal = AppColors.deepTealAccent;
   static const Color successGreen = AppColors.success;
   static const Color warningRed = AppColors.danger;
   static const Color warningOrange = Colors.orange;

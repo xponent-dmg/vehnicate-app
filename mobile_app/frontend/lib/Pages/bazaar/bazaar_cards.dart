@@ -69,13 +69,13 @@ class _ServiceButton extends StatelessWidget {
               height: 68,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                color: selected ? const Color(0xFF6D3BDB) : AppColors.cardFill,
+                color: selected ? const Color(0xFF0A7791) : AppColors.cardFill,
                 border: Border.all(color: AppColors.cardBorder),
               ),
               child: Icon(
                 service.icon,
                 size: 28,
-                color: selected ? Colors.white : AppColors.heroPink,
+                color: selected ? Colors.white : AppColors.heroTeal,
               ),
             ),
             const SizedBox(height: 8),
@@ -188,7 +188,7 @@ class _WebsiteLink extends StatelessWidget {
     label: 'Open $name website',
     excludeSemantics: true,
     child: Material(
-      color: AppColors.heroPink.withValues(alpha: 0.12),
+      color: AppColors.heroTeal.withValues(alpha: 0.12),
       borderRadius: BorderRadius.circular(14),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
@@ -200,7 +200,7 @@ class _WebsiteLink extends StatelessWidget {
               const Icon(
                 Icons.language_rounded,
                 size: 19,
-                color: AppColors.heroPink,
+                color: AppColors.heroTeal,
               ),
               const SizedBox(width: 10),
               Expanded(
@@ -211,8 +211,8 @@ class _WebsiteLink extends StatelessWidget {
                   style: TextStyle(
                     color:
                         AppColors.isLight
-                            ? AppColors.brandPink
-                            : AppColors.heroPink,
+                            ? AppColors.brandTeal
+                            : AppColors.heroTeal,
                     fontSize: 14,
                     fontWeight: FontWeight.w600,
                   ),
@@ -221,7 +221,7 @@ class _WebsiteLink extends StatelessWidget {
               const Icon(
                 Icons.arrow_outward_rounded,
                 size: 18,
-                color: AppColors.heroPink,
+                color: AppColors.heroTeal,
               ),
             ],
           ),

@@ -169,13 +169,13 @@ class _DriveDetailsPageState extends State<DriveDetailsPage> {
                   icon: Icons.water_drop_outlined,
                   label: 'Liquid Ellar',
                   value: '${d.liquidEllar}',
-                  iconColor: AppColors.heroPink,
+                  iconColor: AppColors.heroTeal,
                 ),
                 StatTile(
                   icon: Icons.ac_unit_rounded,
                   label: 'Frozen Ellar',
                   value: '${d.frozenEllar}',
-                  iconColor: AppColors.lightPurple,
+                  iconColor: AppColors.lightTeal,
                 ),
               ],
             ),
@@ -198,7 +198,7 @@ class _DriveDetailsPageState extends State<DriveDetailsPage> {
                   subtitle: 'km/h',
                   child: _SeriesChart(
                     series: _data!.speed,
-                    colors: const [AppColors.heroPink],
+                    colors: const [AppColors.heroTeal],
                     fill: true,
                     events: events,
                     start: tripStart,
@@ -286,7 +286,7 @@ class _DriveDetailsPageState extends State<DriveDetailsPage> {
 }
 
 const _axisColors = [Color(0xFFEF4444), Color(0xFF10B981), Color(0xFF3B82F6)];
-const _gyroColors = [Color(0xFF8B5CF6), Color(0xFFEC4899), Color(0xFFF97316)];
+const _gyroColors = [Color(0xFF2DD4BF), Color(0xFFFACC15), Color(0xFFF97316)];
 
 String _fmtDuration(Duration d) {
   final h = d.inHours, m = d.inMinutes % 60;
@@ -550,12 +550,12 @@ class _TripMapState extends State<TripMap> {
             Polyline(
               points: route,
               strokeWidth: 9,
-              color: const Color(0xFF1E1B4B).withValues(alpha: 0.55),
+              color: const Color(0xFF0A2A35).withValues(alpha: 0.55),
             ),
             Polyline(
               points: route,
               strokeWidth: 4.5,
-              color: AppColors.brandPinkSoft,
+              color: AppColors.brandTealSoft,
             ),
           ],
         ),

@@ -14,10 +14,10 @@ class RisingParticles extends StatefulWidget {
     super.key,
     this.quantity = 50,
     this.colors = const [
-      Color(0xFF8A2BE2), // brand violet
+      Color(0xFF1583A0), // brand teal
       // Color(0xFF5DEC88), // Bright green
       // Color(0xFFFF4423), // Bright red/orange
-      AppColors.accent, // Bright purple
+      AppColors.accent, // Light teal
       Colors.white,
     ],
     this.maxSize = 8,

@@ -1,8 +1,7 @@
 // lib/core/constants/app_gradients.dart
 //
-// Design tokens mirroring the vehnicate.com visual system (index.css):
-// pure-black canvas, deep purple → pink brand gradient, pink CTA glow,
-// glass cards with a faint pink hairline, mono uppercase labels.
+// Design tokens: pure-black canvas, deep ocean teal → misty teal gradients,
+// glass cards with a faint hairline.
 
 import 'package:flutter/material.dart';
 
@@ -14,15 +13,15 @@ class AppColors {
   /// for subtle fills and lines.
   static Color get ink => isLight ? const Color(0xFF111114) : Colors.white;
 
-  // ── Brand (vehnicate.com --brand-*) ────────────────────────────────────────
-  static const Color brandPurple = Color(0xFF32055C);
-  static const Color brandPink = Color(0xFFBE326C);
-  static const Color brandPurpleSoft = Color(0xFF7C3AED);
-  static const Color brandPinkSoft = Color(0xFFEC4899);
-  static const Color heroViolet = Color(0xFFA866FA);
-  static const Color heroPink = Color(0xFFE55D9F);
-  static const Color heroBlush = Color(0xFFF0A2C7);
-  static const Color labelLilac = Color(0xFFBF87D7);
+  // ── Brand ──────────────────────────────────────────────────────────────────
+  static const Color brandDeep = Color(0xFF002B3A);
+  static const Color brandTeal = Color(0xFF0A7791);
+  static const Color brandBlueSoft = Color(0xFF155E75);
+  static const Color brandTealSoft = Color(0xFF1B93AF);
+  static const Color heroBlue = Color(0xFF4C9DB5);
+  static const Color heroTeal = Color(0xFF2A9DB7);
+  static const Color heroMist = Color(0xFFA9D8E3);
+  static const Color labelTeal = Color(0xFF8FBAC6);
   static const Color liveGreen = Color(0xFF74DDA6);
 
   // Text
@@ -44,13 +43,13 @@ class AppColors {
       isLight ? const Color(0x12000000) : const Color(0x0FFFFFFF);
 
   // ── Legacy names, re-pointed at the new palette ───────────────────────────
-  static const Color primary = heroPink;
+  static const Color primary = heroTeal;
   static Color get secondary =>
       isLight ? const Color(0xFFFFFFFF) : const Color(0xFF101014);
-  static const Color accent = heroViolet;
-  static const Color logoPurple = brandPurpleSoft;
-  static const Color lightPurple = Color(0xFFC587F0);
-  static Color get darkPurple =>
+  static const Color accent = heroBlue;
+  static const Color logoTeal = brandBlueSoft;
+  static const Color lightTeal = Color(0xFF6FBBCD);
+  static Color get darkTeal =>
       isLight ? const Color(0xFFF4F4F7) : const Color(0xFF0A0A0C);
 
   // Backgrounds
@@ -71,26 +70,26 @@ class AppColors {
   // Status Colors
   static const Color error = Color(0xFFF87171);
   static const Color warning = Color(0xFFFBBF24);
-  static const Color info = Color(0xFFC587F0);
+  static const Color info = Color(0xFF6FBBCD);
   static const Color success = liveGreen;
   static const Color danger = Color(0xFFF87171);
   static const Color logout = Color(0xFFF87171);
   static const Color delete = Color(0xCCEF4444);
 
   // Accents
-  static const Color mutedPurple = Color(0xFF9949D3);
-  static const Color vividPurple = Color(0xFF8A2BE2);
-  static const Color vibrantPurple = brandPink;
-  static const Color deepPurpleAccent = Color(0xFF37115D);
-  static const Color buttonBlue = brandPink; // primary CTA colour
+  static const Color mutedTeal = Color(0xFF2A8AA3);
+  static const Color vividTeal = Color(0xFF1583A0);
+  static const Color vibrantTeal = brandTeal;
+  static const Color deepTealAccent = Color(0xFF063646);
+  static const Color buttonBlue = brandTeal; // primary CTA colour
   static Color get divider => border;
 
   // Severity/Event Colors (from Drive Details)
   static const Color severityCritical = Color(0xFFEF4444);
   static const Color severityHigh = Color(0xFFF87171);
   static const Color severityMedium = Color(0xFFFBBF24);
-  static const Color severityLow = Color(0xFFA866FA);
-  static const Color severityInfo = Color(0xFFE779AE);
+  static const Color severityLow = Color(0xFF4C9DB5);
+  static const Color severityInfo = Color(0xFF3FB0C9);
   static const Color severitySuccess = liveGreen;
 
   // Chart/Misc Colors
@@ -100,7 +99,7 @@ class AppColors {
 }
 
 class AppGradients {
-  /// Page canvas: black with a faint purple lift toward the bottom.
+  /// Page canvas: plain, the glow comes from BrandBackground.
   static LinearGradient get mainBackground => LinearGradient(
     begin: Alignment.topCenter,
     end: Alignment.bottomCenter,
@@ -111,14 +110,14 @@ class AppGradients {
   static const LinearGradient brand = LinearGradient(
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
-    colors: [AppColors.brandPurple, AppColors.brandPink],
+    colors: [AppColors.brandDeep, AppColors.brandTeal],
   );
 
   /// --gradient-cta (primary buttons)
   static const LinearGradient cta = LinearGradient(
     begin: Alignment(-1, -0.4),
     end: Alignment(1, 0.4),
-    colors: [AppColors.brandPinkSoft, Color(0xFFBE185D)],
+    colors: [AppColors.brandTealSoft, Color(0xFF015973)],
   );
 
   /// .hero-gradient (gradient headline text)
@@ -126,7 +125,7 @@ class AppGradients {
     begin: Alignment(-1, -0.2),
     end: Alignment(1, 0.2),
     stops: [0.05, 0.62, 1],
-    colors: [AppColors.heroViolet, AppColors.heroPink, AppColors.heroBlush],
+    colors: [AppColors.heroBlue, AppColors.heroTeal, AppColors.heroMist],
   );
 
   static const LinearGradient primaryGradient = brand;

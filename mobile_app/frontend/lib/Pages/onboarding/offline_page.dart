@@ -206,7 +206,7 @@ class _IconCard extends StatelessWidget {
               const Icon(
                 Icons.wifi_off_rounded,
                 size: 64,
-                color: AppColors.lightPurple,
+                color: AppColors.lightTeal,
               ),
             ],
           ),

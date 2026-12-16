@@ -47,11 +47,11 @@ class TripSummary {
 enum DriveBadge {
   longHauler('Long Hauler', Icons.landscape_rounded, [
     Color(0xFFFFB86B),
-    Color(0xFFF0567F),
+    Color(0xFFE8694A),
   ]),
   nightOwl('Night Owl', Icons.nightlight_round, [
     Color(0xFF7DB2FF),
-    Color(0xFF9A5CFF),
+    Color(0xFF2F5FC4),
   ]),
   trafficSurvivor('Traffic Survivor', Icons.traffic_rounded, [
     Color(0xFFFFD166),
@@ -63,15 +63,15 @@ enum DriveBadge {
   ]),
   potholeVeteran('Pothole Veteran', Icons.terrain_rounded, [
     Color(0xFFFF9E64),
-    Color(0xFFD6459B),
+    Color(0xFFB5523A),
   ]),
   cornerCarver('Corner Carver', Icons.turn_right_rounded, [
-    Color(0xFFFF7AC6),
-    Color(0xFF8A5CFF),
+    Color(0xFF7FE0F0),
+    Color(0xFF0E8FB0),
   ]),
   everydayDriver('Everyday Driver', Icons.directions_car_filled_rounded, [
-    Color(0xFFA866FA),
-    Color(0xFFE55D9F),
+    Color(0xFF9BD0DC),
+    Color(0xFF1B7C96),
   ]);
 
   const DriveBadge(this.label, this.icon, this.colors);

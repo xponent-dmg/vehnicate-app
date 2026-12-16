@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:vehnway/core/constants/app_gradients.dart';
 
-/// Circular avatar with the brand gradient ring and a soft pink glow.
+/// Circular avatar with the brand gradient ring and a soft teal glow.
 class Avatar extends StatelessWidget {
   final String? imageUrl;
   final double size;
@@ -18,7 +18,7 @@ class Avatar extends StatelessWidget {
         gradient: AppGradients.heroText,
         boxShadow: [
           BoxShadow(
-            color: AppColors.brandPink.withValues(alpha: 0.35),
+            color: AppColors.brandTeal.withValues(alpha: 0.35),
             blurRadius: 18,
           ),
         ],

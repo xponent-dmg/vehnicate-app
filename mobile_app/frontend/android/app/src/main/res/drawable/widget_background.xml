@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Near-black glass with a soft pink light behind the play button. -->
+<!-- Near-black glass with a soft teal light behind the play button. -->
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
     <item>
         <shape android:shape="rectangle">
@@ -14,8 +14,8 @@
                 android:centerX="1.0"
                 android:centerY="1.0"
                 android:gradientRadius="190dp"
-                android:startColor="#66A21CAF"
-                android:endColor="#00A21CAF"/>
+                android:startColor="#660A7791"
+                android:endColor="#000A7791"/>
             <corners android:radius="28dp"/>
             <stroke android:width="1dp" android:color="#1FFFFFFF"/>
         </shape>

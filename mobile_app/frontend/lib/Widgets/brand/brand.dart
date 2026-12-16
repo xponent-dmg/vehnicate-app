@@ -1,6 +1,6 @@
 // Shared building blocks for the vehnicate.com look:
 // glowing orb background with a faint grid, gradient headline text,
-// mono uppercase eyebrow labels, and pill CTA buttons with a pink glow.
+// mono uppercase eyebrow labels, and pill CTA buttons with a teal glow.
 
 import 'dart:ui';
 
@@ -67,15 +67,19 @@ class BrandBackground extends StatelessWidget {
             const Positioned.fill(
               child: IgnorePointer(child: CustomPaint(painter: _GridPainter())),
             ),
-          const Positioned(
-            top: -120,
-            right: -110,
-            child: _Orb(size: 380, color: Color(0xFF8A2BE2), opacity: 0.14),
+          Positioned(
+            top: -190,
+            right: -190,
+            child: _Orb(
+              size: 460,
+              color: const Color(0xFF3A8299),
+              opacity: AppColors.isLight ? 0.16 : 0.38,
+            ),
           ),
           const Positioned(
             bottom: -140,
             left: -120,
-            child: _Orb(size: 300, color: Color(0xFFCE397E), opacity: 0.0),
+            child: _Orb(size: 300, color: Color(0xFF1583A0), opacity: 0.0),
           ),
           Positioned.fill(child: child),
         ],
@@ -124,7 +128,7 @@ class _GridPainter extends CustomPainter {
         final d = (Offset(x, y) - center).distance / radius;
         final a = (1 - d).clamp(0.0, 1.0) * 0.10;
         if (a <= 0.005) continue;
-        paint.color = const Color(0xFF9333EA).withValues(alpha: a);
+        paint.color = const Color(0xFF1583A0).withValues(alpha: a);
         canvas.drawLine(Offset(x, y), Offset(x + step, y), paint);
         canvas.drawLine(Offset(x, y), Offset(x, y + step), paint);
       }
@@ -135,7 +139,7 @@ class _GridPainter extends CustomPainter {
   bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
 
-/// Text painted with the hero violet → pink gradient.
+/// Text painted with the hero teal gradient.
 class GradientText extends StatelessWidget {
   final String text;
   final TextStyle style;
@@ -157,14 +161,14 @@ class GradientText extends StatelessWidget {
   }
 }
 
-/// Mono uppercase pill with a glowing pink dot (.eyebrow-pill).
+/// Mono uppercase pill with a glowing teal dot (.eyebrow-pill).
 class EyebrowPill extends StatelessWidget {
   final String text;
   final Color dotColor;
   const EyebrowPill(
     this.text, {
     super.key,
-    this.dotColor = const Color(0xFFDD4C98),
+    this.dotColor = const Color(0xFF2A9DB7),
   });
 
   @override
@@ -203,7 +207,7 @@ class EyebrowPill extends StatelessWidget {
 class SectionLabel extends StatelessWidget {
   final String text;
   final Color color;
-  const SectionLabel(this.text, {super.key, this.color = AppColors.labelLilac});
+  const SectionLabel(this.text, {super.key, this.color = AppColors.labelTeal});
 
   @override
   Widget build(BuildContext context) {
@@ -214,7 +218,7 @@ class SectionLabel extends StatelessWidget {
   }
 }
 
-/// Primary pill button with the CTA gradient and pink glow (.hero-primary).
+/// Primary pill button with the CTA gradient and teal glow (.hero-primary).
 class BrandButton extends StatelessWidget {
   final String label;
   final VoidCallback? onPressed;
@@ -257,7 +261,7 @@ class BrandButton extends StatelessWidget {
                   ? null
                   : [
                     BoxShadow(
-                      color: AppColors.brandPink.withValues(alpha: 0.30),
+                      color: AppColors.brandTeal.withValues(alpha: 0.30),
                       blurRadius: 30,
                       offset: const Offset(0, 8),
                     ),
@@ -329,7 +333,7 @@ class GlassCard extends StatelessWidget {
             glow
                 ? [
                   BoxShadow(
-                    color: const Color(0xFF712E9F).withValues(alpha: 0.25),
+                    color: const Color(0xFF0A6F89).withValues(alpha: 0.25),
                     blurRadius: 40,
                     offset: const Offset(0, 18),
                   ),

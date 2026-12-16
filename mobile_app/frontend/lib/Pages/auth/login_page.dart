@@ -272,7 +272,7 @@ class _LoginPageState extends State<LoginPage> {
                           focusedBorder: OutlineInputBorder(
                             borderRadius: BorderRadius.circular(16),
                             borderSide: const BorderSide(
-                              color: AppColors.brandPinkSoft,
+                              color: AppColors.brandTealSoft,
                             ),
                           ),
                           filled: true,
@@ -332,7 +332,7 @@ class _LoginPageState extends State<LoginPage> {
                           focusedBorder: OutlineInputBorder(
                             borderRadius: BorderRadius.circular(16),
                             borderSide: const BorderSide(
-                              color: AppColors.brandPinkSoft,
+                              color: AppColors.brandTealSoft,
                             ),
                           ),
                           filled: true,
@@ -362,7 +362,7 @@ class _LoginPageState extends State<LoginPage> {
                           'Forgot Password?',
                           style: TextStyle(
                             fontSize: 13,
-                            color: AppColors.heroPink,
+                            color: AppColors.heroTeal,
                             fontWeight: FontWeight.w500,
                           ),
                         ),
@@ -402,7 +402,7 @@ class _LoginPageState extends State<LoginPage> {
                           child: Text(
                             'Sign up',
                             style: const TextStyle(
-                              color: AppColors.heroPink,
+                              color: AppColors.heroTeal,
                               fontWeight: FontWeight.w600,
                             ),
                           ),

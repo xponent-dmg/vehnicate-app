@@ -168,8 +168,8 @@ class _OnboardingCard extends StatelessWidget {
                     shape: BoxShape.circle,
                     gradient: RadialGradient(
                       colors: [
-                        Color(0x4D9137CB),
-                        Color(0x14BE326C),
+                        Color(0x4D1583A0),
+                        Color(0x140A7791),
                         Color(0x00000000),
                       ],
                       stops: [0, 0.46, 0.72],
@@ -185,7 +185,7 @@ class _OnboardingCard extends StatelessWidget {
                     border: Border.all(color: AppColors.borderStrong),
                     boxShadow: [
                       BoxShadow(
-                        color: const Color(0xFF712E9F).withValues(alpha: 0.4),
+                        color: const Color(0xFF0A6F89).withValues(alpha: 0.4),
                         blurRadius: 42,
                         offset: const Offset(0, 22),
                       ),

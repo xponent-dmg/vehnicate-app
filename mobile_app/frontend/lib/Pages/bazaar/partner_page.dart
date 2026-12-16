@@ -198,7 +198,7 @@ class EllarBalance extends StatelessWidget {
         children: [
           const Icon(
             Icons.water_drop_rounded,
-            color: AppColors.heroPink,
+            color: AppColors.heroTeal,
             size: 17,
           ),
           const SizedBox(width: 6),
@@ -459,7 +459,7 @@ class _ConfirmDialog extends StatelessWidget {
       ),
       FilledButton(
         style: FilledButton.styleFrom(
-          backgroundColor: AppColors.brandPink,
+          backgroundColor: AppColors.brandTeal,
           foregroundColor: Colors.white,
         ),
         onPressed: () => Navigator.pop(context, true),

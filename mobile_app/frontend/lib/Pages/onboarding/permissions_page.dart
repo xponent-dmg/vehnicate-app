@@ -18,8 +18,8 @@ class PermissionsPage extends StatelessWidget {
             end: Alignment.bottomRight,
             colors: [
               AppColors.deepBlueBackground,
-              Color(0xFF07040C),
-              Color(0xFF1A0726),
+              Color(0xFF03080B),
+              Color(0xFF06202A),
             ],
           ),
         ),

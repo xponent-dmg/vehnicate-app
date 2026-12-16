@@ -17,7 +17,7 @@ class StatsStrip extends StatelessWidget {
         Expanded(
           child: _StatTile(
             icon: Icons.route_rounded,
-            color: const Color(0xFFC587F0),
+            color: const Color(0xFF6FBBCD),
             value: km,
             unit: 'km',
             label: 'Covered',
@@ -27,7 +27,7 @@ class StatsStrip extends StatelessWidget {
         Expanded(
           child: _StatTile(
             icon: Icons.water_drop_rounded,
-            color: const Color(0xFFE779AE),
+            color: const Color(0xFF3FB0C9),
             value: '${(user?.liquidEllar ?? 0).floor()}',
             label: 'Liquid Ellar',
           ),
@@ -177,8 +177,8 @@ class PillBarChart extends StatelessWidget {
                             begin: Alignment.bottomCenter,
                             end: Alignment.topCenter,
                             colors: [
-                              AppColors.brandPurpleSoft,
-                              AppColors.brandPinkSoft,
+                              AppColors.brandBlueSoft,
+                              AppColors.brandTealSoft,
                             ],
                           ),
                         ),
@@ -236,7 +236,7 @@ class _QuickActionButton extends StatelessWidget {
                 color: AppColors.cardFill,
                 border: Border.all(color: AppColors.cardBorder),
               ),
-              child: Icon(a.icon, color: AppColors.lightPurple, size: 24),
+              child: Icon(a.icon, color: AppColors.lightTeal, size: 24),
             ),
             const SizedBox(height: 8),
             Text(
@@ -278,7 +278,7 @@ class SectionHeader extends StatelessWidget {
               child: Text(
                 action!,
                 style: const TextStyle(
-                  color: AppColors.heroPink,
+                  color: AppColors.heroTeal,
                   fontSize: 13,
                   fontWeight: FontWeight.w500,
                 ),

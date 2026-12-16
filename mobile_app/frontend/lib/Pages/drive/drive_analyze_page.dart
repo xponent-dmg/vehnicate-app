@@ -19,9 +19,9 @@ class DriveAnalyzeConstants {
   // Colors
   // static const Color primaryBackground = Color(0xFF01010D);
   static Color get cardBackground => AppColors.background;
-  static const Color accentPurple = AppColors.mutedPurple;
-  static const Color lightPurple = AppColors.vividPurple;
-  static const Color darkPurple = AppColors.deepPurpleAccent;
+  static const Color accentTeal = AppColors.mutedTeal;
+  static const Color lightTeal = AppColors.vividTeal;
+  static const Color darkTeal = AppColors.deepTealAccent;
   static const Color dividerColor = Color(0x33B0A4AD);
   static const Color successGreen = AppColors.success;
   static const Color warningRed = AppColors.danger;
@@ -461,7 +461,7 @@ class DriveTile extends StatelessWidget {
               height: 52,
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(14),
-                color: AppColors.heroPink.withValues(alpha: 0.10),
+                color: AppColors.heroTeal.withValues(alpha: 0.10),
               ),
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
@@ -474,7 +474,7 @@ class DriveTile extends StatelessWidget {
                   Text(
                     DateFormat('EEE').format(start).toUpperCase(),
                     style: const TextStyle(
-                      color: AppColors.heroPink,
+                      color: AppColors.heroTeal,
                       fontSize: 10,
                       fontWeight: FontWeight.w600,
                       letterSpacing: 0.6,

@@ -70,7 +70,7 @@ class MonthCard extends StatelessWidget {
   final MonthSummary month;
   final double progress;
 
-  static const _colors = [Color(0xFFB98CFF), Color(0xFFF0569F)];
+  static const _colors = [Color(0xFF9BD8E6), Color(0xFF1F9DBA)];
 
   @override
   Widget build(BuildContext context) {
@@ -138,7 +138,7 @@ class ParkedCard extends StatelessWidget {
   final Vehicle? vehicle;
   final double progress;
 
-  static const _colors = [Color(0xFF8FA8FF), Color(0xFFB05CFF)];
+  static const _colors = [Color(0xFFA8C4CE), Color(0xFF2C7F96)];
 
   @override
   Widget build(BuildContext context) => WrappedLayout(
@@ -209,7 +209,7 @@ class _Ground extends CustomPainter {
     canvas.drawOval(
       spot,
       Paint()
-        ..color = const Color(0x8C9A4DFF)
+        ..color = const Color(0x8C2C93AA)
         ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 20),
     );
   }

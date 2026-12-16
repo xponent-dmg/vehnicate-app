@@ -5,9 +5,9 @@ class ProfileConstants {
   // Colors
   static const Color primaryBackground = AppColors.deepBlack;
   static Color get cardBackground => AppColors.darkBackground;
-  static const Color accentPurple = AppColors.mutedPurple;
-  static const Color lightPurple = AppColors.vividPurple;
-  static const Color darkPurple = AppColors.deepPurpleAccent;
+  static const Color accentTeal = AppColors.mutedTeal;
+  static const Color lightTeal = AppColors.vividTeal;
+  static const Color darkTeal = AppColors.deepTealAccent;
   static const Color logoutRed = AppColors.logout;
   static const Color deleteRed = AppColors.delete;
   static Color get dividerColor => AppColors.divider;

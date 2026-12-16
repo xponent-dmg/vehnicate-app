@@ -770,7 +770,7 @@ class _HomeStats extends StatelessWidget {
             Expanded(
               child: StatTile(
                 icon: Icons.water_drop_outlined,
-                iconColor: AppColors.heroPink,
+                iconColor: AppColors.heroTeal,
                 label: 'Liquid Ellar',
                 value: '${(user?.liquidEllar ?? 0).floor()}',
               ),
@@ -779,7 +779,7 @@ class _HomeStats extends StatelessWidget {
             Expanded(
               child: StatTile(
                 icon: Icons.ac_unit_rounded,
-                iconColor: AppColors.lightPurple,
+                iconColor: AppColors.lightTeal,
                 label: 'Frozen Ellar',
                 value: '${user?.frozenEllar ?? 0}',
               ),

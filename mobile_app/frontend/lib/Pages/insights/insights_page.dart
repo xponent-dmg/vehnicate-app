@@ -317,7 +317,7 @@ class _OverviewState extends State<_Overview> {
             Expanded(
               child: StatTile(
                 icon: Icons.toll_rounded,
-                iconColor: AppColors.heroPink,
+                iconColor: AppColors.heroTeal,
                 label: 'Ellars earned',
                 value: '$rangeEllars',
               ),
@@ -362,7 +362,7 @@ class _MetricToggle extends StatelessWidget {
             label,
             style: TextStyle(
               fontSize: 12.5,
-              color: active ? AppColors.heroPink : AppColors.textMuted,
+              color: active ? AppColors.heroTeal : AppColors.textMuted,
               fontWeight: active ? FontWeight.w600 : FontWeight.w400,
             ),
           ),
@@ -497,7 +497,7 @@ class _RewardsState extends State<_Rewards> {
             Expanded(
               child: StatTile(
                 icon: Icons.water_drop_outlined,
-                iconColor: AppColors.heroPink,
+                iconColor: AppColors.heroTeal,
                 label: 'Liquid Ellar',
                 value: '${(user?.liquidEllar ?? 0).floor()}',
               ),
@@ -506,7 +506,7 @@ class _RewardsState extends State<_Rewards> {
             Expanded(
               child: StatTile(
                 icon: Icons.ac_unit_rounded,
-                iconColor: AppColors.lightPurple,
+                iconColor: AppColors.lightTeal,
                 label: 'Frozen Ellar',
                 value: '${user?.frozenEllar ?? 0}',
               ),
@@ -561,8 +561,8 @@ class _RewardsState extends State<_Rewards> {
                             titlesData: const FlTitlesData(show: false),
                             lineTouchData: const LineTouchData(enabled: false),
                             lineBarsData: [
-                              _line(liquidSpots, AppColors.heroPink),
-                              _line(frozenSpots, AppColors.lightPurple),
+                              _line(liquidSpots, AppColors.heroTeal),
+                              _line(frozenSpots, AppColors.lightTeal),
                             ],
                           ),
                         ),
@@ -571,9 +571,9 @@ class _RewardsState extends State<_Rewards> {
               Row(
                 children: [
                   const SizedBox(width: 4),
-                  _LegendDot(color: AppColors.heroPink, label: 'Liquid'),
+                  _LegendDot(color: AppColors.heroTeal, label: 'Liquid'),
                   const SizedBox(width: 16),
-                  _LegendDot(color: AppColors.lightPurple, label: 'Frozen'),
+                  _LegendDot(color: AppColors.lightTeal, label: 'Frozen'),
                   const Spacer(),
                   Text(
                     '${trend.length} drives',

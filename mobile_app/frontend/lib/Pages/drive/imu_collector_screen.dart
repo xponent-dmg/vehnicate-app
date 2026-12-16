@@ -337,7 +337,7 @@ class _ImuCollectorState extends State<ImuCollector>
           boxShadow: [
             if (isCollecting)
               BoxShadow(
-                color: AppColors.brandPink.withValues(alpha: 0.45),
+                color: AppColors.brandTeal.withValues(alpha: 0.45),
                 blurRadius: 50,
               ),
           ],

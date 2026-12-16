@@ -89,7 +89,7 @@ class _LeaderboardSectionState extends State<LeaderboardSection> {
                           r == _region
                               ? const Icon(
                                 Icons.check_rounded,
-                                color: AppColors.heroPink,
+                                color: AppColors.heroTeal,
                               )
                               : null,
                       onTap: () => Navigator.pop(ctx, r),
@@ -284,7 +284,7 @@ class _EntryRow extends StatelessWidget {
               '${entry.rank}',
               style: TextStyle(
                 color:
-                    entry.rank == 1 ? AppColors.heroPink : AppColors.textMuted,
+                    entry.rank == 1 ? AppColors.heroTeal : AppColors.textMuted,
                 fontSize: 14,
                 fontWeight: FontWeight.w500,
                 fontFeatures: const [FontFeature.tabularFigures()],

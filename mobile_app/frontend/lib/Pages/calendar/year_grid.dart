@@ -14,10 +14,10 @@ class GridColors {
   static const dark = GridColors(
     Color(0x1FFFFFFF),
     [
-      Color(0xFF5A2A8C),
-      Color(0xFF9A3BC0),
-      Color(0xFFE0529F),
-      Color(0xFFFF9CCB),
+      Color(0xFF0B4254),
+      Color(0xFF137590),
+      Color(0xFF3DB0CA),
+      Color(0xFFB5EAF4),
     ],
     Color(0xB8FFFFFF),
     Colors.white,
@@ -28,10 +28,10 @@ class GridColors {
           ? const GridColors(
             Color(0x14000000),
             [
-              Color(0xFFF2BFDD),
-              Color(0xFFE779B4),
-              Color(0xFFB63AA0),
-              Color(0xFF6A1B9A),
+              Color(0xFFBFE0E8),
+              Color(0xFF6DB9CB),
+              Color(0xFF1D86A0),
+              Color(0xFF013F52),
             ],
             Color(0xFF6B6B76),
             Color(0xFF111114),

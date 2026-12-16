@@ -481,7 +481,7 @@ class _ProfilePageState extends State<ProfilePage> {
                               shape: const CircleBorder(
                                 side: BorderSide(color: Colors.black, width: 3),
                               ),
-                              color: AppColors.brandPink,
+                              color: AppColors.brandTeal,
                               child: InkWell(
                                 customBorder: const CircleBorder(),
                                 onTap: _pickAndUploadImage,
@@ -710,7 +710,7 @@ class _Row extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final accent = danger ? AppColors.error : AppColors.lightPurple;
+    final accent = danger ? AppColors.error : AppColors.lightTeal;
     return InkWell(
       onTap: onTap,
       child: Padding(

@@ -16,7 +16,7 @@ class YearCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) => WrappedLayout(
     progress: progress,
-    colors: const [Color(0xFFFF8CC6), Color(0xFF9A4DFF)],
+    colors: const [Color(0xFF9BD8E6), Color(0xFF2C93AA)],
     corner:
         year.year == year.today.year
             ? 'Until ${DateFormat('d MMM').format(year.today)}'

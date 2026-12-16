@@ -161,7 +161,7 @@ class _WrappedPageState extends State<WrappedPage>
                         decoration: BoxDecoration(
                           color:
                               i == _current
-                                  ? AppColors.heroPink
+                                  ? AppColors.heroTeal
                                   : AppColors.borderStrong,
                           borderRadius: BorderRadius.circular(3),
                         ),

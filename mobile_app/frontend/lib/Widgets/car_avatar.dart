@@ -228,10 +228,10 @@ class _AvatarTile extends StatelessWidget {
           borderRadius: BorderRadius.circular(16),
           color:
               selected
-                  ? AppColors.brandPink.withValues(alpha: 0.16)
+                  ? AppColors.brandTeal.withValues(alpha: 0.16)
                   : AppColors.cardFill,
           border: Border.all(
-            color: selected ? AppColors.brandPinkSoft : AppColors.border,
+            color: selected ? AppColors.brandTealSoft : AppColors.border,
             width: selected ? 1.5 : 1,
           ),
         ),
