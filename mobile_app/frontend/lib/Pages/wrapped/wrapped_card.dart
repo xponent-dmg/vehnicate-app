@@ -6,29 +6,77 @@ import 'package:latlong2/latlong.dart' show LatLng;
 import 'package:vehnway/Widgets/brand/brand.dart';
 import 'package:vehnway/models/trip_summary.dart';
 
-/// Drive Wrapped: one trip as a story-sized picture. Always drawn at [size]
-/// with its own dark colours, so the shared image is the same from any phone
-/// and theme. [progress] plays it in, from 0 to 1.
+/// Drive Wrapped: one trip as a story-sized picture.
 class WrappedCard extends StatelessWidget {
   const WrappedCard({super.key, required this.trip, this.progress = 1});
   final TripSummary trip;
   final double progress;
+
+  @override
+  Widget build(BuildContext context) {
+    final badge = trip.badge;
+    return WrappedLayout(
+      progress: progress,
+      colors: badge.colors,
+      corner: DateFormat('EEE, d MMM').format(trip.start),
+      picture:
+          (drawn) => CustomPaint(
+            painter: _RoutePainter(trip.route, badge.colors, drawn),
+          ),
+      icon: badge.icon,
+      title: badge.label,
+      subtitle: badge.reason(trip),
+      km: trip.distanceKm,
+      smoothness: trip.smoothness,
+      stats: [
+        ('Time', wrappedDuration(trip.duration)),
+        ('Average', '${trip.avgSpeedKmh.round()} km/h'),
+        if (trip.topSpeedKmh case final top?)
+          ('Top speed', '${top.round()} km/h'),
+        if (trip.harshBrakes case final brakes?) ('Harsh brakes', '$brakes'),
+        if (trip.sharpTurns case final turns?) ('Sharp turns', '$turns'),
+        if (trip.roughSpots case final rough?) ('Rough spots', '$rough'),
+      ],
+    );
+  }
+}
+
+/// What every Drive Wrapped card looks like. Always drawn at [size] with its
+/// own dark colours, so the shared image is the same from any phone and theme.
+class WrappedLayout extends StatelessWidget {
+  const WrappedLayout({
+    super.key,
+    required this.progress,
+    required this.colors,
+    required this.corner,
+    required this.picture,
+    required this.icon,
+    required this.title,
+    required this.subtitle,
+    required this.km,
+    required this.stats,
+    this.smoothness,
+  });
+
+  /// Plays the card in, from 0 to 1.
+  final double progress;
+  final List<Color> colors;
+  final String corner;
+
+  /// Gets how much of it to draw, from 0 to 1.
+  final Widget Function(double drawn) picture;
+  final IconData icon;
+  final String title;
+  final String subtitle;
+  final double km;
+  final List<(String, String)> stats;
+  final int? smoothness;
 
   /// Three times this is 1080 x 1920, the size of a story.
   static const size = Size(360, 640);
 
   @override
   Widget build(BuildContext context) {
-    final badge = trip.badge;
-    final stats = [
-      ('Time', _duration(trip.duration)),
-      ('Average', '${trip.avgSpeedKmh.round()} km/h'),
-      if (trip.topSpeedKmh case final top?)
-        ('Top speed', '${top.round()} km/h'),
-      if (trip.harshBrakes case final brakes?) ('Harsh brakes', '$brakes'),
-      if (trip.sharpTurns case final turns?) ('Sharp turns', '$turns'),
-      if (trip.roughSpots case final rough?) ('Rough spots', '$rough'),
-    ];
     final drawn = Curves.easeInOutCubic.transform(
       (progress / 0.75).clamp(0, 1),
     );
@@ -43,15 +91,13 @@ class WrappedCard extends StatelessWidget {
           decoration: const BoxDecoration(color: Color(0xFF08070C)),
           child: Stack(
             children: [
-              Positioned.fill(child: CustomPaint(painter: _Glow(badge.colors))),
+              Positioned.fill(child: CustomPaint(painter: _Glow(colors))),
               Positioned(
                 left: 34,
                 right: 34,
                 top: 78,
                 height: 196,
-                child: CustomPaint(
-                  painter: _RoutePainter(trip.route, badge.colors, drawn),
-                ),
+                child: picture(drawn),
               ),
               Padding(
                 padding: const EdgeInsets.fromLTRB(26, 26, 26, 24),
@@ -69,9 +115,12 @@ class WrappedCard extends StatelessWidget {
                         ),
                         Expanded(
                           child: Text(
-                            DateFormat('EEE, d MMM').format(trip.start),
+                            corner,
                             textAlign: TextAlign.end,
-                            style: const TextStyle(color: _soft, fontSize: 13),
+                            style: const TextStyle(
+                              color: wrappedSoft,
+                              fontSize: 13,
+                            ),
                           ),
                         ),
                       ],
@@ -82,11 +131,11 @@ class WrappedCard extends StatelessWidget {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Icon(badge.icon, color: badge.colors.first, size: 26),
+                          Icon(icon, color: colors.first, size: 26),
                           const SizedBox(height: 8),
                           FittedBox(
                             child: Text(
-                              badge.label,
+                              title,
                               style: BrandText.display(
                                 size: 37,
                                 color: Colors.white,
@@ -95,8 +144,11 @@ class WrappedCard extends StatelessWidget {
                           ),
                           const SizedBox(height: 5),
                           Text(
-                            badge.reason(trip),
-                            style: const TextStyle(color: _soft, fontSize: 14),
+                            subtitle,
+                            style: const TextStyle(
+                              color: wrappedSoft,
+                              fontSize: 14,
+                            ),
                           ),
                         ],
                       ),
@@ -111,9 +163,7 @@ class WrappedCard extends StatelessWidget {
                             fit: BoxFit.scaleDown,
                             child: Text.rich(
                               TextSpan(
-                                text: (trip.distanceKm * drawn).toStringAsFixed(
-                                  1,
-                                ),
+                                text: (km * drawn).toStringAsFixed(1),
                                 style: BrandText.metric(
                                   size: 58,
                                   color: Colors.white,
@@ -123,7 +173,7 @@ class WrappedCard extends StatelessWidget {
                                     text: ' km',
                                     style: TextStyle(
                                       fontSize: 19,
-                                      color: _soft,
+                                      color: wrappedSoft,
                                       letterSpacing: 0,
                                     ),
                                   ),
@@ -132,11 +182,11 @@ class WrappedCard extends StatelessWidget {
                             ),
                           ),
                         ),
-                        if (trip.smoothness case final score?)
+                        if (smoothness case final score?)
                           _Smoothness(
                             score: score,
                             shown: drawn,
-                            colors: badge.colors,
+                            colors: colors,
                           ),
                       ],
                     ),
@@ -166,9 +216,9 @@ class WrappedCard extends StatelessWidget {
   }
 }
 
-const _soft = Color(0xB8FFFFFF);
+const wrappedSoft = Color(0xB8FFFFFF);
 
-String _duration(Duration d) {
+String wrappedDuration(Duration d) {
   final m = d.inMinutes;
   return m < 60 ? '$m min' : '${m ~/ 60} h ${m % 60} min';
 }
@@ -195,7 +245,7 @@ class _Stat extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 2),
-        Text(label, style: const TextStyle(color: _soft, fontSize: 12)),
+        Text(label, style: const TextStyle(color: wrappedSoft, fontSize: 12)),
       ],
     ),
   );
@@ -231,7 +281,10 @@ class _Smoothness extends StatelessWidget {
         ),
       ),
       const SizedBox(height: 6),
-      const Text('Smoothness', style: TextStyle(color: _soft, fontSize: 12)),
+      const Text(
+        'Smoothness',
+        style: TextStyle(color: wrappedSoft, fontSize: 12),
+      ),
     ],
   );
 }

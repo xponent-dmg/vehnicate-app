@@ -1,20 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:vehnway/Pages/wrapped/wrapped_page.dart';
 import 'package:vehnway/Widgets/brand/brand.dart';
-import 'package:vehnway/models/trip_summary.dart';
 
 /// Opens Drive Wrapped. Brighter than the cards around it, in both themes, so
 /// people notice it.
 class WrappedBanner extends StatelessWidget {
-  const WrappedBanner({
-    super.key,
-    required this.trips,
-    required this.subtitle,
-    this.sample = false,
-  });
-  final List<TripSummary> trips;
+  const WrappedBanner({super.key, required this.subtitle, this.card});
   final String subtitle;
-  final bool sample;
+
+  /// The card to open. Without one, the banner only shows its text.
+  final Widget Function(double progress)? card;
 
   static const _radius = BorderRadius.all(Radius.circular(24));
 
@@ -44,12 +39,14 @@ class WrappedBanner extends StatelessWidget {
         ),
         child: InkWell(
           onTap:
-              () => Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (_) => WrappedPage(trips: trips, sample: sample),
-                ),
-              ),
+              card == null
+                  ? null
+                  : () => Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => WrappedPage(cards: [card!]),
+                    ),
+                  ),
           child: CustomPaint(
             painter: const _RouteLine(),
             child: Padding(

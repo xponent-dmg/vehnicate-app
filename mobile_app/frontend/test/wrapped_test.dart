@@ -4,11 +4,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:latlong2/latlong.dart';
-import 'package:vehnway/Pages/wrapped/sample_trips.dart';
-import 'package:vehnway/Pages/wrapped/wrapped_banner.dart';
+import 'package:vehnway/Pages/wrapped/month_card.dart';
 import 'package:vehnway/Pages/wrapped/wrapped_card.dart';
 import 'package:vehnway/Pages/wrapped/wrapped_page.dart';
+import 'package:vehnway/models/drive_model.dart';
+import 'package:vehnway/models/month_summary.dart';
 import 'package:vehnway/models/trip_summary.dart';
+
+import 'sample_trips.dart';
 
 TripSummary _trip({
   double km = 12,
@@ -81,7 +84,16 @@ void main() {
     t.view.physicalSize = const Size(400, 860);
     t.view.devicePixelRatio = 1;
     addTearDown(t.view.reset);
-    await t.pumpWidget(MaterialApp(home: WrappedPage(trips: sampleTrips)));
+    await t.pumpWidget(
+      MaterialApp(
+        home: WrappedPage(
+          cards: [
+            for (final t in sampleTrips)
+              (p) => WrappedCard(trip: t, progress: p),
+          ],
+        ),
+      ),
+    );
     await t.pumpAndSettle();
     expect(find.text('Smooth Operator'), findsOneWidget);
     await t.drag(find.byType(PageView), const Offset(-330, 0));
@@ -89,28 +101,64 @@ void main() {
     expect(find.text('Long Hauler').hitTestable(), findsOneWidget);
   });
 
-  testWidgets('the banner fits a small phone with large text', (t) async {
-    t.view.physicalSize = const Size(320, 600);
+  Drive drive(DateTime start, {double km = 5, int minutes = 30}) => Drive(
+    tripId: '$start',
+    vehicleId: 1,
+    startTime: start,
+    endTime: start.add(Duration(minutes: minutes)),
+    distance: km,
+  );
+  final now = DateTime(2026, 12, 16, 18);
+
+  test('a month counts only its own drives, by Indian time', () {
+    final month = MonthSummary.of([
+      // 00:30 on 1 December in India.
+      drive(DateTime.utc(2026, 11, 30, 19), km: 4),
+      // 23:30 on 30 November in India.
+      drive(DateTime.utc(2026, 11, 30, 18), km: 90),
+      drive(DateTime.utc(2025, 12, 5), km: 90),
+      drive(DateTime.utc(2026, 12, 5, 4), km: 10, minutes: 60),
+      drive(DateTime.utc(2026, 12, 5, 9), km: 6),
+    ], now);
+    expect([month.drives, month.km, month.daysDriven], [3, 20.0, 2]);
+    expect([month.longestKm, month.biggestDay], [10.0, 5]);
+    expect(month.time, const Duration(hours: 2));
+    expect(month.avgSpeedKmh, 10);
+    expect([month.kmByDay.length, month.kmByDay.first], [31, 4.0]);
+  });
+
+  testWidgets('the banner opens this month, on a small phone with large text', (
+    t,
+  ) async {
+    t.view.physicalSize = const Size(320, 640);
     t.view.devicePixelRatio = 1;
     addTearDown(t.view.reset);
-    await t.pumpWidget(
+    Future<void> show(List<Drive> drives) => t.pumpWidget(
       MaterialApp(
         home: MediaQuery(
-          data: const MediaQueryData(textScaler: TextScaler.linear(1.6)),
-          child: ListView(
-            children: [
-              WrappedBanner(
-                trips: sampleTrips,
-                subtitle: 'See this trip as a card to share',
-              ),
-            ],
+          data: const MediaQueryData(
+            size: Size(320, 640),
+            textScaler: TextScaler.linear(1.6),
           ),
+          child: ListView(children: [MonthBanner(drives: drives, now: now)]),
         ),
       ),
     );
+
+    await show([drive(DateTime.utc(2026, 11, 8))]);
+    expect(find.text('Take a drive to start December'), findsOneWidget);
+    await t.tap(find.text('Drive Wrapped'));
+    await t.pumpAndSettle();
+    expect(find.byType(WrappedPage), findsNothing);
+
+    await show([drive(DateTime.utc(2026, 12, 8), km: 0)]);
+    expect(find.text('Your December card is on its way'), findsOneWidget);
+
+    await show([drive(DateTime.utc(2026, 12, 8))]);
     expect(t.takeException(), isNull);
     await t.tap(find.text('Drive Wrapped'));
     await t.pumpAndSettle();
-    expect(find.byType(WrappedPage), findsOneWidget);
+    expect(t.takeException(), isNull);
+    expect(find.text('1 drive so far'), findsOneWidget);
   });
 }

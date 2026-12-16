@@ -5,20 +5,17 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
-import 'package:vehnway/Pages/wrapped/wrapped_card.dart';
 import 'package:vehnway/Widgets/brand/brand.dart';
 import 'package:vehnway/Widgets/custom_snackbar.dart';
 import 'package:vehnway/core/constants/app_gradients.dart';
-import 'package:vehnway/models/trip_summary.dart';
 import 'package:vehnway/utils/app_logger.dart';
 
 /// Drive Wrapped cards to swipe through and share as pictures.
 class WrappedPage extends StatefulWidget {
-  const WrappedPage({super.key, required this.trips, this.sample = false});
-  final List<TripSummary> trips;
+  const WrappedPage({super.key, required this.cards});
 
-  /// Made-up trips, so say so.
-  final bool sample;
+  /// Each builds a card, given how far it has played in, from 0 to 1.
+  final List<Widget Function(double progress)> cards;
 
   @override
   State<WrappedPage> createState() => _WrappedPageState();
@@ -31,7 +28,7 @@ class _WrappedPageState extends State<WrappedPage>
     vsync: this,
     duration: const Duration(milliseconds: 2400),
   );
-  late final _keys = [for (final _ in widget.trips) GlobalKey()];
+  late final _keys = [for (final _ in widget.cards) GlobalKey()];
   int _current = 0;
   bool _sharing = false;
 
@@ -112,21 +109,13 @@ class _WrappedPageState extends State<WrappedPage>
                       style: BrandText.display(size: 24),
                     ),
                   ),
-                  if (widget.sample)
-                    Text(
-                      'Sample trips',
-                      style: TextStyle(
-                        color: AppColors.textMuted,
-                        fontSize: 13,
-                      ),
-                    ),
                 ],
               ),
             ),
             Expanded(
               child: PageView.builder(
                 controller: _pages,
-                itemCount: widget.trips.length,
+                itemCount: widget.cards.length,
                 onPageChanged: (page) {
                   setState(() => _current = page);
                   _replay();
@@ -144,9 +133,8 @@ class _WrappedPageState extends State<WrappedPage>
                             child: AnimatedBuilder(
                               animation: _play,
                               builder:
-                                  (context, _) => WrappedCard(
-                                    trip: widget.trips[i],
-                                    progress: i == _current ? _play.value : 0,
+                                  (context, _) => widget.cards[i](
+                                    i == _current ? _play.value : 0,
                                   ),
                             ),
                           ),
@@ -155,13 +143,13 @@ class _WrappedPageState extends State<WrappedPage>
                     ),
               ),
             ),
-            if (widget.trips.length > 1)
+            if (widget.cards.length > 1)
               Padding(
                 padding: const EdgeInsets.only(top: 14),
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    for (var i = 0; i < widget.trips.length; i++)
+                    for (var i = 0; i < widget.cards.length; i++)
                       AnimatedContainer(
                         duration: const Duration(milliseconds: 200),
                         margin: const EdgeInsets.symmetric(horizontal: 3),

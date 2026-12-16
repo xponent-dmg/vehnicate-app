@@ -10,6 +10,7 @@ import 'package:latlong2/latlong.dart';
 import 'package:provider/provider.dart';
 import 'package:vehnway/Pages/dashboard/widgets/home_widgets.dart';
 import 'package:vehnway/Pages/wrapped/wrapped_banner.dart';
+import 'package:vehnway/Pages/wrapped/wrapped_card.dart';
 import 'package:vehnway/Providers/vehicle_provider.dart';
 import 'package:vehnway/Widgets/brand/brand.dart';
 import 'package:vehnway/Widgets/car_avatar.dart';
@@ -181,7 +182,7 @@ class _DriveDetailsPageState extends State<DriveDetailsPage> {
             if (_summary case final summary?) ...[
               const SizedBox(height: 12),
               WrappedBanner(
-                trips: [summary],
+                card: (p) => WrappedCard(trip: summary, progress: p),
                 subtitle: 'Turn this trip into a card',
               ),
             ],

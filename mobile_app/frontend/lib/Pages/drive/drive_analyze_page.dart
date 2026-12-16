@@ -1,5 +1,4 @@
-import 'package:vehnway/Pages/wrapped/sample_trips.dart';
-import 'package:vehnway/Pages/wrapped/wrapped_banner.dart';
+import 'package:vehnway/Pages/wrapped/month_card.dart';
 import 'package:vehnway/Pages/drive/drive_details_page.dart';
 import 'package:vehnway/Widgets/car_avatar.dart';
 import 'package:vehnway/Widgets/brand/brand.dart';
@@ -124,15 +123,6 @@ class DriveAnalyzePageState extends State<DriveAnalyzePage> {
         bottom: false,
         child: Column(
           children: [
-            if (const String.fromEnvironment('ENVIRONMENT') == 'test')
-              Padding(
-                padding: const EdgeInsets.fromLTRB(20, 8, 20, 14),
-                child: WrappedBanner(
-                  trips: sampleTrips,
-                  subtitle: 'Try it with sample trips',
-                  sample: true,
-                ),
-              ),
             Expanded(
               child: Consumer<VehicleProvider>(
                 builder: (context, vehicleProvider, child) {
@@ -264,11 +254,14 @@ class DriveAnalyzePageState extends State<DriveAnalyzePage> {
                                 for (var i = 0; i < 4; i++)
                                   _buildShimmerCard(context),
                               ]
-                              : _groupedDrives(
-                                context,
-                                drives,
-                                vehicleProvider,
-                              ),
+                              : [
+                                MonthBanner(drives: rawDrives),
+                                ..._groupedDrives(
+                                  context,
+                                  drives,
+                                  vehicleProvider,
+                                ),
+                              ],
                     ),
                   );
                 },
