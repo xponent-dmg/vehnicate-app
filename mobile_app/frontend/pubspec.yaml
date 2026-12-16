@@ -93,6 +93,7 @@ dependencies:
   flutter_foreground_task: ^9.2.2
   awesome_notifications: ^0.12.1
   h3_flutter: ^0.8.0
+  share_plus: ^12.0.2
 
 dev_dependencies:
   flutter_test:
