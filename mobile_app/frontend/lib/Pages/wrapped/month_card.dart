@@ -7,15 +7,20 @@ import 'package:vehnway/Pages/dashboard/widgets/drive_starter.dart';
 import 'package:vehnway/Pages/wrapped/wrapped_banner.dart';
 import 'package:vehnway/Pages/wrapped/wrapped_card.dart';
 import 'package:vehnway/Widgets/brand/brand.dart';
+import 'package:vehnway/Widgets/car_avatar.dart';
 import 'package:vehnway/Providers/imu_collection_controller.dart';
 import 'package:vehnway/models/drive_model.dart';
 import 'package:vehnway/models/month_summary.dart';
+import 'package:vehnway/models/vehicle_model.dart';
 import 'package:vehnway/utils/ist_date_time.dart';
 
 /// Opens this month's card from the Drives list. Earlier months aren't shown.
 class MonthBanner extends StatelessWidget {
-  const MonthBanner({super.key, required this.drives, this.now});
+  const MonthBanner({super.key, required this.drives, this.vehicle, this.now});
   final List<Drive> drives;
+
+  /// The car shown when there are no drives yet.
+  final Vehicle? vehicle;
 
   /// Set in tests.
   final DateTime? now;
@@ -47,8 +52,11 @@ class MonthBanner extends StatelessWidget {
             month.hasCard
                 ? (progress) => MonthCard(month: month, progress: progress)
                 : month.drives == 0
-                ? (progress) =>
-                    ParkedCard(today: month.today, progress: progress)
+                ? (progress) => ParkedCard(
+                  today: month.today,
+                  vehicle: vehicle,
+                  progress: progress,
+                )
                 : null,
         onStartDrive: month.drives == 0 ? () => _startDrive(context) : null,
       ),
@@ -120,8 +128,14 @@ class MonthCard extends StatelessWidget {
 
 /// For a month with no drives yet: the car is asleep.
 class ParkedCard extends StatelessWidget {
-  const ParkedCard({super.key, required this.today, this.progress = 1});
+  const ParkedCard({
+    super.key,
+    required this.today,
+    this.vehicle,
+    this.progress = 1,
+  });
   final DateTime today;
+  final Vehicle? vehicle;
   final double progress;
 
   static const _colors = [Color(0xFF8FA8FF), Color(0xFFB05CFF)];
@@ -134,19 +148,29 @@ class ParkedCard extends StatelessWidget {
     picture:
         (drawn) => Stack(
           children: [
-            Positioned.fill(child: CustomPaint(painter: const _Road())),
+            const Positioned.fill(child: CustomPaint(painter: _Ground())),
             Align(
-              alignment: Alignment(drawn - 1, 0.62),
-              child: const Icon(
-                Icons.directions_car_filled_rounded,
-                size: 104,
-                color: Colors.white,
-                shadows: [Shadow(color: Color(0xFFB05CFF), blurRadius: 34)],
+              alignment: const Alignment(0, 0.9),
+              child: Opacity(
+                opacity: (drawn * 2).clamp(0, 1),
+                child: Transform.scale(
+                  scale: 0.9 + 0.1 * drawn,
+                  alignment: Alignment.bottomCenter,
+                  child: Image.asset(
+                    vehicle == null
+                        ? carAvatarOptions.first.asset
+                        : CarAvatarStore.instance.optionFor(vehicle!).asset,
+                    width: 236,
+                    height: 142,
+                    alignment: Alignment.bottomCenter,
+                    filterQuality: FilterQuality.medium,
+                  ),
+                ),
               ),
             ),
             for (final (i, size) in const [20.0, 29.0, 40.0].indexed)
               Align(
-                alignment: Alignment(0.3 + i * 0.16, -0.12 - i * 0.36),
+                alignment: Alignment(0.42 + i * 0.16, -0.5 - i * 0.24),
                 child: Opacity(
                   // One after another, once the car has stopped.
                   opacity: ((drawn - 0.7 - i * 0.1) * 10).clamp(0, 1),
@@ -171,27 +195,27 @@ class ParkedCard extends StatelessWidget {
   );
 }
 
-class _Road extends CustomPainter {
-  const _Road();
+/// Light on the ground under the car.
+class _Ground extends CustomPainter {
+  const _Ground();
 
   @override
   void paint(Canvas canvas, Size size) {
-    final line =
-        Paint()
-          ..color = const Color(0x59FFFFFF)
-          ..strokeWidth = 3
-          ..strokeCap = StrokeCap.round;
-    for (var x = 2.0; x < size.width; x += 30) {
-      canvas.drawLine(
-        Offset(x, size.height * 0.88),
-        Offset(min(x + 15, size.width), size.height * 0.88),
-        line,
-      );
-    }
+    final spot = Rect.fromCenter(
+      center: Offset(size.width / 2, size.height * 0.87),
+      width: size.width * 0.96,
+      height: 54,
+    );
+    canvas.drawOval(
+      spot,
+      Paint()
+        ..color = const Color(0x8C9A4DFF)
+        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 20),
+    );
   }
 
   @override
-  bool shouldRepaint(_Road old) => false;
+  bool shouldRepaint(_Ground old) => false;
 }
 
 class _DayBars extends CustomPainter {

@@ -255,7 +255,10 @@ class DriveAnalyzePageState extends State<DriveAnalyzePage> {
                                   _buildShimmerCard(context),
                               ]
                               : [
-                                MonthBanner(drives: rawDrives),
+                                MonthBanner(
+                                  drives: rawDrives,
+                                  vehicle: vehicleProvider.selectedVehicle,
+                                ),
                                 ..._groupedDrives(
                                   context,
                                   drives,
