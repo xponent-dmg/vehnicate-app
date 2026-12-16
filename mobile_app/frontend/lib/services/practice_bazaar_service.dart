@@ -9,6 +9,9 @@ class PracticeBazaarService implements BazaarService {
   final _coupons = <BazaarCoupon>[];
   double spent = 0;
 
+  /// Pretend Ellars, so practice also works signed out or with an empty wallet.
+  double get balance => 100 - spent;
+
   @override
   Future<List<BazaarCoupon>> fetchCoupons({int limit = 1000}) async =>
       [

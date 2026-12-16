@@ -205,7 +205,7 @@ void main() {
 
   testWidgets('practice buys and redeems without the real service', (t) async {
     final service = PracticeBazaarService();
-    await _pump(t, 20, service);
+    await _pump(t, 0, service);
     await _openPartner(t);
     await _buy(t);
     await _settle(t);

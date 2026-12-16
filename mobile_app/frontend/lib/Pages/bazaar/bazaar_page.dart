@@ -117,8 +117,9 @@ class _BazaarPageState extends State<BazaarPage>
   Widget build(BuildContext context) {
     super.build(context);
     final balance =
-        (context.watch<UserProvider>().currentUser?.liquidEllar ?? 0) -
-        (_practice ? _pretend.spent : 0);
+        _practice
+            ? _pretend.balance
+            : context.watch<UserProvider>().currentUser?.liquidEllar ?? 0;
     final coupons = _coupons ?? const <BazaarCoupon>[];
     final filter = _filter;
     final partners = partnersOffering(filter);

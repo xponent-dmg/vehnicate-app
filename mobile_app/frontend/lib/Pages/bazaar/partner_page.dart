@@ -102,8 +102,9 @@ class _PartnerPageState extends State<PartnerPage> {
     final service = widget.service;
     final practice = service is PracticeBazaarService ? service : null;
     final balance =
-        (context.watch<UserProvider>().currentUser?.liquidEllar ?? 0) -
-        (practice?.spent ?? 0);
+        practice?.balance ??
+        context.watch<UserProvider>().currentUser?.liquidEllar ??
+        0;
     return Scaffold(
       backgroundColor: AppColors.darkBackground,
       body: BrandBackground(
