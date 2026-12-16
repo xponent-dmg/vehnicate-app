@@ -72,7 +72,7 @@ class BazaarPartner {
     );
   }
 
-  static const _defaultBanner = 'assets/images/vehicles/creta23.png';
+  static const _defaultBanner = 'assets/images/vehicles/creta23.webp';
 
   final String id;
   final String name;
@@ -119,7 +119,7 @@ const kBazaarPartners = [
     name: 'Service Geni',
     about: 'Car care in Chennai',
     headline: 'Up to 10% off a car inspection',
-    bannerAsset: 'assets/images/vehicles/creta23.png',
+    bannerAsset: 'assets/images/vehicles/creta23.webp',
     markAsset: 'assets/images/partners/service_geni_mark.png',
     logoAsset: 'assets/images/partners/service_geni_logo.png',
     url: 'https://inspection.servicegeni.in',
