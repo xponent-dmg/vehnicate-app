@@ -8,6 +8,7 @@ import android.content.Context
 import android.content.Intent
 import android.os.Build
 import android.os.Bundle
+import android.util.SizeF
 import android.widget.RemoteViews
 
 /** Home screen widget: one tap opens the app straight into "Start drive". */
@@ -25,18 +26,37 @@ class StartDriveWidget : AppWidgetProvider() {
     ) = render(context, manager, id)
 
     private fun render(context: Context, manager: AppWidgetManager, id: Int) {
-        val width = manager.getAppWidgetOptions(id)
-            .getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 0)
-        // Too narrow for the label: show just the play button.
-        val layout = if (width in 1 until 170) {
-            R.layout.widget_start_drive_small
+        val views = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            // The launcher picks the largest one that fits.
+            RemoteViews(
+                mapOf(
+                    SizeF(40f, 40f) to layout(context, R.layout.widget_start_drive_small),
+                    SizeF(150f, 60f) to layout(context, R.layout.widget_start_drive),
+                    SizeF(250f, 60f) to layout(context, R.layout.widget_start_drive_wide),
+                    SizeF(150f, 140f) to layout(context, R.layout.widget_start_drive_square)
+                )
+            )
         } else {
-            R.layout.widget_start_drive
+            val options = manager.getAppWidgetOptions(id)
+            val width = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 0)
+            val height = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 0)
+            layout(
+                context,
+                when {
+                    width in 1 until 150 -> R.layout.widget_start_drive_small
+                    height >= 140 -> R.layout.widget_start_drive_square
+                    width >= 250 -> R.layout.widget_start_drive_wide
+                    else -> R.layout.widget_start_drive
+                }
+            )
         }
-        val views = RemoteViews(context.packageName, layout)
-        views.setOnClickPendingIntent(android.R.id.background, startDriveIntent(context))
         manager.updateAppWidget(id, views)
     }
+
+    private fun layout(context: Context, id: Int) =
+        RemoteViews(context.packageName, id).apply {
+            setOnClickPendingIntent(android.R.id.background, startDriveIntent(context))
+        }
 
     private fun startDriveIntent(context: Context): PendingIntent {
         val intent = Intent(context, MainActivity::class.java)

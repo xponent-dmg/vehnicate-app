@@ -8,31 +8,24 @@
     android:gravity="center_vertical"
     android:orientation="horizontal"
     android:paddingStart="20dp"
-    android:paddingEnd="12dp">
-
-    <ImageView
-        android:layout_width="wrap_content"
-        android:layout_height="32dp"
-        android:adjustViewBounds="true"
-        android:importantForAccessibility="no"
-        android:src="@drawable/widget_symbol"/>
+    android:paddingEnd="18dp">
 
     <TextView
         android:layout_width="0dp"
         android:layout_height="wrap_content"
-        android:layout_marginStart="14dp"
-        android:layout_marginEnd="8dp"
         android:layout_weight="1"
-        android:ellipsize="end"
-        android:fontFamily="sans-serif-medium"
-        android:maxLines="1"
-        android:text="@string/widget_start_drive"
+        android:lineSpacingMultiplier="0.95"
+        android:fontFamily="serif"
+        android:importantForAccessibility="no"
+        android:includeFontPadding="false"
+        android:maxLines="2"
+        android:text="@string/widget_start_drive_stacked"
         android:textColor="#FFFFFF"
-        android:textSize="16sp"/>
+        android:textSize="22dp"/>
 
     <ImageView
-        android:layout_width="46dp"
-        android:layout_height="46dp"
+        android:layout_width="52dp"
+        android:layout_height="52dp"
         android:background="@drawable/widget_play_circle"
         android:importantForAccessibility="no"
         android:padding="11dp"
