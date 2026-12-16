@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:shimmer/shimmer.dart';
+import 'package:vehnway/Pages/calendar/driving_calendar_page.dart';
 import 'package:vehnway/Providers/user_provider.dart';
 import 'package:vehnway/Widgets/avatar.dart';
 import 'package:vehnway/Widgets/brand/brand.dart';
@@ -107,7 +108,20 @@ class Header extends StatelessWidget {
             ),
           ),
           _HeaderIcon(
+            icon: Icons.calendar_month_outlined,
+            label: 'Driving calendar',
+            onTap:
+                () => Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) => const DrivingCalendarPage(),
+                  ),
+                ),
+          ),
+          const SizedBox(width: 8),
+          _HeaderIcon(
             icon: Icons.map_outlined,
+            label: 'Road map',
             onTap: () => Navigator.pushNamed(context, '/map-webview'),
           ),
         ],
@@ -117,8 +131,13 @@ class Header extends StatelessWidget {
 }
 
 class _HeaderIcon extends StatelessWidget {
-  const _HeaderIcon({required this.icon, required this.onTap});
+  const _HeaderIcon({
+    required this.icon,
+    required this.label,
+    required this.onTap,
+  });
   final IconData icon;
+  final String label;
   final VoidCallback onTap;
 
   @override
@@ -131,7 +150,12 @@ class _HeaderIcon extends StatelessWidget {
         onTap: onTap,
         child: Padding(
           padding: const EdgeInsets.all(11),
-          child: Icon(icon, color: AppColors.textBody, size: 22),
+          child: Icon(
+            icon,
+            color: AppColors.textBody,
+            size: 22,
+            semanticLabel: label,
+          ),
         ),
       ),
     );

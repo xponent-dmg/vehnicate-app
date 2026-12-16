@@ -319,7 +319,7 @@ class DriveAnalyzePageState extends State<DriveAnalyzePage> {
         final v =
             provider.vehicles.where((v) => v.id == d.vehicleId).firstOrNull;
         out.add(
-          _DriveTile(
+          DriveTile(
             drive: d,
             carName: v != null ? CarAvatarStore.instance.nameFor(v) : null,
             onTap:
@@ -427,8 +427,10 @@ class DriveAnalyzePageState extends State<DriveAnalyzePage> {
   }
 }
 
-class _DriveTile extends StatelessWidget {
-  const _DriveTile({
+/// One drive in a list.
+class DriveTile extends StatelessWidget {
+  const DriveTile({
+    super.key,
     required this.drive,
     required this.carName,
     required this.onTap,
@@ -529,6 +531,3 @@ class _DriveTile extends StatelessWidget {
     );
   }
 }
-
-/// Opens Drive Wrapped with made-up trips. Only in test builds, until cards
-/// are made from real ones.
