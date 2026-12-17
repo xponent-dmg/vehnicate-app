@@ -31,16 +31,15 @@ class BentoTile extends StatelessWidget {
     return SizedBox(
       height: height,
       child: Material(
-        borderRadius: _radius,
         clipBehavior: Clip.antiAlias,
-        color: filled ? null : AppColors.cardFill,
-        shape:
-            filled
-                ? null
-                : RoundedRectangleBorder(
-                  borderRadius: _radius,
-                  side: BorderSide(color: AppColors.cardBorder),
-                ),
+        color: filled ? Colors.transparent : AppColors.cardFill,
+        shape: RoundedRectangleBorder(
+          borderRadius: _radius,
+          side:
+              filled
+                  ? BorderSide.none
+                  : BorderSide(color: AppColors.cardBorder),
+        ),
         child: Ink(
           decoration:
               filled

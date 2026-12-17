@@ -82,7 +82,7 @@ class _ClubPageState extends State<ClubPage>
                     _SoonBox(
                       icon: Icons.military_tech_outlined,
                       title: 'Badges',
-                      line: 'Smooth-driving goals',
+                      line: 'Driving goals',
                     ),
                   ],
                 ),
