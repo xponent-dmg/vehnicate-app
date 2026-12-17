@@ -6,7 +6,6 @@ import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 import 'package:vehnway/Pages/dashboard/widgets/home_widgets.dart';
 import 'package:vehnway/Pages/insights/insights_widgets.dart';
-import 'package:vehnway/Pages/insights/leaderboard_section.dart';
 import 'package:vehnway/Providers/user_provider.dart';
 import 'package:vehnway/Providers/vehicle_provider.dart';
 import 'package:vehnway/Widgets/brand/brand.dart';
@@ -15,9 +14,9 @@ import 'package:vehnway/models/drive_model.dart';
 import 'package:vehnway/services/supabase/insights_service.dart';
 import 'package:vehnway/utils/ist_date_time.dart';
 
-enum _Section { overview, rewards, leaderboard }
+enum _Section { overview, rewards }
 
-/// Insights tab: analytics over time, rewards, road map and leaderboard,
+/// Insights tab: analytics over time, rewards and road map,
 /// all for the signed-in user's own vehicles.
 class InsightsPage extends StatefulWidget {
   const InsightsPage({super.key});
@@ -62,7 +61,6 @@ class _InsightsPageState extends State<InsightsPage>
             options: const [
               (_Section.overview, 'Overview'),
               (_Section.rewards, 'Rewards'),
-              (_Section.leaderboard, 'Leaderboard'),
             ],
             selected: _section,
             onChanged: (s) => setState(() => _section = s),
@@ -79,7 +77,6 @@ class _InsightsPageState extends State<InsightsPage>
   }
 
   Widget _body() {
-    if (_section == _Section.leaderboard) return const LeaderboardSection();
     final trips = _trips;
     if (trips == null) {
       return const Center(child: StarLoader());

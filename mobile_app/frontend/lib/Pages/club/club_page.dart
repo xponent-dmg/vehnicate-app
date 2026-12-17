@@ -81,8 +81,9 @@ class _ClubPageState extends State<ClubPage>
                         _SoonBox(
                           height: (top - 10) / 2,
                           image: 'assets/images/club/leagues.webp',
-                          title: 'Leagues',
-                          line: 'Crew vs crew',
+                          title: 'Leaderboard',
+                          line: 'Top drivers',
+                          onTap: () => _open('/leaderboard'),
                         ),
                         const SizedBox(height: 10),
                         _SoonBox(
@@ -236,6 +237,7 @@ class _SoonBox extends StatelessWidget {
     required this.title,
     required this.line,
     this.wave = false,
+    this.onTap,
   });
   final double height;
   final String image;
@@ -243,23 +245,30 @@ class _SoonBox extends StatelessWidget {
   final String line;
   final bool wave;
 
+  /// Null while the feature is still coming: then it says "Soon".
+  final VoidCallback? onTap;
+
   @override
   Widget build(BuildContext context) {
     return BentoTile(
       height: height,
+      onTap: onTap,
       padding: EdgeInsets.zero,
       child: Stack(
         children: [
           if (wave)
             const Positioned.fill(
-              child: CustomPaint(painter: _Waves(Color(0x2E7C4DDB))),
+              child: CustomPaint(painter: _Waves(Color(0x223D7DD8))),
             ),
           Padding(
             padding: const EdgeInsets.fromLTRB(14, 12, 12, 12),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const _Chip('Soon'),
+                if (onTap == null)
+                  const _Chip('Soon')
+                else
+                  const SizedBox(height: 22),
                 Expanded(
                   child: Center(
                     child: Padding(
@@ -275,11 +284,14 @@ class _SoonBox extends StatelessWidget {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(
-                            title,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: BrandText.display(size: 19),
+                          FittedBox(
+                            fit: BoxFit.scaleDown,
+                            alignment: Alignment.centerLeft,
+                            child: Text(
+                              title,
+                              maxLines: 1,
+                              style: BrandText.display(size: 19),
+                            ),
                           ),
                           Text(
                             line,
@@ -293,7 +305,6 @@ class _SoonBox extends StatelessWidget {
                         ],
                       ),
                     ),
-                    const _RoundArrow(),
                   ],
                 ),
               ],
@@ -315,7 +326,7 @@ class _BazaarBox extends StatelessWidget {
   final double height;
   final VoidCallback onTap;
 
-  static const _violet = Color(0xFFA78BFA);
+  static const _blue = Color(0xFF7FB2E5);
 
   @override
   Widget build(BuildContext context) {
@@ -326,7 +337,7 @@ class _BazaarBox extends StatelessWidget {
       child: Stack(
         children: [
           const Positioned.fill(
-            child: CustomPaint(painter: _Waves(Color(0x2E7C4DDB))),
+            child: CustomPaint(painter: _Waves(Color(0x223D7DD8))),
           ),
           Positioned(
             right: 10,
@@ -382,12 +393,12 @@ class _BazaarBox extends StatelessWidget {
                     width: 42,
                     height: 42,
                     decoration: BoxDecoration(
-                      color: _violet.withValues(alpha: 0.16),
+                      color: _blue.withValues(alpha: 0.16),
                       shape: BoxShape.circle,
                     ),
                     child: const Icon(
                       Icons.shopping_bag_rounded,
-                      color: _violet,
+                      color: _blue,
                       size: 22,
                     ),
                   ),
@@ -453,25 +464,6 @@ class _Chip extends StatelessWidget {
     child: Text(
       text,
       style: TextStyle(color: AppColors.textMuted, fontSize: 11),
-    ),
-  );
-}
-
-class _RoundArrow extends StatelessWidget {
-  const _RoundArrow();
-
-  @override
-  Widget build(BuildContext context) => Container(
-    width: 26,
-    height: 26,
-    decoration: BoxDecoration(
-      color: Colors.white.withValues(alpha: 0.07),
-      shape: BoxShape.circle,
-    ),
-    child: Icon(
-      Icons.chevron_right_rounded,
-      color: AppColors.textMuted,
-      size: 18,
     ),
   );
 }

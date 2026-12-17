@@ -1,3 +1,4 @@
+import 'package:vehnway/Pages/insights/leaderboard_section.dart';
 import 'package:vehnway/Pages/bazaar/bazaar_page.dart';
 import 'package:vehnway/Widgets/brand/sub_page.dart';
 import 'package:vehnway/Pages/crews/crew_page.dart';
@@ -95,6 +96,10 @@ class App extends StatelessWidget {
           case "/bazaar":
             return PageTransitions.slideFromRight(
               const SubPage(title: 'Bazaar', child: BazaarPage()),
+            );
+          case "/leaderboard":
+            return PageTransitions.slideFromRight(
+              const SubPage(title: 'Leaderboard', child: LeaderboardSection()),
             );
           case "/crew":
             return PageTransitions.slideFromRight(const CrewPage());
