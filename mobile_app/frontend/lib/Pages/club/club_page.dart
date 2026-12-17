@@ -90,7 +90,6 @@ class _ClubPageState extends State<ClubPage>
                           height: (top - 10) / 2,
                           image: 'assets/images/club/badges.webp',
                           title: 'Badges',
-                          wave: true,
                           line: 'Driving goals',
                         ),
                       ],
@@ -148,9 +147,6 @@ class _CrewBox extends StatelessWidget {
       padding: EdgeInsets.zero,
       child: Stack(
         children: [
-          const Positioned.fill(
-            child: CustomPaint(painter: _Waves(Color(0x14FFFFFF))),
-          ),
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
             child: Column(
@@ -236,14 +232,12 @@ class _SoonBox extends StatelessWidget {
     required this.image,
     required this.title,
     required this.line,
-    this.wave = false,
     this.onTap,
   });
   final double height;
   final String image;
   final String title;
   final String line;
-  final bool wave;
 
   /// Null while the feature is still coming: then it says "Soon".
   final VoidCallback? onTap;
@@ -256,10 +250,7 @@ class _SoonBox extends StatelessWidget {
       padding: EdgeInsets.zero,
       child: Stack(
         children: [
-          if (wave)
-            const Positioned.fill(
-              child: CustomPaint(painter: _Waves(Color(0x223D7DD8))),
-            ),
+          const Positioned.fill(child: _Glow()),
           Padding(
             padding: const EdgeInsets.fromLTRB(14, 12, 12, 12),
             child: Column(
@@ -336,9 +327,7 @@ class _BazaarBox extends StatelessWidget {
       padding: EdgeInsets.zero,
       child: Stack(
         children: [
-          const Positioned.fill(
-            child: CustomPaint(painter: _Waves(Color(0x223D7DD8))),
-          ),
+          const Positioned.fill(child: _Glow()),
           Positioned(
             right: 10,
             top: 14,
@@ -496,35 +485,20 @@ class _Coin extends StatelessWidget {
   );
 }
 
-/// Two soft curves in the top-right corner, for depth.
-class _Waves extends CustomPainter {
-  const _Waves(this.color);
-  final Color color;
+/// A soft blue glow from the top-right corner, for depth.
+class _Glow extends StatelessWidget {
+  const _Glow();
 
   @override
-  void paint(Canvas canvas, Size size) {
-    final w = size.width, h = size.height;
-    final paint = Paint()..color = color;
-    canvas.drawPath(
-      Path()
-        ..moveTo(w * 0.42, 0)
-        ..cubicTo(w * 0.62, h * 0.18, w * 0.78, h * 0.05, w, h * 0.32)
-        ..lineTo(w, 0)
-        ..close(),
-      paint,
-    );
-    canvas.drawPath(
-      Path()
-        ..moveTo(w * 0.55, h)
-        ..cubicTo(w * 0.7, h * 0.78, w * 0.85, h * 0.92, w, h * 0.6)
-        ..lineTo(w, h)
-        ..close(),
-      paint,
-    );
-  }
-
-  @override
-  bool shouldRepaint(_Waves old) => old.color != color;
+  Widget build(BuildContext context) => const DecoratedBox(
+    decoration: BoxDecoration(
+      gradient: RadialGradient(
+        center: Alignment.topRight,
+        radius: 1.25,
+        colors: [Color(0x403D7DD8), Color(0x003D7DD8)],
+      ),
+    ),
+  );
 }
 
 /// This week's top three on a little podium, 1st in the middle with a
