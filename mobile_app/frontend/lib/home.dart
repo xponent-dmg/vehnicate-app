@@ -5,7 +5,6 @@ import 'package:vehnway/Pages/dashboard/widgets/drive_starter.dart';
 import 'package:vehnway/Providers/imu_collection_controller.dart';
 import 'package:provider/provider.dart';
 import 'package:vehnway/Pages/dashboard/dashboard.dart';
-import 'package:vehnway/Pages/drive/drive_analyze_page.dart';
 import 'package:vehnway/Pages/vehicle/garage.dart';
 import 'package:vehnway/Pages/drive/imu_collector_screen.dart';
 import 'package:vehnway/Providers/vehicle_provider.dart';
@@ -25,9 +24,6 @@ class Home extends StatefulWidget {
 
 class _HomeState extends State<Home> {
   int selectedIndex = 0;
-  final GlobalKey<DriveAnalyzePageState> _driveAnalyzeKey =
-      GlobalKey<DriveAnalyzePageState>();
-  final GlobalKey<DrivesHubState> _drivesKey = GlobalKey<DrivesHubState>();
   final GlobalKey<GaragePageState> _garageKey = GlobalKey<GaragePageState>();
   late final PageController _pageController;
 
@@ -139,10 +135,7 @@ class _HomeState extends State<Home> {
                         },
                         children: [
                           DashboardPage(),
-                          DrivesHub(
-                            key: _drivesKey,
-                            tripsKey: _driveAnalyzeKey,
-                          ),
+                          const DrivesHub(),
                           GaragePage(key: _garageKey),
                           const ClubPage(),
                         ],
@@ -158,7 +151,6 @@ class _HomeState extends State<Home> {
         onTabChange: onTabChange,
         action: _NavAction(
           index: selectedIndex,
-          onFilter: () => _drivesKey.currentState?.showFilter(),
           onAddVehicle:
               () => _garageKey.currentState?.showAddVehicleOverlay(context),
         ),
@@ -169,20 +161,14 @@ class _HomeState extends State<Home> {
 
 /// Round gradient button beside the nav pill: start drive / filter / add.
 class _NavAction extends StatelessWidget {
-  const _NavAction({
-    required this.index,
-    required this.onFilter,
-    required this.onAddVehicle,
-  });
+  const _NavAction({required this.index, required this.onAddVehicle});
   final int index;
-  final VoidCallback onFilter;
   final VoidCallback onAddVehicle;
 
   @override
   Widget build(BuildContext context) {
     final collecting = context.watch<ImuCollectionController>().isCollecting;
     final (IconData icon, VoidCallback onTap) = switch (index) {
-      1 => (Icons.tune_rounded, onFilter),
       2 => (Icons.add_rounded, onAddVehicle),
       _ =>
         collecting

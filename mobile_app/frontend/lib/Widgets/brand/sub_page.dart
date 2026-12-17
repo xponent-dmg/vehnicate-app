@@ -4,8 +4,14 @@ import 'package:vehnway/core/constants/app_gradients.dart';
 
 /// A page opened from a tab (Bazaar from Club): back button and a title.
 class SubPage extends StatelessWidget {
-  const SubPage({super.key, required this.title, required this.child});
+  const SubPage({
+    super.key,
+    required this.title,
+    required this.child,
+    this.action,
+  });
   final String title;
+  final Widget? action;
   final Widget child;
 
   @override
@@ -41,7 +47,10 @@ class SubPage extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(width: 12),
-                    Text(title, style: BrandText.display(size: 26)),
+                    Expanded(
+                      child: Text(title, style: BrandText.display(size: 26)),
+                    ),
+                    if (action != null) action!,
                   ],
                 ),
               ),

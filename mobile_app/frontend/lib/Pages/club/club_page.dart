@@ -1,14 +1,15 @@
 import 'package:flutter/material.dart';
-import 'package:vehnway/Widgets/star_refresh_indicator.dart';
 import 'package:provider/provider.dart';
 import 'package:vehnway/Providers/user_provider.dart';
+import 'package:vehnway/Widgets/brand/bento.dart';
 import 'package:vehnway/Widgets/brand/brand.dart';
+import 'package:vehnway/Widgets/star_refresh_indicator.dart';
 import 'package:vehnway/core/constants/app_gradients.dart';
 import 'package:vehnway/models/crew_model.dart';
 import 'package:vehnway/services/supabase/crew_service.dart';
 
-/// The Club tab: one big live card for each shared feature. New features
-/// become new cards here, so the bottom bar never grows.
+/// The Club tab: a bento grid, one box per shared feature, each with a live
+/// number. New features become new boxes, so the bottom bar never grows.
 class ClubPage extends StatefulWidget {
   const ClubPage({super.key});
 
@@ -31,7 +32,7 @@ class _ClubPageState extends State<ClubPage>
     try {
       await CrewService().myCrew();
     } catch (_) {
-      // Offline, or crews not switched on: the card still invites.
+      // Offline, or crews not switched on: the box still invites.
     }
   }
 
@@ -56,175 +57,113 @@ class _ClubPageState extends State<ClubPage>
           MediaQuery.paddingOf(context).bottom + 24,
         ),
         children: [
-          ValueListenableBuilder<CrewStatus?>(
-            valueListenable: CrewService().current,
-            builder: (context, status, _) => _crewCard(status),
-          ),
-          const SizedBox(height: 12),
-          ClubCard(
-            icon: Icons.storefront_rounded,
-            title: 'Bazaar',
-            line: 'Spend your Ellars at partner stores',
-            value: '$ellars',
-            unit: 'Ellars',
-            onTap: () => _open('/bazaar'),
-          ),
-          const SizedBox(height: 22),
-          Padding(
-            padding: const EdgeInsets.only(left: 4, bottom: 10),
-            child: Text(
-              'Coming soon',
-              style: TextStyle(color: AppColors.textMuted, fontSize: 13),
-            ),
-          ),
-          const Row(
+          Row(
             children: [
               Expanded(
-                child: _SoonTile(
-                  icon: Icons.shield_outlined,
-                  title: 'Leagues',
-                  line: 'Your crew vs other crews',
+                flex: 3,
+                child: ValueListenableBuilder<CrewStatus?>(
+                  valueListenable: CrewService().current,
+                  builder:
+                      (context, status, _) =>
+                          _CrewBox(status: status, onTap: () => _open('/crew')),
                 ),
               ),
-              SizedBox(width: 10),
-              Expanded(
-                child: _SoonTile(
-                  icon: Icons.military_tech_outlined,
-                  title: 'Badges',
-                  line: 'Goals for smooth driving',
+              const SizedBox(width: 10),
+              const Expanded(
+                flex: 2,
+                child: Column(
+                  children: [
+                    _SoonBox(
+                      icon: Icons.shield_outlined,
+                      title: 'Leagues',
+                      line: 'Crew vs crew',
+                    ),
+                    SizedBox(height: 10),
+                    _SoonBox(
+                      icon: Icons.military_tech_outlined,
+                      title: 'Badges',
+                      line: 'Smooth-driving goals',
+                    ),
+                  ],
                 ),
               ),
             ],
           ),
+          const SizedBox(height: 10),
+          _BazaarBox(ellars: ellars, onTap: () => _open('/bazaar')),
         ],
       ),
     );
   }
+}
 
-  Widget _crewCard(CrewStatus? status) {
+class _CrewBox extends StatelessWidget {
+  const _CrewBox({required this.status, required this.onTap});
+  final CrewStatus? status;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
     final crew = status?.crew;
     final me = crew?.me;
+    final ranked = me != null && me.ranked && me.score != null;
     final String line;
     if (crew == null) {
       line =
           status?.pendingCrew != null
               ? 'Request sent to ${status!.pendingCrew}'
-              : 'Start one with friends, or join with a code';
+              : 'Start one with friends';
     } else if (crew.requests.isNotEmpty) {
       line = '${crew.requests.length} waiting to join';
-    } else if (me == null || !me.ranked) {
+    } else if (!ranked) {
       line = 'No trips yet this week';
     } else {
       line = '#${me.rank} of ${crew.members.length} this week';
     }
-    final ranked = me != null && me.ranked && me.score != null;
-    return ClubCard(
-      icon:
-          me?.crowned == true
-              ? Icons.emoji_events_rounded
-              : Icons.groups_rounded,
-      title: crew?.name ?? 'Crew',
-      line: line,
-      value: ranked ? me.score!.round().toString() : null,
-      unit: ranked ? 'score' : null,
-      onTap: () => _open('/crew'),
-    );
-  }
-}
-
-/// A big tappable card with a live number, so you know what's inside before
-/// you open it.
-class ClubCard extends StatelessWidget {
-  const ClubCard({
-    super.key,
-    required this.icon,
-    required this.title,
-    required this.line,
-    required this.onTap,
-    this.value,
-    this.unit,
-  });
-  final IconData icon;
-  final String title;
-  final String line;
-  final String? value;
-  final String? unit;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return GlassCard(
-      radius: 24,
-      padding: const EdgeInsets.fromLTRB(18, 18, 18, 18),
+    return BentoTile(
+      filled: true,
+      height: 230,
       onTap: onTap,
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              Container(
-                width: 46,
-                height: 46,
-                decoration: BoxDecoration(
-                  color: AppColors.heroTeal.withValues(alpha: 0.12),
-                  borderRadius: BorderRadius.circular(14),
-                ),
-                child: Icon(icon, color: AppColors.heroTeal, size: 23),
+              BentoIcon(
+                me?.crowned == true
+                    ? Icons.emoji_events_rounded
+                    : Icons.groups_rounded,
+                filled: true,
               ),
               const Spacer(),
-              if (value != null)
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.end,
-                  children: [
-                    Text(
-                      value!,
-                      style: BrandText.metric(
-                        size: 34,
-                        weight: FontWeight.w400,
-                      ),
-                    ),
-                    if (unit != null)
-                      Text(
-                        unit!,
-                        style: TextStyle(
-                          color: AppColors.textMuted,
-                          fontSize: 12,
-                        ),
-                      ),
-                  ],
-                ),
+              Text(
+                'Crew',
+                style: TextStyle(color: BentoTile.soft(true), fontSize: 13),
+              ),
             ],
           ),
-          const SizedBox(height: 18),
-          Row(
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      title,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: BrandText.display(size: 22),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      line,
-                      style: TextStyle(
-                        color: AppColors.textMuted,
-                        fontSize: 13.5,
-                      ),
-                    ),
-                  ],
-                ),
+          const Spacer(),
+          if (ranked)
+            Text(
+              me.score!.round().toString(),
+              style: BrandText.metric(
+                size: 56,
+                weight: FontWeight.w300,
+                color: Colors.white,
               ),
-              Icon(
-                Icons.arrow_forward_rounded,
-                color: AppColors.heroTeal,
-                size: 22,
-              ),
-            ],
+            ),
+          Text(
+            crew?.name ?? 'Your crew',
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: BrandText.display(size: 22, color: Colors.white),
+          ),
+          const SizedBox(height: 2),
+          Text(
+            line,
+            maxLines: 2,
+            style: TextStyle(color: BentoTile.soft(true), fontSize: 13),
           ),
         ],
       ),
@@ -232,43 +171,101 @@ class ClubCard extends StatelessWidget {
   }
 }
 
-class _SoonTile extends StatelessWidget {
-  const _SoonTile({
-    required this.icon,
-    required this.title,
-    required this.line,
-  });
+class _SoonBox extends StatelessWidget {
+  const _SoonBox({required this.icon, required this.title, required this.line});
   final IconData icon;
   final String title;
   final String line;
 
   @override
   Widget build(BuildContext context) {
-    return Opacity(
-      opacity: 0.6,
-      child: GlassCard(
-        radius: 20,
-        padding: const EdgeInsets.fromLTRB(14, 14, 14, 14),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Icon(icon, color: AppColors.textMuted, size: 22),
-            const SizedBox(height: 12),
-            Text(
-              title,
-              style: TextStyle(
-                color: AppColors.text,
-                fontSize: 15,
-                fontWeight: FontWeight.w600,
+    return BentoTile(
+      height: 110,
+      padding: const EdgeInsets.fromLTRB(14, 12, 12, 12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(icon, color: AppColors.heroTeal, size: 20),
+              const Spacer(),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(99),
+                  border: Border.all(color: AppColors.cardBorder),
+                ),
+                child: Text(
+                  'Soon',
+                  style: TextStyle(color: AppColors.textMuted, fontSize: 10.5),
+                ),
               ),
+            ],
+          ),
+          const Spacer(),
+          Text(
+            title,
+            style: TextStyle(
+              color: AppColors.text,
+              fontSize: 15.5,
+              fontWeight: FontWeight.w600,
             ),
-            const SizedBox(height: 3),
-            Text(
-              line,
-              style: TextStyle(color: AppColors.textMuted, fontSize: 12),
+          ),
+          Text(
+            line,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(color: AppColors.textMuted, fontSize: 12),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _BazaarBox extends StatelessWidget {
+  const _BazaarBox({required this.ellars, required this.onTap});
+  final int ellars;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return BentoTile(
+      height: 130,
+      onTap: onTap,
+      padding: const EdgeInsets.fromLTRB(18, 16, 18, 16),
+      child: Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const BentoIcon(Icons.storefront_rounded),
+                const Spacer(),
+                Text('Bazaar', style: BrandText.display(size: 22)),
+                const SizedBox(height: 2),
+                Text(
+                  'Spend Ellars at partner stores',
+                  style: TextStyle(color: AppColors.textMuted, fontSize: 13),
+                ),
+              ],
             ),
-          ],
-        ),
+          ),
+          Column(
+            mainAxisAlignment: MainAxisAlignment.end,
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              Text(
+                '$ellars',
+                style: BrandText.metric(size: 44, weight: FontWeight.w300),
+              ),
+              Text(
+                'Ellars',
+                style: TextStyle(color: AppColors.textMuted, fontSize: 12),
+              ),
+            ],
+          ),
+        ],
       ),
     );
   }
