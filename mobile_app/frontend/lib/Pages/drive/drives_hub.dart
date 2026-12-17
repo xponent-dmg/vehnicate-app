@@ -23,6 +23,8 @@ class DrivesHub extends StatefulWidget {
   State<DrivesHub> createState() => _DrivesHubState();
 }
 
+const double _cardHeight = 112;
+
 class _DrivesHubState extends State<DrivesHub>
     with AutomaticKeepAliveClientMixin {
   final _pager = PageController();
@@ -80,32 +82,29 @@ class _DrivesHubState extends State<DrivesHub>
           MediaQuery.paddingOf(context).bottom + 24,
         ),
         children: [
+          // Both cards are the same height; the room below is for the
+          // Wrapped card's glow, so it isn't cut off.
           SizedBox(
-            height: 124,
+            height: _cardHeight + 26,
             child: PageView(
               controller: _pager,
               onPageChanged: (i) => setState(() => _page = i),
               children: [
-                MediaQuery.removePadding(
-                  context: context,
-                  removeTop: true,
-                  child: OverflowBox(
-                    alignment: Alignment.topCenter,
-                    maxHeight: 140,
-                    child: MonthBanner(
-                      drives: drives,
-                      vehicle: provider.selectedVehicle,
-                    ),
+                Padding(
+                  padding: const EdgeInsets.only(top: 4, bottom: 22),
+                  child: MonthBanner(
+                    drives: drives,
+                    vehicle: provider.selectedVehicle,
+                    padding: EdgeInsets.zero,
                   ),
                 ),
                 Padding(
-                  padding: const EdgeInsets.only(top: 4, bottom: 10),
+                  padding: const EdgeInsets.only(top: 4, bottom: 22),
                   child: _InsightsBanner(week: week, onTap: _insights),
                 ),
               ],
             ),
           ),
-          const SizedBox(height: 8),
           Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [

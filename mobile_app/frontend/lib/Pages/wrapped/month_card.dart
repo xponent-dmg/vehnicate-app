@@ -16,8 +16,17 @@ import 'package:vehnway/utils/ist_date_time.dart';
 
 /// Opens this month's card from the Drives list. Earlier months aren't shown.
 class MonthBanner extends StatelessWidget {
-  const MonthBanner({super.key, required this.drives, this.vehicle, this.now});
+  const MonthBanner({
+    super.key,
+    required this.drives,
+    this.vehicle,
+    this.now,
+    this.padding = const EdgeInsets.only(top: 4, bottom: 14),
+  });
   final List<Drive> drives;
+
+  /// Space around the banner. The Drives summary sets its own.
+  final EdgeInsets padding;
 
   /// The car shown when there are no drives yet.
   final Vehicle? vehicle;
@@ -40,7 +49,7 @@ class MonthBanner extends StatelessWidget {
     final month = MonthSummary.of(drives, now ?? DateTime.now().toIst());
     final name = DateFormat('MMMM').format(month.today);
     return Padding(
-      padding: const EdgeInsets.only(top: 4, bottom: 14),
+      padding: padding,
       child: WrappedBanner(
         subtitle:
             month.hasCard
