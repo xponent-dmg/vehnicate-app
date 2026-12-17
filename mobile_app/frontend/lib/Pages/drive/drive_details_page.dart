@@ -1,3 +1,4 @@
+import 'package:vehnway/services/supabase/crew_service.dart';
 import 'dart:math' as math;
 
 import 'package:fl_chart/fl_chart.dart';
@@ -86,6 +87,17 @@ class _DriveDetailsPageState extends State<DriveDetailsPage> {
     });
   }
 
+  /// The crew this trip scores for: 1 km or more, ended this week (weeks
+  /// start Monday, India time).
+  static String? _countsFor(Drive d) {
+    final crew = CrewService().current.value;
+    if (crew == null || d.distance < 1) return null;
+    final weekStart = crew.resetsAt.subtract(const Duration(days: 7));
+    return d.endTime.isAfter(weekStart) && d.endTime.isBefore(crew.resetsAt)
+        ? crew.name
+        : null;
+  }
+
   @override
   Widget build(BuildContext context) {
     final d = widget.drive;
@@ -131,6 +143,27 @@ class _DriveDetailsPageState extends State<DriveDetailsPage> {
               ].join('  ·  '),
               style: TextStyle(color: AppColors.textMuted, fontSize: 13),
             ),
+            if (_countsFor(d) case final crew?) ...[
+              const SizedBox(height: 10),
+              Row(
+                children: [
+                  const Icon(
+                    Icons.groups_rounded,
+                    size: 16,
+                    color: AppColors.heroTeal,
+                  ),
+                  const SizedBox(width: 6),
+                  Text(
+                    'Counts for $crew this week',
+                    style: const TextStyle(
+                      color: AppColors.heroTeal,
+                      fontSize: 13,
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+                ],
+              ),
+            ],
             const SizedBox(height: 20),
             _TripMapCard(mapKey: _mapKey, data: _data, loading: _loading),
             const SizedBox(height: 12),

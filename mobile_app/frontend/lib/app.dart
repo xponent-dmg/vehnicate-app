@@ -1,3 +1,4 @@
+import 'package:vehnway/Pages/crews/crew_page.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:vehnway/core/theme/theme_controller.dart';
@@ -89,6 +90,8 @@ class App extends StatelessWidget {
             return PageTransitions.slideFromBottom(
               ImuCollector(useCamera: useCamera),
             );
+          case "/crew":
+            return PageTransitions.slideFromRight(const CrewPage());
           case "/garage":
             return PageTransitions.scaleFade(GaragePage());
           case "/vehicle-details":

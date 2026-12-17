@@ -454,7 +454,7 @@ class DriveTile extends StatelessWidget {
       padding: const EdgeInsets.only(bottom: 10),
       child: GlassCard(
         radius: 22,
-        onTap: locked ? () => _showProcessing(context) : onTap,
+        onTap: locked ? () => showProcessingSheet(context) : onTap,
         padding: const EdgeInsets.fromLTRB(16, 14, 14, 14),
         child: Row(
           children: [
@@ -538,7 +538,7 @@ class DriveTile extends StatelessWidget {
 }
 
 /// A trip the server hasn't worked through yet can't be opened.
-Future<void> _showProcessing(BuildContext context) => showBrandSheet(
+Future<void> showProcessingSheet(BuildContext context) => showBrandSheet(
   context,
   icon: Icons.hourglass_top_rounded,
   title: 'Still processing',

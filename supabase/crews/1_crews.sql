@@ -1,0 +1,424 @@
+-- Crews, phase 1. Run the whole file once in the Supabase SQL editor,
+-- on the TEST project first.
+--
+-- * crews, crew_members (new, private): who is in which crew.
+-- * trip_scores (new, private): one safety score per finished trip, worked
+--   out here from the trip's GPS with the same rules as the app. The app can
+--   never send a score. Your friend's server may later overwrite score with a
+--   better one (set source to 'server').
+-- * Functions the app calls: create_crew, join_crew, leave_crew,
+--   remove_from_crew, rename_crew, new_invite_code, my_crew.
+--
+-- Nothing that exists is changed. Before saving, it makes a pretend crew,
+-- scores pretend trips, checks the board, and undoes all of that. If anything
+-- is off you get a red error and NOTHING is saved.
+
+drop table if exists pg_temp.crews_result;
+create temp table crews_result (item text, value text);
+
+begin;
+set local lock_timeout = '5s';
+
+create table public.crews (
+  id uuid primary key default gen_random_uuid(),
+  name text not null check (char_length(btrim(name)) between 1 and 30),
+  invite_code text not null unique,
+  created_by text not null,
+  created_at timestamptz not null default now()
+);
+
+create table public.crew_members (
+  user_id text primary key references public.user_details (firebaseuid) on delete cascade,  -- one crew each
+  crew_id uuid not null references public.crews (id) on delete cascade,
+  role text not null check (role in ('owner', 'member')),
+  joined_at timestamptz not null default now()
+);
+create index crew_members_crew on public.crew_members (crew_id);
+
+create table public.trip_scores (
+  session_id varchar primary key references public.sessions (session_id) on delete cascade,
+  user_id text not null,
+  ended_at timestamptz not null,
+  km numeric not null,
+  score int check (score between 0 and 100),  -- null: too short or too little GPS; doesn't count
+  harsh_brakes int,
+  harsh_starts int,
+  sharp_turns int,
+  source text not null default 'db',
+  scored_at timestamptz not null default now()
+);
+create index trip_scores_user_week on public.trip_scores (user_id, ended_at);
+
+-- Closed to the app: it only uses the functions below.
+alter table public.crews enable row level security;
+alter table public.crew_members enable row level security;
+alter table public.trip_scores enable row level security;
+revoke all on public.crews, public.crew_members, public.trip_scores from public, anon, authenticated;
+
+-- 6 letters and digits, without the look-alikes I, O, 0 and 1.
+create function public.crew_random_code() returns text
+language sql volatile set search_path = '' as $$
+  select string_agg(substr('ABCDEFGHJKLMNPQRSTUVWXYZ23456789', 1 + floor(random() * 32)::int, 1), '')
+  from generate_series(1, 6)
+$$;
+
+create function public.crew_uid() returns text
+language plpgsql stable set search_path = '' as $$
+declare uid text := auth.jwt() ->> 'sub';
+begin
+  if uid is null then raise exception 'NOT_AUTHENTICATED'; end if;
+  return uid;
+end $$;
+
+-- A trip's score, with the app's rules (trip_summary_builder.dart):
+-- a harsh brake or start is a speed change of 3 m/s per second or more, a
+-- sharp turn 4 m/s² sideways above 15 km/h, each measured over about two
+-- seconds and counted once per 3 seconds. Each costs 8 points per 10 km
+-- (at least 5 km). Under 1 km, or GPS for less than half the trip: no score.
+create function public.score_trip(p_session text) returns void
+language plpgsql volatile security definer set search_path = '' as $$
+declare
+  s record;
+  ms bigint[]; lat float8[]; lon float8[]; spd float8[]; brg float8[];
+  n int; i int; j int := 1; dt float8; f float8; t float8;
+  last_b bigint; last_a bigint; last_t bigint;
+  brakes int := 0; starts int := 0; turns int := 0;
+  km float8; metres float8 := 0; d float8; seconds float8; result int;
+begin
+  select session_id, user_id, start_time, end_time, coalesce(distance, 0) as distance
+    into s from public.sessions where session_id = p_session and end_time is not null;
+  if not found or s.user_id is null then return; end if;
+
+  select array_agg(timestamp_ms order by timestamp_ms), array_agg(latitude order by timestamp_ms),
+         array_agg(longitude order by timestamp_ms), array_agg(greatest(speed, 0) order by timestamp_ms),
+         array_agg(bearing order by timestamp_ms)
+    into ms, lat, lon, spd, brg
+  from public.gps_data
+  where session_id = p_session and speed is not null
+    and latitude is not null and longitude is not null and (latitude <> 0 or longitude <> 0);
+  n := coalesce(array_length(ms, 1), 0);
+  seconds := extract(epoch from s.end_time - s.start_time);
+
+  if n >= 30 and seconds > 0 and (ms[n] - ms[1]) / 1000.0 >= seconds * 0.5 then
+    for i in 1..n loop
+      if j < i then j := i; end if;
+      while j <= n and ms[j] - ms[i] < 1800 loop j := j + 1; end loop;
+      exit when j > n;
+      continue when ms[j] - ms[i] > 3500;           -- a gap in the recording
+      continue when spd[i] > 70 or spd[j] > 70;     -- about 250 km/h: a bad reading
+      dt := (ms[j] - ms[i]) / 1000.0;
+      if (spd[i] - spd[j]) / dt >= 3 then
+        if last_b is null or ms[i] - last_b > 3000 then brakes := brakes + 1; end if;
+        last_b := ms[i];
+      end if;
+      if (spd[j] - spd[i]) / dt >= 3 then
+        if last_a is null or ms[i] - last_a > 3000 then starts := starts + 1; end if;
+        last_a := ms[i];
+      end if;
+      if brg[i] is not null and brg[j] is not null and least(spd[i], spd[j]) >= 15 / 3.6 then
+        t := abs(brg[j] - brg[i])::numeric % 360;
+        if t > 180 then t := 360 - t; end if;
+        f := (spd[i] + spd[j]) / 2 * t * pi() / 180 / dt;
+        if f >= 4 then
+          if last_t is null or ms[i] - last_t > 3000 then turns := turns + 1; end if;
+          last_t := ms[i];
+        end if;
+      end if;
+    end loop;
+    if s.distance > 0 then
+      km := s.distance;
+    else
+      for i in 2..n loop
+        d := 111320 * sqrt(power(lat[i] - lat[i - 1], 2)
+             + power((lon[i] - lon[i - 1]) * cos(radians(lat[i - 1])), 2));
+        if d / greatest((ms[i] - ms[i - 1]) / 1000.0, 1) <= 70 then metres := metres + d; end if;
+      end loop;
+      km := metres / 1000;
+    end if;
+    if km >= 1 then
+      result := greatest(0, least(100, round(100 - 8.0 * (brakes + starts + turns) * 10 / greatest(km, 5))));
+    end if;
+  else
+    km := s.distance;
+  end if;
+
+  insert into public.trip_scores (session_id, user_id, ended_at, km, score, harsh_brakes, harsh_starts, sharp_turns)
+  values (s.session_id, s.user_id, s.end_time at time zone 'UTC', round(coalesce(km, 0)::numeric, 2), result,
+          case when result is null then null else brakes end,
+          case when result is null then null else starts end,
+          case when result is null then null else turns end)
+  on conflict (session_id) do nothing;
+end $$;
+
+-- Scores this and last week's finished trips of a crew that have no score
+-- yet. Trips that ended in the last 10 minutes wait: their readings may still
+-- be uploading.
+create function public.crew_score_trips(p_crew uuid) returns void
+language plpgsql volatile security definer set search_path = '' as $$
+declare sid text;
+begin
+  for sid in
+    select se.session_id from public.sessions se
+    join public.crew_members m on m.user_id = se.user_id and m.crew_id = p_crew
+    where se.end_time is not null
+      and se.end_time < (now() at time zone 'UTC') - interval '10 minutes'
+      and se.end_time >= ((date_trunc('week', now() at time zone 'Asia/Kolkata') - interval '7 days')
+                          at time zone 'Asia/Kolkata') at time zone 'UTC'
+      and not exists (select 1 from public.trip_scores ts where ts.session_id = se.session_id)
+    order by se.end_time
+    limit 40
+  loop
+    perform public.score_trip(sid);
+  end loop;
+end $$;
+
+create function public.create_crew(p_name text) returns jsonb
+language plpgsql volatile security definer set search_path = '' as $$
+declare uid text := public.crew_uid(); c public.crews;
+begin
+  if char_length(btrim(coalesce(p_name, ''))) not between 1 and 30 then raise exception 'BAD_NAME'; end if;
+  if exists (select 1 from public.crew_members where user_id = uid) then raise exception 'ALREADY_IN_CREW'; end if;
+  if not exists (select 1 from public.user_details where firebaseuid = uid) then raise exception 'NO_PROFILE'; end if;
+  loop
+    begin
+      insert into public.crews (name, invite_code, created_by)
+      values (btrim(p_name), public.crew_random_code(), uid) returning * into c;
+      exit;
+    exception when unique_violation then null;  -- code taken, try another
+    end;
+  end loop;
+  insert into public.crew_members (user_id, crew_id, role) values (uid, c.id, 'owner');
+  return jsonb_build_object('id', c.id, 'invite_code', c.invite_code);
+end $$;
+
+create function public.join_crew(p_code text) returns jsonb
+language plpgsql volatile security definer set search_path = '' as $$
+declare uid text := public.crew_uid(); c public.crews;
+begin
+  if exists (select 1 from public.crew_members where user_id = uid) then raise exception 'ALREADY_IN_CREW'; end if;
+  if not exists (select 1 from public.user_details where firebaseuid = uid) then raise exception 'NO_PROFILE'; end if;
+  -- Locked, so two people joining at once can't make 9.
+  select * into c from public.crews where invite_code = upper(btrim(p_code)) for update;
+  if not found then raise exception 'NO_SUCH_CODE'; end if;
+  if (select count(*) from public.crew_members where crew_id = c.id) >= 8 then raise exception 'CREW_FULL'; end if;
+  insert into public.crew_members (user_id, crew_id, role) values (uid, c.id, 'member');
+  return jsonb_build_object('id', c.id, 'name', c.name);
+end $$;
+
+create function public.leave_crew() returns void
+language plpgsql volatile security definer set search_path = '' as $$
+declare uid text := public.crew_uid(); m public.crew_members; heir text;
+begin
+  select * into m from public.crew_members where user_id = uid;
+  if not found then return; end if;
+  perform 1 from public.crews where id = m.crew_id for update;
+  delete from public.crew_members where user_id = uid;
+  if not exists (select 1 from public.crew_members where crew_id = m.crew_id) then
+    delete from public.crews where id = m.crew_id;
+  elsif m.role = 'owner' then
+    select user_id into heir from public.crew_members where crew_id = m.crew_id
+    order by joined_at, user_id limit 1;
+    update public.crew_members set role = 'owner' where user_id = heir;
+  end if;
+end $$;
+
+create function public.crew_owned() returns uuid
+language plpgsql stable security definer set search_path = '' as $$
+declare cid uuid;
+begin
+  select crew_id into cid from public.crew_members where user_id = public.crew_uid() and role = 'owner';
+  if cid is null then raise exception 'NOT_OWNER'; end if;
+  return cid;
+end $$;
+
+create function public.remove_from_crew(p_user text) returns void
+language plpgsql volatile security definer set search_path = '' as $$
+declare cid uuid := public.crew_owned();
+begin
+  if p_user = public.crew_uid() then raise exception 'USE_LEAVE'; end if;
+  delete from public.crew_members where crew_id = cid and user_id = p_user;
+end $$;
+
+create function public.rename_crew(p_name text) returns void
+language plpgsql volatile security definer set search_path = '' as $$
+declare cid uuid := public.crew_owned();
+begin
+  if char_length(btrim(coalesce(p_name, ''))) not between 1 and 30 then raise exception 'BAD_NAME'; end if;
+  update public.crews set name = btrim(p_name) where id = cid;
+end $$;
+
+create function public.new_invite_code() returns text
+language plpgsql volatile security definer set search_path = '' as $$
+declare cid uuid := public.crew_owned(); code text;
+begin
+  loop
+    begin
+      update public.crews set invite_code = public.crew_random_code() where id = cid
+      returning invite_code into code;
+      return code;
+    exception when unique_violation then null;
+    end;
+  end loop;
+end $$;
+
+-- Average score of a crew's members for the week starting p_week (a Monday,
+-- India time). Only trips with a score count; 2 of them to qualify.
+create function public.crew_week_board(p_crew uuid, p_week date)
+returns table (user_id text, trips int, score numeric, qualified boolean, rank int)
+language sql stable security definer set search_path = '' as $$
+  with t as (
+    select m.user_id, count(ts.score)::int as trips, round(avg(ts.score), 1) as score
+    from public.crew_members m
+    left join public.trip_scores ts on ts.user_id = m.user_id and ts.score is not null
+      and ts.ended_at >= (p_week::timestamp at time zone 'Asia/Kolkata')
+      and ts.ended_at < ((p_week + 7)::timestamp at time zone 'Asia/Kolkata')
+    where m.crew_id = p_crew
+    group by m.user_id
+  )
+  select t.user_id, t.trips, t.score, t.trips >= 2,
+         case when t.trips >= 2 then (rank() over (partition by t.trips >= 2 order by t.score desc))::int end
+  from t
+$$;
+
+-- Your crew and this week's board, or null if you're in none. Only usernames,
+-- pictures, scores and trip counts: never routes, places or times.
+create function public.my_crew() returns jsonb
+language plpgsql volatile security definer set search_path = '' as $$
+declare
+  uid text := public.crew_uid();
+  me public.crew_members; c public.crews;
+  week date := date_trunc('week', now() at time zone 'Asia/Kolkata')::date;
+  crowned text;
+begin
+  select * into me from public.crew_members where user_id = uid;
+  if not found then return null; end if;
+  select * into c from public.crews where id = me.crew_id;
+  perform public.crew_score_trips(c.id);
+
+  -- Last week's winner wears the crown this week. A tie goes to more trips.
+  select b.user_id into crowned from public.crew_week_board(c.id, week - 7) b
+  where b.qualified order by b.score desc, b.trips desc limit 1;
+
+  return jsonb_build_object(
+    'id', c.id,
+    'name', c.name,
+    'invite_code', c.invite_code,
+    'my_role', me.role,
+    'week_start', week,
+    'resets_at', ((week + 7)::timestamp at time zone 'Asia/Kolkata'),
+    'members', (
+      select coalesce(jsonb_agg(jsonb_build_object(
+        'user_id', m.user_id,
+        'username', coalesce(nullif(btrim(u.username), ''), 'Driver'),
+        'avatar', u.profile_picture_url,
+        'role', m.role,
+        'is_me', m.user_id = uid,
+        'trips', b.trips,
+        'score', b.score,
+        'qualified', b.qualified,
+        'rank', b.rank,
+        'crowned', coalesce(m.user_id = crowned, false)
+      ) order by b.rank nulls last, b.trips desc, m.joined_at), '[]'::jsonb)
+      from public.crew_members m
+      join public.user_details u on u.firebaseuid = m.user_id
+      join public.crew_week_board(c.id, week) b on b.user_id = m.user_id
+      where m.crew_id = c.id
+    )
+  );
+end $$;
+
+revoke execute on function public.crew_random_code(), public.crew_uid(), public.score_trip(text),
+  public.crew_score_trips(uuid), public.crew_owned(), public.crew_week_board(uuid, date),
+  public.create_crew(text), public.join_crew(text), public.leave_crew(), public.remove_from_crew(text),
+  public.rename_crew(text), public.new_invite_code(), public.my_crew()
+  from public, anon, authenticated;
+grant execute on function public.create_crew(text), public.join_crew(text), public.leave_crew(),
+  public.remove_from_crew(text), public.rename_crew(text), public.new_invite_code(), public.my_crew()
+  to anon, authenticated;
+
+-- Self-test with pretend people and trips, undone at the end.
+do $$
+declare
+  a text := 'crew_selftest_a'; b text := 'crew_selftest_b'; x text := 'crew_selftest_c';
+  code text; board jsonb; i int; k int; base timestamp; week date; cid uuid;
+  smooth float8[]; harsh float8[];
+begin
+  begin
+    insert into public.user_details (firebaseuid, name, username) values
+      (a, 'Test A', 'crew_selftest_a'), (b, 'Test B', 'crew_selftest_b'), (x, 'Test C', 'crew_selftest_c');
+
+    -- A: two smooth 6 km trips. B: two trips with harsh braking. C: one trip.
+    base := (now() at time zone 'UTC') - interval '3 hours';
+    week := date_trunc('week', (base at time zone 'UTC') at time zone 'Asia/Kolkata')::date;
+    for k in 1..5 loop
+      insert into public.sessions (session_id, user_id, start_time, end_time, distance, status)
+      values ('crew_selftest_' || k, case when k <= 2 then a when k <= 4 then b else x end,
+              base + make_interval(mins => k * 20), base + make_interval(mins => k * 20, secs => 120), 6, 'completed');
+      for i in 0..119 loop
+        insert into public.gps_data (session_id, timestamp_ms, latitude, longitude, speed, bearing)
+        values ('crew_selftest_' || k,
+          (extract(epoch from base + make_interval(mins => k * 20)) * 1000)::bigint + i * 1000,
+          13.0 + i * 0.0001, 80.2, 
+          case when k in (3, 4) and i % 20 = 10 then 2 else 14 end,  -- B drops 12 m/s in a second, 6 times
+          0);
+      end loop;
+    end loop;
+
+    perform set_config('request.jwt.claims', json_build_object('sub', a)::text, true);
+    code := public.create_crew('Self test crew') ->> 'invite_code';
+    perform set_config('request.jwt.claims', json_build_object('sub', b)::text, true);
+    perform public.join_crew(lower(code));
+    perform set_config('request.jwt.claims', json_build_object('sub', x)::text, true);
+    perform public.join_crew(code);
+    begin
+      perform public.create_crew('Second');
+      raise exception 'TEST FAILED: someone could be in two crews';
+    exception when others then
+      if sqlerrm <> 'ALREADY_IN_CREW' then raise; end if;
+    end;
+
+    perform set_config('request.jwt.claims', json_build_object('sub', a)::text, true);
+    -- Score as if 10 minutes had passed.
+    for k in 1..5 loop perform public.score_trip('crew_selftest_' || k); end loop;
+    board := public.my_crew();
+    if jsonb_array_length(board -> 'members') <> 3 or board ->> 'my_role' <> 'owner' then
+      raise exception 'TEST FAILED: my_crew shows %', board;
+    end if;
+    cid := (board ->> 'id')::uuid;
+    insert into pg_temp.crews_result
+    select 'board: ' || u.username, coalesce(bd.score::text, '-') || ' from ' || bd.trips || ' trips, rank ' || coalesce(bd.rank::text, 'not yet')
+    from public.crew_week_board(cid, week) bd join public.user_details u on u.firebaseuid = bd.user_id
+    order by bd.rank nulls last;
+
+    if (select score from public.crew_week_board(cid, week) where user_id = a) is distinct from 100 then
+      raise exception 'TEST FAILED: the smooth driver should score 100';
+    end if;
+    if (select score from public.crew_week_board(cid, week) where user_id = b) >= 100 then
+      raise exception 'TEST FAILED: harsh braking was not counted';
+    end if;
+    if (select rank from public.crew_week_board(cid, week) where user_id = a) <> 1 then
+      raise exception 'TEST FAILED: the smooth driver should be first';
+    end if;
+    if (select qualified from public.crew_week_board(cid, week) where user_id = x) then
+      raise exception 'TEST FAILED: one trip should not qualify';
+    end if;
+
+    -- Owner leaves: the next member takes over; last one out deletes the crew.
+    perform public.leave_crew();
+    if (select role from public.crew_members where user_id = b) <> 'owner' then
+      raise exception 'TEST FAILED: owner was not handed on';
+    end if;
+    raise exception 'UNDO_SELF_TEST';
+  exception when others then
+    if sqlerrm <> 'UNDO_SELF_TEST' then raise; end if;
+  end;
+  if exists (select 1 from public.user_details where firebaseuid = a) then
+    raise exception 'TEST FAILED: the pretend data was not undone';
+  end if;
+  insert into pg_temp.crews_result values ('self-test', 'passed, pretend crew and trips removed');
+end $$;
+
+insert into pg_temp.crews_result values ('crews', 'ready');
+commit;
+
+select * from pg_temp.crews_result;

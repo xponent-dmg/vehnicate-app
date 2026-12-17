@@ -17,9 +17,10 @@ void main() {
   test('a trip counts as processed only once the server marks it', () {
     expect(Drive.fromJson(_row(processed: false)).processed, isFalse);
     expect(Drive.fromJson(_row(processed: true)).processed, isTrue);
-    final old = _row(processed: false)
-      ..remove('aliv_processed')
-      ..remove('cv_processed');
+    final old =
+        _row(processed: false)
+          ..remove('aliv_processed')
+          ..remove('cv_processed');
     expect(Drive.fromJson(old).processed, isTrue);
   });
 

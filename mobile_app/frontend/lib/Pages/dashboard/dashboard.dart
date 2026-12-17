@@ -1,3 +1,5 @@
+import 'package:vehnway/Pages/drive/drive_analyze_page.dart';
+import 'package:vehnway/Widgets/crew_card.dart';
 import 'package:flutter/material.dart';
 import 'package:vehnway/Widgets/custom_snackbar.dart';
 import 'package:vehnway/Widgets/star_loader.dart';
@@ -67,6 +69,8 @@ class _DashboardPageState extends State<DashboardPage> {
                 ),
                 const SizedBox(height: 18),
                 const _HomeStats(),
+                const SizedBox(height: 12),
+                const CrewCard(),
                 const SizedBox(height: 26),
                 SectionHeader(
                   'Recent drives',
@@ -808,11 +812,13 @@ class _RecentDrives extends StatelessWidget {
             radius: 20,
             padding: const EdgeInsets.all(14),
             onTap:
-                () => Navigator.pushNamed(
-                  context,
-                  '/drive-details',
-                  arguments: d,
-                ),
+                d.processed
+                    ? () => Navigator.pushNamed(
+                      context,
+                      '/drive-details',
+                      arguments: d,
+                    )
+                    : () => showProcessingSheet(context),
             child: Row(
               children: [
                 Container(
