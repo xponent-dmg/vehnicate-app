@@ -100,9 +100,14 @@ class TripService {
     required int vehicleId,
     required DateTime end,
   }) async {
-    final first = await Future.wait([_events(sessionId), _gps(sessionId)]);
+    final first = await Future.wait([
+      _events(sessionId),
+      _gps(sessionId),
+      _matched(sessionId),
+    ]);
     final events = first[0] as List<TripEvent>;
     final gps = first[1] as List<Map<String, dynamic>>;
+    final matched = first[2] as List<LatLng>;
 
     // Older sessions stored local (IST) time without a zone, newer ones UTC.
     // Check against the GPS / event clocks and correct the trip window.
@@ -139,20 +144,18 @@ class TripService {
       }
     }
 
-    // Route: GPS trail deduped to ~10 m, else the cleaned route RPC, else
-    // the event trail.
-    var route = <LatLng>[];
-    for (final g in gps) {
-      final lat = (g['latitude'] as num?)?.toDouble();
-      final lon = (g['longitude'] as num?)?.toDouble();
-      if (lat == null || lon == null || (lat == 0 && lon == 0)) continue;
-      final p = LatLng(lat, lon);
-      if (route.isNotEmpty &&
-          (route.last.latitude - lat).abs() < 0.0001 &&
-          (route.last.longitude - lon).abs() < 0.0001) {
-        continue;
-      }
-      route.add(p);
+    // Route: the points snapped to roads, else the raw GPS trail (a trip the
+    // server hasn't matched yet), else the cleaned route RPC, else the event
+    // trail. Deduped to ~10 m.
+    var route = _dedupe(matched);
+    final fromRoads = route.length >= 2;
+    if (!fromRoads) {
+      route = _dedupe([
+        for (final g in gps)
+          if (g['latitude'] case final num lat)
+            if (g['longitude'] case final num lon)
+              LatLng(lat.toDouble(), lon.toDouble()),
+      ]);
     }
     if (route.length < 2) route = clean;
     if (route.length < 2) route = [for (final e in events) e.position];
@@ -188,7 +191,8 @@ class TripService {
 
     AppLogger.info(
       'Trip $sessionId: ${events.length} events, ${gps.length} gps, '
-      '${imu.length} imu, ${cells.length} cells, route ${route.length}',
+      '${imu.length} imu, ${cells.length} cells, route ${route.length} '
+      '(${fromRoads ? 'matched to roads' : 'raw GPS'})',
     );
 
     return TripData(
@@ -322,6 +326,47 @@ class TripService {
       AppLogger.warning('Trip $table not readable: $e');
     }
     return out;
+  }
+
+  static List<LatLng> _dedupe(List<LatLng> points) {
+    final out = <LatLng>[];
+    for (final p in points) {
+      if (p.latitude == 0 && p.longitude == 0) continue;
+      if (out.isNotEmpty &&
+          (out.last.latitude - p.latitude).abs() < 0.0001 &&
+          (out.last.longitude - p.longitude).abs() < 0.0001) {
+        continue;
+      }
+      out.add(p);
+    }
+    return out;
+  }
+
+  /// The trip's GPS fixes snapped to roads by the server
+  /// (`matched_gps_data`). Fixes it couldn't match have no position and are
+  /// skipped. Empty until the server has processed the trip.
+  Future<List<LatLng>> _matched(String id) async {
+    final rows = await _paged('matched_gps_data', '*', id);
+    double? pick(Map<String, dynamic> r, List<String> keys) {
+      for (final k in keys) {
+        if (r[k] case final num v) return v.toDouble();
+      }
+      return null;
+    }
+
+    return [
+      for (final r in rows)
+        if (pick(r, const ['matched_lat', 'matched_latitude', 'latitude'])
+            case final lat?)
+          if (pick(r, const [
+                'matched_lon',
+                'matched_lng',
+                'matched_longitude',
+                'longitude',
+              ])
+              case final lon?)
+            LatLng(lat, lon),
+    ];
   }
 
   Future<List<Map<String, dynamic>>> _gps(String id) =>
