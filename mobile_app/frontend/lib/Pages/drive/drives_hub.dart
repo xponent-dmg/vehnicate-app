@@ -81,7 +81,7 @@ class _DrivesHubState extends State<DrivesHub>
         ),
         children: [
           SizedBox(
-            height: 104,
+            height: 124,
             child: PageView(
               controller: _pager,
               onPageChanged: (i) => setState(() => _page = i),
@@ -99,7 +99,7 @@ class _DrivesHubState extends State<DrivesHub>
                   ),
                 ),
                 Padding(
-                  padding: const EdgeInsets.only(top: 4),
+                  padding: const EdgeInsets.only(top: 4, bottom: 10),
                   child: _InsightsBanner(week: week, onTap: _insights),
                 ),
               ],
