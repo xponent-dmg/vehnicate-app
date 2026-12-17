@@ -46,60 +46,78 @@ class _ClubPageState extends State<ClubPage>
     super.build(context);
     final ellars =
         (context.watch<UserProvider>().currentUser?.liquidEllar ?? 0).floor();
-    return StarRefreshIndicator(
-      onRefresh: _refresh,
-      child: ListView(
-        physics: const AlwaysScrollableScrollPhysics(),
-        padding: EdgeInsets.fromLTRB(
-          16,
-          4,
-          16,
-          MediaQuery.paddingOf(context).bottom + 24,
-        ),
-        children: [
-          Row(
+    final bottom = MediaQuery.paddingOf(context).bottom + 16;
+    return LayoutBuilder(
+      builder: (context, box) {
+        // Fill the screen down to the bar, but never squash the boxes.
+        final h = (box.maxHeight - 4 - bottom).clamp(380.0, 900.0);
+        final top = ((h - 10) * 0.6).roundToDouble();
+        final low = h - 10 - top;
+        return StarRefreshIndicator(
+          onRefresh: _refresh,
+          child: ListView(
+            physics: const AlwaysScrollableScrollPhysics(),
+            padding: EdgeInsets.fromLTRB(16, 4, 16, bottom),
             children: [
-              Expanded(
-                flex: 3,
-                child: ValueListenableBuilder<CrewStatus?>(
-                  valueListenable: CrewService().current,
-                  builder:
-                      (context, status, _) =>
-                          _CrewBox(status: status, onTap: () => _open('/crew')),
-                ),
+              Row(
+                children: [
+                  Expanded(
+                    flex: 3,
+                    child: ValueListenableBuilder<CrewStatus?>(
+                      valueListenable: CrewService().current,
+                      builder:
+                          (context, status, _) => _CrewBox(
+                            status: status,
+                            height: top,
+                            onTap: () => _open('/crew'),
+                          ),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    flex: 2,
+                    child: Column(
+                      children: [
+                        _SoonBox(
+                          height: (top - 10) / 2,
+                          icon: Icons.shield_outlined,
+                          title: 'Leagues',
+                          line: 'Crew vs crew',
+                        ),
+                        const SizedBox(height: 10),
+                        _SoonBox(
+                          height: (top - 10) / 2,
+                          icon: Icons.military_tech_outlined,
+                          title: 'Badges',
+                          line: 'Driving goals',
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
               ),
-              const SizedBox(width: 10),
-              const Expanded(
-                flex: 2,
-                child: Column(
-                  children: [
-                    _SoonBox(
-                      icon: Icons.shield_outlined,
-                      title: 'Leagues',
-                      line: 'Crew vs crew',
-                    ),
-                    SizedBox(height: 10),
-                    _SoonBox(
-                      icon: Icons.military_tech_outlined,
-                      title: 'Badges',
-                      line: 'Driving goals',
-                    ),
-                  ],
-                ),
+              const SizedBox(height: 10),
+              _BazaarBox(
+                ellars: ellars,
+                height: low,
+                onTap: () => _open('/bazaar'),
               ),
             ],
           ),
-          const SizedBox(height: 10),
-          _BazaarBox(ellars: ellars, onTap: () => _open('/bazaar')),
-        ],
-      ),
+        );
+      },
     );
   }
 }
 
 class _CrewBox extends StatelessWidget {
-  const _CrewBox({required this.status, required this.onTap});
+  const _CrewBox({
+    required this.status,
+    required this.height,
+    required this.onTap,
+  });
   final CrewStatus? status;
+  final double height;
   final VoidCallback onTap;
 
   @override
@@ -122,7 +140,7 @@ class _CrewBox extends StatelessWidget {
     }
     return BentoTile(
       filled: true,
-      height: 230,
+      height: height,
       onTap: onTap,
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
       child: Column(
@@ -148,7 +166,7 @@ class _CrewBox extends StatelessWidget {
             Text(
               me.score!.round().toString(),
               style: BrandText.metric(
-                size: 56,
+                size: 72,
                 weight: FontWeight.w300,
                 color: Colors.white,
               ),
@@ -172,7 +190,13 @@ class _CrewBox extends StatelessWidget {
 }
 
 class _SoonBox extends StatelessWidget {
-  const _SoonBox({required this.icon, required this.title, required this.line});
+  const _SoonBox({
+    required this.height,
+    required this.icon,
+    required this.title,
+    required this.line,
+  });
+  final double height;
   final IconData icon;
   final String title;
   final String line;
@@ -180,7 +204,7 @@ class _SoonBox extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return BentoTile(
-      height: 110,
+      height: height,
       padding: const EdgeInsets.fromLTRB(14, 12, 12, 12),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -224,14 +248,19 @@ class _SoonBox extends StatelessWidget {
 }
 
 class _BazaarBox extends StatelessWidget {
-  const _BazaarBox({required this.ellars, required this.onTap});
+  const _BazaarBox({
+    required this.ellars,
+    required this.height,
+    required this.onTap,
+  });
   final int ellars;
+  final double height;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
     return BentoTile(
-      height: 130,
+      height: height,
       onTap: onTap,
       padding: const EdgeInsets.fromLTRB(18, 16, 18, 16),
       child: Row(
@@ -257,7 +286,7 @@ class _BazaarBox extends StatelessWidget {
             children: [
               Text(
                 '$ellars',
-                style: BrandText.metric(size: 44, weight: FontWeight.w300),
+                style: BrandText.metric(size: 64, weight: FontWeight.w300),
               ),
               Text(
                 'Ellars',
