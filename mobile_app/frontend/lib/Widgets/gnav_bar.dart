@@ -44,6 +44,11 @@ class GnavBar extends StatelessWidget {
             text: 'Garage',
             semanticLabel: "Garage",
           ),
+          GButton(
+            icon: Icons.storefront_rounded,
+            text: 'Bazaar',
+            semanticLabel: "Bazaar",
+          ),
         ],
         selectedIndex: selectedIndex,
         onTabChange: onTabChange,

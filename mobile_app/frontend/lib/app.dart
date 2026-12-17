@@ -1,3 +1,5 @@
+import 'package:vehnway/Pages/bazaar/bazaar_page.dart';
+import 'package:vehnway/Pages/bazaar/partner_webview_page.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:vehnway/core/constants/app_gradients.dart';
@@ -141,9 +143,21 @@ class App extends StatelessWidget {
             return PageTransitions.fadeSlideUp(const CreateReportPage());
           case "/report-details":
             final report = settings.arguments as RoadReport;
-            return PageTransitions.fadeSlideUp(ReportDetailsPage(report: report));
+            return PageTransitions.fadeSlideUp(
+              ReportDetailsPage(report: report),
+            );
           case "/my-contributions":
             return PageTransitions.fadeSlideUp(const MyContributionsPage());
+          case "/bazaar":
+            return PageTransitions.slideFromRight(const BazaarPage());
+          case "/partner-webview":
+            final args = settings.arguments as Map<String, String>;
+            return PageTransitions.slideFromBottom(
+              PartnerWebviewPage(
+                partnerName: args['partnerName'] ?? '',
+                url: args['url'] ?? '',
+              ),
+            );
           default:
             return null;
         }

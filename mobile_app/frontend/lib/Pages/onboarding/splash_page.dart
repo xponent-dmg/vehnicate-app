@@ -1,8 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter_native_splash/flutter_native_splash.dart';
+import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:vehnway/Pages/profile/constants/profile_constants.dart';
+import 'package:vehnway/Providers/user_provider.dart';
+import 'package:vehnway/services/auth_service.dart';
 
 class SplashPage extends StatefulWidget {
   const SplashPage({super.key});
@@ -22,6 +25,8 @@ class _SplashPageState extends State<SplashPage>
   bool _showFinalText = false;
   bool _navigated = false;
   bool _animationCompleted = false;
+  bool _profileLoadFailed = false;
+  bool _isRetryingProfile = false;
   @override
   void initState() {
     super.initState();
@@ -97,8 +102,52 @@ class _SplashPageState extends State<SplashPage>
     }
 
     final user = FirebaseAuth.instance.currentUser;
+    if (user == null) {
+      _navigated = true;
+      Navigator.pushReplacementNamed(context, '/login');
+      return;
+    }
+
+    final isUnverifiedPasswordUser =
+        !user.emailVerified &&
+        user.providerData.every((info) => info.providerId == 'password');
+    if (isUnverifiedPasswordUser) {
+      _navigated = true;
+      Navigator.pushReplacementNamed(context, '/verify-email');
+      return;
+    }
+
+    final userProvider = context.read<UserProvider>();
+    if (userProvider.currentUser == null) {
+      await userProvider.loadUserByFirebaseUid(user.uid);
+    }
+    if (!mounted || _navigated) return;
+
+    if (userProvider.currentUser != null) {
+      _navigated = true;
+      Navigator.pushReplacementNamed(context, '/home');
+      return;
+    }
+
+    setState(() {
+      _profileLoadFailed = true;
+      _isRetryingProfile = false;
+    });
+  }
+
+  Future<void> _retryProfileLoad() async {
+    if (_isRetryingProfile) return;
+    setState(() {
+      _isRetryingProfile = true;
+    });
+    await _decideNextRoute();
+  }
+
+  Future<void> _signOutToLogin() async {
+    await AuthService().signOut();
+    if (!mounted || _navigated) return;
     _navigated = true;
-    Navigator.pushReplacementNamed(context, user != null ? '/home' : '/login');
+    Navigator.pushReplacementNamed(context, '/login');
   }
 
   @override
@@ -170,6 +219,57 @@ class _SplashPageState extends State<SplashPage>
                   ),
                 ),
               ),
+              if (_profileLoadFailed) ...[
+                const SizedBox(height: 28),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 32),
+                  child: Column(
+                    children: [
+                      Text(
+                        'Could not load your profile. Please check your connection and try again.',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          color: Colors.white.withValues(alpha: 0.85),
+                          fontSize: 14,
+                        ),
+                      ),
+                      const SizedBox(height: 16),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          ElevatedButton(
+                            onPressed:
+                                _isRetryingProfile ? null : _retryProfileLoad,
+                            child:
+                                _isRetryingProfile
+                                    ? const SizedBox(
+                                      width: 18,
+                                      height: 18,
+                                      child: CircularProgressIndicator(
+                                        strokeWidth: 2,
+                                        color: Colors.white,
+                                      ),
+                                    )
+                                    : const Text('Retry'),
+                          ),
+                          const SizedBox(width: 12),
+                          OutlinedButton(
+                            onPressed:
+                                _isRetryingProfile ? null : _signOutToLogin,
+                            style: OutlinedButton.styleFrom(
+                              foregroundColor: Colors.white,
+                              side: BorderSide(
+                                color: Colors.white.withValues(alpha: 0.5),
+                              ),
+                            ),
+                            child: const Text('Sign Out'),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+              ],
             ],
           ),
         ),

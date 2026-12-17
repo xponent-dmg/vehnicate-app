@@ -16,7 +16,7 @@ class UserProvider extends ChangeNotifier {
   Object? get error => _error;
 
   String get displayName {
-    final name = _currentUser?.name ?? 'Guest';
+    final name = _currentUser?.name ?? '';
     const int threshold = 15;
 
     if (name.length <= threshold) {
@@ -41,8 +41,10 @@ class UserProvider extends ChangeNotifier {
     return result;
   }
 
-  UserProvider() {
-    _listenAuth();
+  UserProvider({bool listenToAuth = true}) {
+    if (listenToAuth) {
+      _listenAuth();
+    }
   }
 
   void _listenAuth() {
