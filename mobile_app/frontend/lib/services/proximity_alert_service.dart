@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:latlong2/latlong.dart';
 import 'package:vehnway/models/road_report_model.dart';
 import 'package:vehnway/services/sensor_service.dart';
+import 'package:vehnway/services/supabase/hexagon_defect_service.dart';
 import 'package:vehnway/services/supabase/road_report_service.dart';
 
 /// Emits confirmed road hazards when the vehicle comes within [alertRadiusMeters].
@@ -12,15 +13,21 @@ import 'package:vehnway/services/supabase/road_report_service.dart';
 class ProximityAlertService {
   ProximityAlertService({
     RoadReportService? roadReportService,
+    HexagonDefectService? hexagonDefectService,
     SensorService? sensorService,
+    DateTime Function()? clock,
     this.searchRadiusMeters = 2000,
     this.alertRadiusMeters = 100,
     this.alertCooldown = const Duration(seconds: 15),
-  })  : _roadReportService = roadReportService ?? RoadReportService(),
-        _sensorService = sensorService ?? SensorService();
+  }) : _roadReportService = roadReportService ?? RoadReportService(),
+       _hexagonDefectService = hexagonDefectService ?? HexagonDefectService(),
+       _sensorService = sensorService ?? SensorService(),
+       _clock = clock ?? DateTime.now;
 
   final RoadReportService _roadReportService;
+  final HexagonDefectService _hexagonDefectService;
   final SensorService _sensorService;
+  final DateTime Function() _clock;
 
   /// Radius used to fetch the candidate reports for the current drive.
   final double searchRadiusMeters;
@@ -37,6 +44,8 @@ class ProximityAlertService {
 
   StreamSubscription<dynamic>? _gpsSubscription;
   List<RoadReport> _confirmedReports = const [];
+  List<RoadReport> _mapDisplayReports = const [];
+  final Map<String, double> _reportParameters = <String, double>{};
   final Set<String> _alertedReportIds = <String>{};
 
   DateTime? _lastAlertAt;
@@ -44,7 +53,22 @@ class ProximityAlertService {
 
   Stream<HazardAlert> get alerts => _alertController.stream;
   bool get isRunning => _isRunning;
-  int get monitoredReportCount => _confirmedReports.length;
+  int get monitoredReportCount => _mapDisplayReports.length;
+  List<RoadReport> get monitoredReports => _mapDisplayReports;
+
+  double parameterForReport(RoadReport report) {
+    final stored = _reportParameters[report.id];
+    if (stored != null) return stored;
+    switch (report.severity) {
+      case RoadReportSeverity.high:
+        return 0.85;
+      case RoadReportSeverity.moderate:
+        return 0.40;
+      case RoadReportSeverity.low:
+      case null:
+        return 0.15;
+    }
+  }
 
   /// Loads confirmed reports around the starting location and begins listening
   /// for GPS events. Call after SensorService.start().
@@ -58,20 +82,51 @@ class ProximityAlertService {
 
     _validateCoordinates(latitude, longitude);
 
-    final reports = await _roadReportService.getNearbyReports(
-      latitude: latitude,
-      longitude: longitude,
-      radiusMeters: searchRadiusMeters,
-      statusFilter: RoadReportStatus.confirmed.value,
-    );
+    final results = await Future.wait([
+      _roadReportService.getNearbyReports(
+        latitude: latitude,
+        longitude: longitude,
+        radiusMeters: searchRadiusMeters,
+        statusFilter: RoadReportStatus.confirmed.value,
+      ),
+      _hexagonDefectService.getNearbyHexagonDefects(
+        latitude: latitude,
+        longitude: longitude,
+        radiusMeters: searchRadiusMeters,
+      ),
+    ]);
+
+    final reports = results[0] as List<RoadReport>;
+    final hexDefects = results[1] as List<HexagonDefect>;
 
     // Enforce the status locally too; do not rely solely on the RPC filter.
-    _confirmedReports = reports
-        .where((report) =>
-            report.status == RoadReportStatus.confirmed &&
-            report.id.isNotEmpty &&
-            _isValidCoordinate(report.latitude, report.longitude))
-        .toList(growable: false);
+    final verifiedReports = reports
+        .where(
+          (report) =>
+              report.status == RoadReportStatus.confirmed &&
+              report.id.isNotEmpty &&
+              _isValidCoordinate(report.latitude, report.longitude),
+        )
+        .toList();
+
+    final alertableHexReports = hexDefects
+        .where((d) => d.alertEligible)
+        .map((d) => d.report)
+        .toList();
+
+    _reportParameters.clear();
+    for (final d in hexDefects) {
+      _reportParameters[d.report.id] = d.parameter;
+    }
+
+    _confirmedReports = List<RoadReport>.unmodifiable([
+      ...verifiedReports,
+      ...alertableHexReports,
+    ]);
+    _mapDisplayReports = List<RoadReport>.unmodifiable([
+      ...verifiedReports,
+      ...hexDefects.map((d) => d.report),
+    ]);
 
     _alertedReportIds.clear();
     _lastAlertAt = null;
@@ -130,13 +185,10 @@ class ProximityAlertService {
     if (candidates.isEmpty) return;
 
     // Prefer the closest hazard if multiple hazards are inside the radius.
-    candidates.sort(
-      (a, b) => a.distanceMeters.compareTo(b.distanceMeters),
-    );
+    candidates.sort((a, b) => a.distanceMeters.compareTo(b.distanceMeters));
 
-    final now = DateTime.now();
-    if (_lastAlertAt != null &&
-        now.difference(_lastAlertAt!) < alertCooldown) {
+    final now = _clock();
+    if (_lastAlertAt != null && now.difference(_lastAlertAt!) < alertCooldown) {
       // Leave the report unmarked. It can alert after the cooldown expires
       // if it is still within range on a later GPS update.
       return;
@@ -163,6 +215,8 @@ class ProximityAlertService {
     await _gpsSubscription?.cancel();
     _gpsSubscription = null;
     _confirmedReports = const [];
+    _mapDisplayReports = const [];
+    _reportParameters.clear();
     _alertedReportIds.clear();
     _lastAlertAt = null;
   }

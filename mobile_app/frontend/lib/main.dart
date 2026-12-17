@@ -55,18 +55,24 @@ Future<void> _initializeServices() async {
     await dotenv.load(fileName: '.env.$environment');
     _validateEnv();
 
-    await Firebase.initializeApp(
-      options: FirebaseOptions(
-        apiKey: dotenv.get('FIREBASE_API_KEY'),
-        appId: dotenv.get('FIREBASE_APP_ID'),
-        messagingSenderId: dotenv.get('FIREBASE_MESSAGING_SENDER_ID'),
-        projectId: dotenv.get('FIREBASE_PROJECT_ID'),
-      ),
-    ).timeout(
-      const Duration(seconds: 15),
-      onTimeout:
-          () => throw TimeoutException('Firebase initialization timed out'),
-    );
+    if (Firebase.apps.isEmpty) {
+      try {
+        await Firebase.initializeApp(
+          options: FirebaseOptions(
+            apiKey: dotenv.get('FIREBASE_API_KEY'),
+            appId: dotenv.get('FIREBASE_APP_ID'),
+            messagingSenderId: dotenv.get('FIREBASE_MESSAGING_SENDER_ID'),
+            projectId: dotenv.get('FIREBASE_PROJECT_ID'),
+          ),
+        ).timeout(
+          const Duration(seconds: 15),
+          onTimeout:
+              () => throw TimeoutException('Firebase initialization timed out'),
+        );
+      } on FirebaseException catch (e) {
+        if (e.code != 'duplicate-app') rethrow;
+      }
+    }
 
     FlutterError.onError = (errorDetails) {
       FirebaseCrashlytics.instance.recordFlutterFatalError(errorDetails);
