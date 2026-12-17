@@ -28,12 +28,14 @@ begin
     and p.prosrc ~* '\m(update|insert)\M'
     -- Checked, and fine: it adds a trip's distance to the totals when the
     -- server saves it. The apps only ever save 0 there, which it skips. Only
-    -- this exact code is let through, so a changed version stops here again.
-    and not (p.proname = 'update_total_distances' and regexp_replace(p.prosrc, '\s', '', 'g') =
+    -- this code is let through (comments, spacing and "public." aside), so a
+    -- changed version stops here again.
+    and not (p.proname = 'update_total_distances' and
+      regexp_replace(regexp_replace(regexp_replace(p.prosrc, '--[^\n]*', '', 'g'), '\s', '', 'g'), 'public\.', '', 'g') =
       'DECLAREdistance_deltaNUMERIC;BEGINdistance_delta:=COALESCE(NEW.distance,0)-COALESCE(OLD.distance,0);'
       'IFdistance_delta=0THENRETURNNEW;ENDIF;'
-      'UPDATEpublic.user_detailsSETdistance=COALESCE(distance,0)+distance_deltaWHEREuser_id=NEW.user_id;'
-      'UPDATEpublic.vehiclesSETdistance=COALESCE(distance,0)+distance_deltaWHEREvehicle_id=NEW.vehicle_id;'
+      'UPDATEuser_detailsSETdistance=COALESCE(distance,0)+distance_deltaWHEREuser_id=NEW.user_id;'
+      'UPDATEvehiclesSETdistance=COALESCE(distance,0)+distance_deltaWHEREvehicle_id=NEW.vehicle_id;'
       'RETURNNEW;END;')
     and (p.prorettype = 'trigger'::regtype
          or has_function_privilege('anon', p.oid, 'execute')
