@@ -43,6 +43,15 @@ android {
         create("prod") {
             dimension = "environment"
         }
+
+        // Our app on the REAL database, installed next to the real app and the
+        // test app. Registered in the real Firebase project (vehnicatelogin).
+        create("preview") {
+            dimension = "environment"
+            applicationIdSuffix = ".preview"
+            versionNameSuffix = "-preview"
+            manifestPlaceholders["appLabel"] = "vehnWay preview"
+        }
     }
 
     signingConfigs {
@@ -83,6 +92,7 @@ android {
         targetSdk = flutter.targetSdkVersion
         versionCode = flutter.versionCode
         versionName = flutter.versionName
+        manifestPlaceholders["appLabel"] = "vehnWay"
     }
 
     buildTypes {
