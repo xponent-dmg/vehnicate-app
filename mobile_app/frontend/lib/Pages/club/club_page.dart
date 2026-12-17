@@ -80,14 +80,14 @@ class _ClubPageState extends State<ClubPage>
                       children: [
                         _SoonBox(
                           height: (top - 10) / 2,
-                          icon: Icons.shield_outlined,
+                          image: 'assets/images/club/leagues.webp',
                           title: 'Leagues',
                           line: 'Crew vs crew',
                         ),
                         const SizedBox(height: 10),
                         _SoonBox(
                           height: (top - 10) / 2,
-                          icon: Icons.military_tech_outlined,
+                          image: 'assets/images/club/badges.webp',
                           title: 'Badges',
                           line: 'Driving goals',
                         ),
@@ -146,22 +146,11 @@ class _CrewBox extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            children: [
-              BentoIcon(
-                me?.crowned == true
-                    ? Icons.emoji_events_rounded
-                    : Icons.groups_rounded,
-                filled: true,
-              ),
-              const Spacer(),
-              Text(
-                'Crew',
-                style: TextStyle(color: BentoTile.soft(true), fontSize: 13),
-              ),
-            ],
+          Text(
+            'This week',
+            style: TextStyle(color: BentoTile.soft(true), fontSize: 13),
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 8),
           Expanded(child: _Podium(crew: crew)),
           const SizedBox(height: 12),
           Row(
@@ -209,12 +198,12 @@ class _CrewBox extends StatelessWidget {
 class _SoonBox extends StatelessWidget {
   const _SoonBox({
     required this.height,
-    required this.icon,
+    required this.image,
     required this.title,
     required this.line,
   });
   final double height;
-  final IconData icon;
+  final String image;
   final String title;
   final String line;
 
@@ -225,44 +214,17 @@ class _SoonBox extends StatelessWidget {
       padding: EdgeInsets.zero,
       child: Stack(
         children: [
-          // A big, faint copy of the icon as a simple picture.
           Positioned(
-            right: -14,
-            top: 18,
-            child: Icon(
-              icon,
-              size: height * 0.62,
-              color: AppColors.heroTeal.withValues(alpha: 0.13),
-            ),
+            right: 8,
+            top: 10,
+            height: height * 0.5,
+            child: Image.asset(image, excludeFromSemantics: true),
           ),
           Padding(
             padding: const EdgeInsets.fromLTRB(14, 12, 12, 12),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Row(
-                  children: [
-                    Icon(icon, color: AppColors.heroTeal, size: 20),
-                    const Spacer(),
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 7,
-                        vertical: 2,
-                      ),
-                      decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(99),
-                        border: Border.all(color: AppColors.cardBorder),
-                      ),
-                      child: Text(
-                        'Soon',
-                        style: TextStyle(
-                          color: AppColors.textMuted,
-                          fontSize: 10.5,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
                 const Spacer(),
                 Text(
                   title,
@@ -279,6 +241,23 @@ class _SoonBox extends StatelessWidget {
                   style: TextStyle(color: AppColors.textMuted, fontSize: 12),
                 ),
               ],
+            ),
+          ),
+          // On top of the picture, so it never hides it.
+          Positioned(
+            left: 12,
+            top: 12,
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+              decoration: BoxDecoration(
+                color: AppColors.darkBackground,
+                borderRadius: BorderRadius.circular(99),
+                border: Border.all(color: AppColors.cardBorder),
+              ),
+              child: Text(
+                'Soon',
+                style: TextStyle(color: AppColors.textMuted, fontSize: 10.5),
+              ),
             ),
           ),
         ],
@@ -305,16 +284,13 @@ class _BazaarBox extends StatelessWidget {
       padding: EdgeInsets.zero,
       child: Stack(
         children: [
-          // A car from the Bazaar's partner banner, parked on the right.
           Positioned(
-            right: -24,
-            top: 0,
-            bottom: 34,
-            width: 230,
+            right: 14,
+            top: 14,
+            bottom: 62,
             child: Image.asset(
-              'assets/images/vehicles/creta23.webp',
+              'assets/images/club/bazaar.webp',
               fit: BoxFit.contain,
-              alignment: Alignment.centerRight,
               excludeFromSemantics: true,
             ),
           ),
@@ -323,7 +299,6 @@ class _BazaarBox extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const BentoIcon(Icons.storefront_rounded),
                 const Spacer(),
                 Row(
                   crossAxisAlignment: CrossAxisAlignment.end,
@@ -404,28 +379,10 @@ class _Podium extends StatelessWidget {
                     children: [
                       _Face(member: m, size: avatar, winner: place == 1),
                       const SizedBox(height: 6),
-                      Container(
+                      _Step(
                         height: (room * h).clamp(16.0, room),
-                        alignment: Alignment.topCenter,
-                        padding: const EdgeInsets.only(top: 6),
-                        decoration: BoxDecoration(
-                          color: Colors.white.withValues(
-                            alpha: place == 1 ? 0.26 : 0.14,
-                          ),
-                          borderRadius: const BorderRadius.vertical(
-                            top: Radius.circular(10),
-                          ),
-                        ),
-                        child: Text(
-                          '$place',
-                          style: BrandText.metric(
-                            size: 18,
-                            weight: FontWeight.w500,
-                            color: Colors.white.withValues(
-                              alpha: m == null ? 0.45 : 0.95,
-                            ),
-                          ),
-                        ),
+                        place: place,
+                        empty: m == null,
                       ),
                     ],
                   ),
@@ -434,6 +391,58 @@ class _Podium extends StatelessWidget {
           ],
         );
       },
+    );
+  }
+}
+
+/// One podium step: gold, silver or bronze, lit from the top like the
+/// trophy pictures.
+class _Step extends StatelessWidget {
+  const _Step({required this.height, required this.place, required this.empty});
+  final double height;
+  final int place;
+  final bool empty;
+
+  static const _metal = {
+    1: [Color(0xFFFFE08A), Color(0xFFE7AE2B), Color(0xFFB7791F)],
+    2: [Color(0xFFF1F4F7), Color(0xFFC3CBD3), Color(0xFF8E99A4)],
+    3: [Color(0xFFF2C29B), Color(0xFFCD8550), Color(0xFF94552C)],
+  };
+
+  @override
+  Widget build(BuildContext context) {
+    final c = _metal[place]!;
+    return Opacity(
+      opacity: empty ? 0.45 : 1,
+      child: Container(
+        height: height,
+        alignment: Alignment.topCenter,
+        padding: const EdgeInsets.only(top: 8),
+        decoration: BoxDecoration(
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(10)),
+          gradient: LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: c,
+            stops: const [0, 0.18, 1],
+          ),
+          boxShadow: const [
+            BoxShadow(
+              color: Color(0x33000000),
+              blurRadius: 8,
+              offset: Offset(0, 4),
+            ),
+          ],
+        ),
+        child: Text(
+          '$place',
+          style: BrandText.metric(
+            size: 18,
+            weight: FontWeight.w600,
+            color: const Color(0xCC3A2A10),
+          ),
+        ),
+      ),
     );
   }
 }

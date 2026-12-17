@@ -133,6 +133,7 @@ flutter:
     - assets/images/
     - assets/images/vehicles/
     - assets/images/partners/
+    - assets/images/club/
     - .env.prod
     - .env.test
     - .env.preview

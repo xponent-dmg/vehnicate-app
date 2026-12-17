@@ -90,7 +90,7 @@ class BentoIcon extends StatelessWidget {
   );
 }
 
-/// "Trips          Show all >"
+/// A section title with "View all", the same as the Bazaar's.
 class SectionHeader extends StatelessWidget {
   const SectionHeader(this.title, {super.key, this.onShowAll});
   final String title;
@@ -98,30 +98,23 @@ class SectionHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.fromLTRB(4, 18, 0, 6),
-    child: Row(
-      children: [
-        Expanded(child: Text(title, style: BrandText.display(size: 22))),
-        if (onShowAll != null)
-          TextButton(
-            onPressed: onShowAll,
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  'Show all',
-                  semanticsLabel: 'Show all $title',
-                  style: TextStyle(color: AppColors.heroTeal, fontSize: 14),
-                ),
-                Icon(
-                  Icons.chevron_right_rounded,
-                  color: AppColors.heroTeal,
-                  size: 20,
-                ),
-              ],
+    padding: const EdgeInsets.fromLTRB(4, 18, 0, 4),
+    child: ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: 48),
+      child: Row(
+        children: [
+          Expanded(child: Text(title, style: BrandText.display(size: 20))),
+          if (onShowAll != null)
+            TextButton(
+              onPressed: onShowAll,
+              child: Text(
+                'View all',
+                semanticsLabel: 'View all, $title',
+                style: TextStyle(color: AppColors.heroTeal, fontSize: 14),
+              ),
             ),
-          ),
-      ],
+        ],
+      ),
     ),
   );
 }
