@@ -1,3 +1,4 @@
+import 'package:vehnway/Pages/crews/crew_page.dart';
 import 'package:flutter/material.dart';
 import 'package:vehnway/Pages/bazaar/bazaar_page.dart';
 import 'package:vehnway/Pages/insights/insights_page.dart';
@@ -100,6 +101,8 @@ class _HomeState extends State<Home> {
       case 2:
         return 'your garage';
       case 4:
+        return 'crews';
+      case 5:
         return 'bazaar';
       default:
         return 'vehnWay';
@@ -141,6 +144,7 @@ class _HomeState extends State<Home> {
                           DriveAnalyzePage(key: _driveAnalyzeKey),
                           GaragePage(key: _garageKey),
                           const InsightsPage(),
+                          const CrewPage(embedded: true),
                           const BazaarPage(),
                         ],
                       ),

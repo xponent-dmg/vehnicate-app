@@ -65,7 +65,7 @@ class GnavBar extends StatelessWidget {
                 // Five tabs: share out what's left after the icons and one
                 // label. Where that's too little, show icons only.
                 final label = MediaQuery.textScalerOf(context).scale(76);
-                final room = (box.maxWidth - 5 * 22 - label) / 10;
+                final room = (box.maxWidth - 6 * 22 - label) / 12;
                 final labels = room >= 5;
                 return GNav(
                   gap: labels ? 6 : 0,
@@ -80,7 +80,7 @@ class GnavBar extends StatelessWidget {
                     fontSize: 14,
                   ),
                   padding: EdgeInsets.symmetric(
-                    horizontal: (labels ? room : (box.maxWidth - 5 * 22) / 10)
+                    horizontal: (labels ? room : (box.maxWidth - 6 * 22) / 12)
                         .clamp(5, 12),
                     vertical: 14,
                   ),
@@ -104,6 +104,11 @@ class GnavBar extends StatelessWidget {
                       icon: Icons.leaderboard_rounded,
                       text: labels ? 'Insights' : '',
                       semanticLabel: "Insights",
+                    ),
+                    GButton(
+                      icon: Icons.groups_rounded,
+                      text: labels ? 'Crews' : '',
+                      semanticLabel: "Crews",
                     ),
                     GButton(
                       icon: Icons.storefront_rounded,

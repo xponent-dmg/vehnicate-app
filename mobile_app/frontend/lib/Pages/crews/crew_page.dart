@@ -12,7 +12,10 @@ import 'package:vehnway/services/supabase/crew_service.dart';
 
 /// Your crew: this week's board of average trip safety scores.
 class CrewPage extends StatefulWidget {
-  const CrewPage({super.key, this.loader});
+  const CrewPage({super.key, this.loader, this.embedded = false});
+
+  /// Shown as a tab in the bottom bar: no back button, no own background.
+  final bool embedded;
 
   /// Stands in for the database in tests.
   @visibleForTesting
@@ -264,13 +267,15 @@ class _CrewPageState extends State<CrewPage> {
   Widget build(BuildContext context) {
     final crew = _crew;
     return Scaffold(
-      backgroundColor: AppColors.darkBackground,
+      backgroundColor:
+          widget.embedded ? Colors.transparent : AppColors.darkBackground,
       body: BrandBackground(
         child: SafeArea(
           bottom: false,
           child: Column(
             children: [
               _TopBar(
+                back: !widget.embedded,
                 title: crew?.name ?? 'Crew',
                 onMenu: crew == null || _busy ? null : () => _menu(crew),
               ),
@@ -338,8 +343,9 @@ class _CrewPageState extends State<CrewPage> {
 }
 
 class _TopBar extends StatelessWidget {
-  const _TopBar({required this.title, required this.onMenu});
+  const _TopBar({required this.title, required this.onMenu, this.back = true});
   final String title;
+  final bool back;
   final VoidCallback? onMenu;
 
   Widget _round(IconData icon, VoidCallback? onTap) => Material(
@@ -361,8 +367,11 @@ class _TopBar extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
       child: Row(
         children: [
-          _round(Icons.arrow_back_rounded, () => Navigator.maybePop(context)),
-          const SizedBox(width: 12),
+          if (back) ...[
+            _round(Icons.arrow_back_rounded, () => Navigator.maybePop(context)),
+            const SizedBox(width: 12),
+          ] else
+            const SizedBox(width: 8),
           Expanded(
             child: Text(
               title,
