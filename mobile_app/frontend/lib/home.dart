@@ -1,7 +1,6 @@
-import 'package:vehnway/Pages/crews/crew_page.dart';
 import 'package:flutter/material.dart';
-import 'package:vehnway/Pages/bazaar/bazaar_page.dart';
-import 'package:vehnway/Pages/insights/insights_page.dart';
+import 'package:vehnway/Pages/club/club_page.dart';
+import 'package:vehnway/Pages/drive/drives_hub.dart';
 import 'package:vehnway/Pages/dashboard/widgets/drive_starter.dart';
 import 'package:vehnway/Providers/imu_collection_controller.dart';
 import 'package:provider/provider.dart';
@@ -28,6 +27,7 @@ class _HomeState extends State<Home> {
   int selectedIndex = 0;
   final GlobalKey<DriveAnalyzePageState> _driveAnalyzeKey =
       GlobalKey<DriveAnalyzePageState>();
+  final GlobalKey<DrivesHubState> _drivesKey = GlobalKey<DrivesHubState>();
   final GlobalKey<GaragePageState> _garageKey = GlobalKey<GaragePageState>();
   late final PageController _pageController;
 
@@ -100,10 +100,8 @@ class _HomeState extends State<Home> {
         return 'analytics';
       case 2:
         return 'your garage';
-      case 4:
-        return 'crews';
-      case 5:
-        return 'bazaar';
+      case 3:
+        return 'club';
       default:
         return 'vehnWay';
     }
@@ -141,11 +139,12 @@ class _HomeState extends State<Home> {
                         },
                         children: [
                           DashboardPage(),
-                          DriveAnalyzePage(key: _driveAnalyzeKey),
+                          DrivesHub(
+                            key: _drivesKey,
+                            tripsKey: _driveAnalyzeKey,
+                          ),
                           GaragePage(key: _garageKey),
-                          const InsightsPage(),
-                          const CrewPage(embedded: true),
-                          const BazaarPage(),
+                          const ClubPage(),
                         ],
                       ),
                     ),
@@ -159,7 +158,7 @@ class _HomeState extends State<Home> {
         onTabChange: onTabChange,
         action: _NavAction(
           index: selectedIndex,
-          onFilter: () => _driveAnalyzeKey.currentState?.showFilterSheet(),
+          onFilter: () => _drivesKey.currentState?.showFilter(),
           onAddVehicle:
               () => _garageKey.currentState?.showAddVehicleOverlay(context),
         ),

@@ -771,6 +771,7 @@ class _HomeStats extends StatelessWidget {
                 iconColor: AppColors.heroTeal,
                 label: 'Liquid Ellar',
                 value: '${(user?.liquidEllar ?? 0).floor()}',
+                onTap: () => Navigator.pushNamed(context, '/bazaar'),
               ),
             ),
             const SizedBox(width: 10),

@@ -28,9 +28,7 @@ class Header extends StatelessWidget {
     final (String top, String title) = switch (pageIndex) {
       1 => ('Your drives', 'Drives'),
       2 => ('Your vehicles', 'Garage'),
-      3 => ('Your progress', 'Insights'),
-      4 => ('Drive smooth, together', 'Crews'),
-      5 => ('Spend your Ellars', 'Bazaar'),
+      3 => ('Together', 'Club'),
       _ => (_greeting(), firstName),
     };
 

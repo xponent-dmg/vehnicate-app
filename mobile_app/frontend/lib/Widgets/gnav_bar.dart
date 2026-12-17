@@ -62,10 +62,10 @@ class GnavBar extends StatelessWidget {
             ),
             child: LayoutBuilder(
               builder: (context, box) {
-                // Five tabs: share out what's left after the icons and one
+                // Four tabs: share out what's left after the icons and one
                 // label. Where that's too little, show icons only.
                 final label = MediaQuery.textScalerOf(context).scale(76);
-                final room = (box.maxWidth - 6 * 22 - label) / 12;
+                final room = (box.maxWidth - 4 * 22 - label) / 8;
                 final labels = room >= 5;
                 return GNav(
                   gap: labels ? 6 : 0,
@@ -80,7 +80,7 @@ class GnavBar extends StatelessWidget {
                     fontSize: 14,
                   ),
                   padding: EdgeInsets.symmetric(
-                    horizontal: (labels ? room : (box.maxWidth - 6 * 22) / 12)
+                    horizontal: (labels ? room : (box.maxWidth - 4 * 22) / 8)
                         .clamp(5, 12),
                     vertical: 14,
                   ),
@@ -93,7 +93,7 @@ class GnavBar extends StatelessWidget {
                     GButton(
                       icon: Icons.insights_rounded,
                       text: labels ? 'Drives' : '',
-                      semanticLabel: "Analytics",
+                      semanticLabel: "Drives",
                     ),
                     GButton(
                       icon: Icons.directions_car_rounded,
@@ -101,19 +101,9 @@ class GnavBar extends StatelessWidget {
                       semanticLabel: "Garage",
                     ),
                     GButton(
-                      icon: Icons.leaderboard_rounded,
-                      text: labels ? 'Insights' : '',
-                      semanticLabel: "Insights",
-                    ),
-                    GButton(
-                      icon: Icons.groups_rounded,
-                      text: labels ? 'Crews' : '',
-                      semanticLabel: "Crews",
-                    ),
-                    GButton(
-                      icon: Icons.storefront_rounded,
-                      text: labels ? 'Bazaar' : '',
-                      semanticLabel: "Bazaar",
+                      icon: Icons.diversity_3_rounded,
+                      text: labels ? 'Club' : '',
+                      semanticLabel: "Club",
                     ),
                   ],
                   selectedIndex: selectedIndex,

@@ -1,3 +1,5 @@
+import 'package:vehnway/Pages/bazaar/bazaar_page.dart';
+import 'package:vehnway/Widgets/brand/sub_page.dart';
 import 'package:vehnway/Pages/crews/crew_page.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -89,6 +91,10 @@ class App extends StatelessWidget {
             final useCamera = settings.arguments as bool? ?? true;
             return PageTransitions.slideFromBottom(
               ImuCollector(useCamera: useCamera),
+            );
+          case "/bazaar":
+            return PageTransitions.slideFromRight(
+              const SubPage(title: 'Bazaar', child: BazaarPage()),
             );
           case "/crew":
             return PageTransitions.slideFromRight(const CrewPage());
