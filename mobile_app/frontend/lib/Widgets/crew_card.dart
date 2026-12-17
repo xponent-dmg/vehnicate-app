@@ -32,9 +32,10 @@ class _CrewCardState extends State<CrewCard> {
 
   @override
   Widget build(BuildContext context) {
-    return ValueListenableBuilder<Crew?>(
+    return ValueListenableBuilder<CrewStatus?>(
       valueListenable: CrewService().current,
-      builder: (context, crew, _) {
+      builder: (context, status, _) {
+        final crew = status?.crew;
         final me = crew?.me;
         return GlassCard(
           radius: 22,
@@ -81,13 +82,15 @@ class _CrewCardState extends State<CrewCard> {
                     const SizedBox(height: 3),
                     Text(
                       crew == null
-                          ? (_loaded
+                          ? (status?.pendingCrew != null
+                              ? 'Request sent to ${status!.pendingCrew}'
+                              : _loaded
                               ? 'Who drives smoothest this week?'
                               : ' ')
-                          : me == null || !me.qualified
-                          ? '${me?.tripsToQualify ?? 2} more '
-                              '${(me?.tripsToQualify ?? 2) == 1 ? 'trip' : 'trips'}'
-                              ' to get on the board'
+                          : crew.requests.isNotEmpty
+                          ? '${crew.requests.length} waiting to join'
+                          : me == null || !me.ranked
+                          ? 'No trips yet this week'
                           : '#${me.rank} of ${crew.members.length} this week',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
@@ -99,7 +102,7 @@ class _CrewCardState extends State<CrewCard> {
                   ],
                 ),
               ),
-              if (me != null && me.qualified && me.score != null)
+              if (me != null && me.ranked && me.score != null)
                 Text(
                   me.score!.round().toString(),
                   style: BrandText.metric(size: 28, weight: FontWeight.w400),

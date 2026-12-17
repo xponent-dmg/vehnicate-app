@@ -20,20 +20,22 @@ class CrewService {
 
   final _core = SupabaseCoreService();
 
-  /// The last crew loaded, for the Home card. Null: not loaded or no crew.
-  final ValueNotifier<Crew?> current = ValueNotifier(null);
+  /// The last status loaded, for the Home card. Null: not loaded yet.
+  final ValueNotifier<CrewStatus?> current = ValueNotifier(null);
 
-  /// Null if you're in no crew.
-  Future<Crew?> myCrew() async {
-    final r = await _call('my_crew');
-    final crew =
-        r == null ? null : Crew.fromMap(Map<String, dynamic>.from(r as Map));
-    current.value = crew;
-    return crew;
+  Future<CrewStatus> myCrew() async {
+    final status = CrewStatus.fromResult(await _call('my_crew'));
+    current.value = status;
+    return status;
   }
 
   Future<void> create(String name) => _call('create_crew', {'p_name': name});
+
+  /// Sends a request; the owner lets you in.
   Future<void> join(String code) => _call('join_crew', {'p_code': code});
+  Future<void> cancelRequest() => _call('cancel_crew_request');
+  Future<void> answer(String userId, {required bool accept}) =>
+      _call('answer_crew_request', {'p_user': userId, 'p_accept': accept});
   Future<void> leave() => _call('leave_crew');
   Future<void> remove(String userId) =>
       _call('remove_from_crew', {'p_user': userId});
@@ -52,6 +54,7 @@ class CrewService {
         'CREW_FULL' => 'That crew is full (8 people).',
         'BAD_NAME' => 'Give the crew a name of up to 30 letters.',
         'NOT_OWNER' => 'Only the crew owner can do that.',
+        'NO_SUCH_REQUEST' => 'That request was already answered or cancelled.',
         'NO_PROFILE' => 'Finish your profile first.',
         'NOT_AUTHENTICATED' => 'Please sign in again.',
         _ when e.code == 'PGRST202' => 'Crews are not switched on yet.',

@@ -2,12 +2,15 @@
 -- on the TEST project first.
 --
 -- * crews, crew_members (new, private): who is in which crew.
+-- * crew_requests (new, private): people asking to join; the owner accepts
+--   or declines.
 -- * trip_scores (new, private): one safety score per finished trip, worked
 --   out here from the trip's GPS with the same rules as the app. The app can
 --   never send a score. Your friend's server may later overwrite score with a
 --   better one (set source to 'server').
--- * Functions the app calls: create_crew, join_crew, leave_crew,
---   remove_from_crew, rename_crew, new_invite_code, my_crew.
+-- * Functions the app calls: create_crew, join_crew (sends a request),
+--   cancel_crew_request, answer_crew_request, leave_crew, remove_from_crew,
+--   rename_crew, new_invite_code, my_crew.
 --
 -- Nothing that exists is changed. Before saving, it makes a pretend crew,
 -- scores pretend trips, checks the board, and undoes all of that. If anything
@@ -35,6 +38,13 @@ create table public.crew_members (
 );
 create index crew_members_crew on public.crew_members (crew_id);
 
+create table public.crew_requests (
+  user_id text primary key references public.user_details (firebaseuid) on delete cascade,  -- one request at a time
+  crew_id uuid not null references public.crews (id) on delete cascade,
+  requested_at timestamptz not null default now()
+);
+create index crew_requests_crew on public.crew_requests (crew_id);
+
 create table public.trip_scores (
   session_id varchar primary key references public.sessions (session_id) on delete cascade,
   user_id text not null,
@@ -53,7 +63,9 @@ create index trip_scores_user_week on public.trip_scores (user_id, ended_at);
 alter table public.crews enable row level security;
 alter table public.crew_members enable row level security;
 alter table public.trip_scores enable row level security;
-revoke all on public.crews, public.crew_members, public.trip_scores from public, anon, authenticated;
+alter table public.crew_requests enable row level security;
+revoke all on public.crews, public.crew_members, public.trip_scores, public.crew_requests
+  from public, anon, authenticated;
 
 -- 6 letters and digits, without the look-alikes I, O, 0 and 1.
 create function public.crew_random_code() returns text
@@ -188,21 +200,30 @@ begin
     end;
   end loop;
   insert into public.crew_members (user_id, crew_id, role) values (uid, c.id, 'owner');
+  delete from public.crew_requests where user_id = uid;
   return jsonb_build_object('id', c.id, 'invite_code', c.invite_code);
 end $$;
 
+-- Asks to join. The owner sees the request and accepts or declines it. A new
+-- request replaces an older one.
 create function public.join_crew(p_code text) returns jsonb
 language plpgsql volatile security definer set search_path = '' as $$
 declare uid text := public.crew_uid(); c public.crews;
 begin
   if exists (select 1 from public.crew_members where user_id = uid) then raise exception 'ALREADY_IN_CREW'; end if;
   if not exists (select 1 from public.user_details where firebaseuid = uid) then raise exception 'NO_PROFILE'; end if;
-  -- Locked, so two people joining at once can't make 9.
-  select * into c from public.crews where invite_code = upper(btrim(p_code)) for update;
+  select * into c from public.crews where invite_code = upper(btrim(p_code));
   if not found then raise exception 'NO_SUCH_CODE'; end if;
   if (select count(*) from public.crew_members where crew_id = c.id) >= 8 then raise exception 'CREW_FULL'; end if;
-  insert into public.crew_members (user_id, crew_id, role) values (uid, c.id, 'member');
+  insert into public.crew_requests (user_id, crew_id) values (uid, c.id)
+  on conflict (user_id) do update set crew_id = excluded.crew_id, requested_at = now();
   return jsonb_build_object('id', c.id, 'name', c.name);
+end $$;
+
+create function public.cancel_crew_request() returns void
+language plpgsql volatile security definer set search_path = '' as $$
+begin
+  delete from public.crew_requests where user_id = public.crew_uid();
 end $$;
 
 create function public.leave_crew() returns void
@@ -229,6 +250,23 @@ begin
   select crew_id into cid from public.crew_members where user_id = public.crew_uid() and role = 'owner';
   if cid is null then raise exception 'NOT_OWNER'; end if;
   return cid;
+end $$;
+
+-- Owner only. Accepting checks the 8-person limit with the crew locked, so
+-- two answers at once can't make 9.
+create function public.answer_crew_request(p_user text, p_accept boolean) returns void
+language plpgsql volatile security definer set search_path = '' as $$
+declare cid uuid := public.crew_owned();
+begin
+  perform 1 from public.crews where id = cid for update;
+  if not exists (select 1 from public.crew_requests where user_id = p_user and crew_id = cid) then
+    raise exception 'NO_SUCH_REQUEST';
+  end if;
+  delete from public.crew_requests where user_id = p_user;
+  if not p_accept then return; end if;
+  if exists (select 1 from public.crew_members where user_id = p_user) then raise exception 'ALREADY_IN_CREW'; end if;
+  if (select count(*) from public.crew_members where crew_id = cid) >= 8 then raise exception 'CREW_FULL'; end if;
+  insert into public.crew_members (user_id, crew_id, role) values (p_user, cid, 'member');
 end $$;
 
 create function public.remove_from_crew(p_user text) returns void
@@ -262,9 +300,9 @@ begin
 end $$;
 
 -- Average score of a crew's members for the week starting p_week (a Monday,
--- India time). Only trips with a score count; 2 of them to qualify.
+-- India time). Only trips with a score count; one is enough to be ranked.
 create function public.crew_week_board(p_crew uuid, p_week date)
-returns table (user_id text, trips int, score numeric, qualified boolean, rank int)
+returns table (user_id text, trips int, score numeric, rank int)
 language sql stable security definer set search_path = '' as $$
   with t as (
     select m.user_id, count(ts.score)::int as trips, round(avg(ts.score), 1) as score
@@ -275,8 +313,8 @@ language sql stable security definer set search_path = '' as $$
     where m.crew_id = p_crew
     group by m.user_id
   )
-  select t.user_id, t.trips, t.score, t.trips >= 2,
-         case when t.trips >= 2 then (rank() over (partition by t.trips >= 2 order by t.score desc))::int end
+  select t.user_id, t.trips, t.score,
+         case when t.trips > 0 then (rank() over (partition by t.trips > 0 order by t.score desc))::int end
   from t
 $$;
 
@@ -291,13 +329,17 @@ declare
   crowned text;
 begin
   select * into me from public.crew_members where user_id = uid;
-  if not found then return null; end if;
+  if not found then
+    -- Not in a crew: show a request that is waiting, if there is one.
+    return (select jsonb_build_object('pending', jsonb_build_object('crew_name', c2.name, 'requested_at', r.requested_at))
+            from public.crew_requests r join public.crews c2 on c2.id = r.crew_id where r.user_id = uid);
+  end if;
   select * into c from public.crews where id = me.crew_id;
   perform public.crew_score_trips(c.id);
 
   -- Last week's winner wears the crown this week. A tie goes to more trips.
   select b.user_id into crowned from public.crew_week_board(c.id, week - 7) b
-  where b.qualified order by b.score desc, b.trips desc limit 1;
+  where b.trips > 0 order by b.score desc, b.trips desc limit 1;
 
   return jsonb_build_object(
     'id', c.id,
@@ -306,6 +348,14 @@ begin
     'my_role', me.role,
     'week_start', week,
     'resets_at', ((week + 7)::timestamp at time zone 'Asia/Kolkata'),
+    'requests', case when me.role = 'owner' then (
+      select coalesce(jsonb_agg(jsonb_build_object(
+        'user_id', r.user_id,
+        'username', coalesce(nullif(btrim(u.username), ''), 'Driver'),
+        'avatar', u.profile_picture_url
+      ) order by r.requested_at), '[]'::jsonb)
+      from public.crew_requests r join public.user_details u on u.firebaseuid = r.user_id
+      where r.crew_id = c.id) else '[]'::jsonb end,
     'members', (
       select coalesce(jsonb_agg(jsonb_build_object(
         'user_id', m.user_id,
@@ -315,7 +365,6 @@ begin
         'is_me', m.user_id = uid,
         'trips', b.trips,
         'score', b.score,
-        'qualified', b.qualified,
         'rank', b.rank,
         'crowned', coalesce(m.user_id = crowned, false)
       ) order by b.rank nulls last, b.trips desc, m.joined_at), '[]'::jsonb)
@@ -329,10 +378,12 @@ end $$;
 
 revoke execute on function public.crew_random_code(), public.crew_uid(), public.score_trip(text),
   public.crew_score_trips(uuid), public.crew_owned(), public.crew_week_board(uuid, date),
-  public.create_crew(text), public.join_crew(text), public.leave_crew(), public.remove_from_crew(text),
+  public.create_crew(text), public.join_crew(text), public.cancel_crew_request(),
+  public.answer_crew_request(text, boolean), public.leave_crew(), public.remove_from_crew(text),
   public.rename_crew(text), public.new_invite_code(), public.my_crew()
   from public, anon, authenticated;
-grant execute on function public.create_crew(text), public.join_crew(text), public.leave_crew(),
+grant execute on function public.create_crew(text), public.join_crew(text), public.cancel_crew_request(),
+  public.answer_crew_request(text, boolean), public.leave_crew(),
   public.remove_from_crew(text), public.rename_crew(text), public.new_invite_code(), public.my_crew()
   to anon, authenticated;
 
@@ -368,8 +419,31 @@ begin
     code := public.create_crew('Self test crew') ->> 'invite_code';
     perform set_config('request.jwt.claims', json_build_object('sub', b)::text, true);
     perform public.join_crew(lower(code));
+    if (public.my_crew() -> 'pending' ->> 'crew_name') is distinct from 'Self test crew' then
+      raise exception 'TEST FAILED: a request should wait for the owner';
+    end if;
+    begin
+      perform public.answer_crew_request(b, true);
+      raise exception 'TEST FAILED: someone answered their own request';
+    exception when others then
+      if sqlerrm <> 'NOT_OWNER' then raise; end if;
+    end;
     perform set_config('request.jwt.claims', json_build_object('sub', x)::text, true);
     perform public.join_crew(code);
+    perform set_config('request.jwt.claims', json_build_object('sub', a)::text, true);
+    if jsonb_array_length(public.my_crew() -> 'requests') <> 2 then
+      raise exception 'TEST FAILED: the owner should see 2 requests';
+    end if;
+    perform public.answer_crew_request(b, true);
+    perform public.answer_crew_request(x, false);
+    if exists (select 1 from public.crew_members where user_id = x) then
+      raise exception 'TEST FAILED: a declined request got in';
+    end if;
+    perform set_config('request.jwt.claims', json_build_object('sub', x)::text, true);
+    perform public.join_crew(code);
+    perform set_config('request.jwt.claims', json_build_object('sub', a)::text, true);
+    perform public.answer_crew_request(x, true);
+    perform set_config('request.jwt.claims', json_build_object('sub', x)::text, true);
     begin
       perform public.create_crew('Second');
       raise exception 'TEST FAILED: someone could be in two crews';
@@ -399,8 +473,8 @@ begin
     if (select rank from public.crew_week_board(cid, week) where user_id = a) <> 1 then
       raise exception 'TEST FAILED: the smooth driver should be first';
     end if;
-    if (select qualified from public.crew_week_board(cid, week) where user_id = x) then
-      raise exception 'TEST FAILED: one trip should not qualify';
+    if (select rank from public.crew_week_board(cid, week) where user_id = x) is null then
+      raise exception 'TEST FAILED: one trip should be enough to be ranked';
     end if;
 
     -- Owner leaves: the next member takes over; last one out deletes the crew.

@@ -90,7 +90,7 @@ class _DriveDetailsPageState extends State<DriveDetailsPage> {
   /// The crew this trip scores for: 1 km or more, ended this week (weeks
   /// start Monday, India time).
   static String? _countsFor(Drive d) {
-    final crew = CrewService().current.value;
+    final crew = CrewService().current.value?.crew;
     if (crew == null || d.distance < 1) return null;
     final weekStart = crew.resetsAt.subtract(const Duration(days: 7));
     return d.endTime.isAfter(weekStart) && d.endTime.isBefore(crew.resetsAt)

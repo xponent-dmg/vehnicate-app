@@ -15,6 +15,9 @@ final _json = {
           .add(const Duration(days: 3, hours: 1))
           .toUtc()
           .toIso8601String(),
+  'requests': [
+    {'user_id': 'd', 'username': 'meera', 'avatar': null},
+  ],
   'members': [
     {
       'user_id': 'a',
@@ -24,7 +27,6 @@ final _json = {
       'is_me': true,
       'trips': 3,
       'score': 90.0,
-      'qualified': true,
       'rank': 1,
       'crowned': false,
     },
@@ -36,7 +38,6 @@ final _json = {
       'is_me': false,
       'trips': 9,
       'score': 81.3,
-      'qualified': true,
       'rank': 2,
       'crowned': true,
     },
@@ -46,9 +47,8 @@ final _json = {
       'avatar': null,
       'role': 'member',
       'is_me': false,
-      'trips': 1,
-      'score': 95,
-      'qualified': false,
+      'trips': 0,
+      'score': null,
       'rank': null,
       'crowned': false,
     },
@@ -60,14 +60,18 @@ void main() {
     'the board ranks by average score, not by how much people drive',
     (tester) async {
       await tester.pumpWidget(
-        MaterialApp(home: CrewPage(loader: () async => Crew.fromMap(_json))),
+        MaterialApp(
+          home: CrewPage(loader: () async => CrewStatus.fromResult(_json)),
+        ),
       );
       await tester.pumpAndSettle();
       expect(find.text('Night Owls'), findsOneWidget);
       expect(find.text('90'), findsOneWidget);
       expect(find.text('81'), findsOneWidget);
-      expect(find.text('1 more trip to qualify'), findsOneWidget);
-      expect(find.text('Not on the board yet'), findsOneWidget);
+      expect(find.text('No trips yet'), findsOneWidget);
+      expect(find.text('Wants to join'), findsOneWidget);
+      expect(find.text('meera'), findsOneWidget);
+      expect(find.text('Copy code'), findsOneWidget);
       expect(find.text('AB2C3D'), findsOneWidget);
       expect(find.textContaining('Resets in 3 days'), findsOneWidget);
       expect(
@@ -80,7 +84,7 @@ void main() {
 
   testWidgets('no crew: start or join', (tester) async {
     await tester.pumpWidget(
-      MaterialApp(home: CrewPage(loader: () async => null)),
+      MaterialApp(home: CrewPage(loader: () async => const CrewStatus())),
     );
     await tester.pumpAndSettle();
     expect(find.text('Start a crew'), findsOneWidget);
@@ -88,5 +92,22 @@ void main() {
     await tester.tap(find.text('Join with a code'));
     await tester.pumpAndSettle();
     expect(find.text('Join a crew'), findsOneWidget);
+  });
+
+  testWidgets('after asking to join, it waits for the owner', (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: CrewPage(
+          loader:
+              () async => CrewStatus.fromResult({
+                'pending': {'crew_name': 'Night Owls'},
+              }),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Request sent'), findsOneWidget);
+    expect(find.textContaining('owner of Night Owls'), findsOneWidget);
+    expect(find.text('Cancel request'), findsOneWidget);
   });
 }

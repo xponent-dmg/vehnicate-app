@@ -16,7 +16,7 @@ class CrewPage extends StatefulWidget {
 
   /// Stands in for the database in tests.
   @visibleForTesting
-  final Future<Crew?> Function()? loader;
+  final Future<CrewStatus> Function()? loader;
 
   @override
   State<CrewPage> createState() => _CrewPageState();
@@ -25,6 +25,7 @@ class CrewPage extends StatefulWidget {
 class _CrewPageState extends State<CrewPage> {
   final _service = CrewService();
   Crew? _crew;
+  String? _pending;
   bool _loading = true;
   bool _busy = false;
   String? _error;
@@ -32,16 +33,18 @@ class _CrewPageState extends State<CrewPage> {
   @override
   void initState() {
     super.initState();
-    _crew = _service.current.value;
+    _crew = _service.current.value?.crew;
+    _pending = _service.current.value?.pendingCrew;
     _load();
   }
 
   Future<void> _load() async {
     try {
-      final crew = await (widget.loader ?? _service.myCrew)();
+      final status = await (widget.loader ?? _service.myCrew)();
       if (!mounted) return;
       setState(() {
-        _crew = crew;
+        _crew = status.crew;
+        _pending = status.pendingCrew;
         _error = null;
         _loading = false;
       });
@@ -85,12 +88,16 @@ class _CrewPageState extends State<CrewPage> {
     final code = await showCrewTextSheet(
       context,
       title: 'Join a crew',
-      message: 'Type the 6-letter code a friend sent you.',
+      message:
+          'Type the 6-letter code a friend sent you. The crew owner then '
+          'lets you in.',
       hint: 'ABC234',
-      button: 'Join',
+      button: 'Ask to join',
       code: true,
     );
-    if (code != null) await _run(() => _service.join(code));
+    if (code != null) {
+      await _run(() => _service.join(code), done: 'Request sent');
+    }
   }
 
   Future<void> _share(Crew crew) async {
@@ -98,7 +105,8 @@ class _CrewPageState extends State<CrewPage> {
       ShareParams(
         text:
             'Join my crew "${crew.name}" on vehnWay and see who drives the '
-            'smoothest this week. Code: ${crew.inviteCode}',
+            'smoothest this week. In the app, open Crews, tap Join with a '
+            'code and type ${crew.inviteCode}',
       ),
     );
   }
@@ -190,7 +198,7 @@ class _CrewPageState extends State<CrewPage> {
           message:
               crew.members.length == 1
                   ? "You're the only one in it, so the crew will be deleted."
-                  : 'You can join again later with the code.',
+                  : 'You can ask to join again later.',
           primaryLabel: 'Leave',
           secondaryLabel: 'Stay',
         );
@@ -239,16 +247,16 @@ class _CrewPageState extends State<CrewPage> {
       icon: Icons.person_remove_rounded,
       title: 'Remove ${who.username}?',
       message:
-          'They leave the crew and its board. They can join again only with a new code.',
+          'They leave the crew and its board. If they ask to join again, '
+          "it's your call.",
       primaryLabel: 'Remove',
       secondaryLabel: 'Cancel',
     );
     if (yes) {
-      await _run(() async {
-        await _service.remove(who.userId);
-        // So they can't walk straight back in with the code they have.
-        await _service.newCode();
-      }, done: '${who.username} removed');
+      await _run(
+        () => _service.remove(who.userId),
+        done: '${who.username} removed',
+      );
     }
   }
 
@@ -287,15 +295,37 @@ class _CrewPageState extends State<CrewPage> {
                         : StarRefreshIndicator(
                           onRefresh: _load,
                           child:
-                              crew == null
-                                  ? _NoCrew(
+                              crew != null
+                                  ? _Board(
+                                    crew: crew,
+                                    busy: _busy,
+                                    onShare: () => _share(crew),
+                                    onAnswer:
+                                        (m, accept) => _run(
+                                          () => _service.answer(
+                                            m.userId,
+                                            accept: accept,
+                                          ),
+                                          done:
+                                              accept
+                                                  ? '${m.username} joined'
+                                                  : 'Request declined',
+                                        ),
+                                  )
+                                  : _pending != null
+                                  ? _Waiting(
+                                    crewName: _pending!,
+                                    busy: _busy,
+                                    onCancel:
+                                        () => _run(
+                                          _service.cancelRequest,
+                                          done: 'Request cancelled',
+                                        ),
+                                  )
+                                  : _NoCrew(
                                     busy: _busy,
                                     onCreate: _create,
                                     onJoin: _join,
-                                  )
-                                  : _Board(
-                                    crew: crew,
-                                    onShare: () => _share(crew),
                                   ),
                         ),
               ),
@@ -436,9 +466,16 @@ class _NoCrew extends StatelessWidget {
 }
 
 class _Board extends StatelessWidget {
-  const _Board({required this.crew, required this.onShare});
+  const _Board({
+    required this.crew,
+    required this.busy,
+    required this.onShare,
+    required this.onAnswer,
+  });
   final Crew crew;
+  final bool busy;
   final VoidCallback onShare;
+  final void Function(CrewMember who, bool accept) onAnswer;
 
   String _resets() {
     final left = crew.resetsAt.difference(DateTime.now());
@@ -467,13 +504,34 @@ class _Board extends StatelessWidget {
             style: TextStyle(color: AppColors.textMuted, fontSize: 13),
           ),
         ),
+        if (crew.requests.isNotEmpty) ...[
+          Padding(
+            padding: const EdgeInsets.fromLTRB(4, 0, 4, 10),
+            child: Text(
+              'Wants to join',
+              style: TextStyle(
+                color: AppColors.text,
+                fontSize: 15,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ),
+          for (final r in crew.requests)
+            _RequestRow(
+              who: r,
+              busy: busy,
+              full: crew.members.length >= 8,
+              onAnswer: (accept) => onAnswer(r, accept),
+            ),
+          const SizedBox(height: 18),
+        ],
         if (board.isEmpty)
           GlassCard(
             radius: 22,
             padding: const EdgeInsets.all(18),
             child: Text(
-              'No one has 2 trips this week yet. Trips of 1 km or more count, '
-              'and show up here about 10 minutes after they end.',
+              'No trips yet this week. Trips of 1 km or more count, and show '
+              'up here about 10 minutes after they end.',
               style: TextStyle(
                 color: AppColors.textMuted,
                 fontSize: 13.5,
@@ -488,7 +546,7 @@ class _Board extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.fromLTRB(4, 0, 4, 10),
             child: Text(
-              'Not on the board yet',
+              'No trips yet this week',
               style: TextStyle(
                 color: AppColors.text,
                 fontSize: 15,
@@ -505,8 +563,8 @@ class _Board extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 6),
           child: Text(
             'Score = the average safety of your trips this week (1 km or '
-            'more). 2 trips to qualify. Harsh braking, harsh starts and sharp '
-            'turns lower it; distance never raises it.',
+            'more). Harsh braking, harsh starts and sharp turns lower it; '
+            'driving more never raises it.',
             style: TextStyle(
               color: AppColors.textMuted,
               fontSize: 12,
@@ -580,25 +638,18 @@ class _BoardRow extends StatelessWidget {
                   ),
                   const SizedBox(height: 3),
                   Text(
-                    m.qualified
-                        ? '${m.trips} trips'
-                        : m.tripsToQualify == 1
-                        ? '1 more trip to qualify'
-                        : '2 trips to qualify',
+                    m.ranked
+                        ? '${m.trips} ${m.trips == 1 ? 'trip' : 'trips'}'
+                        : 'No trips yet',
                     style: TextStyle(color: AppColors.textMuted, fontSize: 12),
                   ),
                 ],
               ),
             ),
-            if (m.qualified)
+            if (m.ranked && m.score != null)
               Text(
                 m.score!.round().toString(),
                 style: BrandText.metric(size: 30, weight: FontWeight.w400),
-              )
-            else if (m.score != null)
-              Text(
-                m.score!.round().toString(),
-                style: BrandText.metric(size: 22, color: AppColors.textMuted),
               ),
           ],
         ),
@@ -672,49 +723,198 @@ class _InviteCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final full = crew.members.length >= 8;
+    if (crew.members.length >= 8) {
+      return GlassCard(
+        radius: 22,
+        padding: const EdgeInsets.all(18),
+        child: Text(
+          'The crew is full (8 people).',
+          style: TextStyle(color: AppColors.textMuted, fontSize: 13.5),
+        ),
+      );
+    }
     return GlassCard(
       radius: 22,
-      padding: const EdgeInsets.fromLTRB(18, 16, 14, 16),
-      child: Row(
+      padding: const EdgeInsets.fromLTRB(18, 16, 16, 16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  full ? 'Crew is full' : 'Invite code',
-                  style: TextStyle(color: AppColors.textMuted, fontSize: 12),
-                ),
-                const SizedBox(height: 6),
-                GestureDetector(
-                  onTap: () {
-                    Clipboard.setData(ClipboardData(text: crew.inviteCode));
-                    CustomSnackBar.showInfo(context, 'Code copied');
-                  },
-                  child: Text(
-                    crew.inviteCode,
-                    style: BrandText.metric(
-                      size: 28,
-                      weight: FontWeight.w400,
-                    ).copyWith(letterSpacing: 5),
-                  ),
-                ),
-              ],
-            ),
+          Text(
+            'Invite code',
+            style: TextStyle(color: AppColors.textMuted, fontSize: 12),
           ),
-          if (!full)
-            SizedBox(
-              width: 120,
-              child: BrandButton(
-                label: 'Share',
-                icon: Icons.ios_share_rounded,
-                height: 46,
-                onPressed: onShare,
+          const SizedBox(height: 6),
+          Text(
+            crew.inviteCode,
+            style: BrandText.metric(
+              size: 32,
+              weight: FontWeight.w400,
+            ).copyWith(letterSpacing: 6),
+          ),
+          const SizedBox(height: 14),
+          Row(
+            children: [
+              Expanded(
+                child: BrandButton(
+                  label: 'Copy code',
+                  icon: Icons.copy_rounded,
+                  height: 46,
+                  onPressed: () {
+                    Clipboard.setData(ClipboardData(text: crew.inviteCode));
+                    CustomSnackBar.showSuccess(context, 'Code copied');
+                  },
+                ),
               ),
-            ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: BrandButton(
+                  label: 'Share',
+                  icon: Icons.ios_share_rounded,
+                  secondary: true,
+                  height: 46,
+                  onPressed: onShare,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          Text(
+            'Friends type it in Crews, Join with a code. You accept them here.',
+            style: TextStyle(color: AppColors.textMuted, fontSize: 12),
+          ),
         ],
       ),
+    );
+  }
+}
+
+class _RequestRow extends StatelessWidget {
+  const _RequestRow({
+    required this.who,
+    required this.busy,
+    required this.full,
+    required this.onAnswer,
+  });
+  final CrewMember who;
+  final bool busy;
+  final bool full;
+  final void Function(bool accept) onAnswer;
+
+  @override
+  Widget build(BuildContext context) {
+    Widget button(IconData icon, String tip, bool accept) => Material(
+      color:
+          accept
+              ? AppColors.heroTeal.withValues(alpha: 0.16)
+              : AppColors.cardFill,
+      shape: CircleBorder(
+        side: BorderSide(
+          color: accept ? AppColors.heroTeal : AppColors.cardBorder,
+        ),
+      ),
+      child: InkWell(
+        customBorder: const CircleBorder(),
+        onTap: busy || (accept && full) ? null : () => onAnswer(accept),
+        child: Padding(
+          padding: const EdgeInsets.all(9),
+          child: Icon(
+            icon,
+            semanticLabel: tip,
+            size: 20,
+            color: accept ? AppColors.heroTeal : AppColors.textMuted,
+          ),
+        ),
+      ),
+    );
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: GlassCard(
+        radius: 20,
+        padding: const EdgeInsets.fromLTRB(14, 12, 12, 12),
+        child: Row(
+          children: [
+            _MemberAvatar(member: who, size: 40),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Text(
+                who.username,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  color: AppColors.text,
+                  fontSize: 15.5,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+            button(Icons.close_rounded, 'Decline', false),
+            const SizedBox(width: 8),
+            button(Icons.check_rounded, 'Accept', true),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _Waiting extends StatelessWidget {
+  const _Waiting({
+    required this.crewName,
+    required this.busy,
+    required this.onCancel,
+  });
+  final String crewName;
+  final bool busy;
+  final VoidCallback onCancel;
+
+  @override
+  Widget build(BuildContext context) {
+    return ListView(
+      physics: const AlwaysScrollableScrollPhysics(),
+      padding: const EdgeInsets.fromLTRB(20, 24, 20, 24),
+      children: [
+        GlassCard(
+          radius: 22,
+          padding: const EdgeInsets.fromLTRB(20, 22, 20, 20),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Container(
+                width: 44,
+                height: 44,
+                decoration: BoxDecoration(
+                  color: AppColors.heroTeal.withValues(alpha: 0.14),
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                child: const Icon(
+                  Icons.hourglass_top_rounded,
+                  color: AppColors.heroTeal,
+                  size: 22,
+                ),
+              ),
+              const SizedBox(height: 16),
+              Text('Request sent', style: BrandText.display(size: 26)),
+              const SizedBox(height: 8),
+              Text(
+                'Waiting for the owner of $crewName to let you in. Pull down '
+                'to check again.',
+                style: TextStyle(
+                  color: AppColors.textMuted,
+                  fontSize: 14,
+                  height: 1.45,
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 18),
+        BrandButton(
+          label: 'Cancel request',
+          secondary: true,
+          loading: busy,
+          onPressed: onCancel,
+        ),
+      ],
     );
   }
 }
