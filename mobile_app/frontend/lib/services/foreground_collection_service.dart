@@ -93,7 +93,14 @@ void startImuForegroundTask() {
 
 class _ImuForegroundTaskHandler extends TaskHandler {
   @override
-  Future<void> onStart(DateTime timestamp, TaskStarter starter) async {}
+  Future<void> onStart(DateTime timestamp, TaskStarter starter) async {
+    // Android restarted the service after the app itself was killed. The
+    // recorder lives in the app, so nothing is recording: don't show a
+    // notification that says otherwise. The trip's end is saved next launch.
+    if (starter == TaskStarter.system) {
+      await FlutterForegroundTask.stopService();
+    }
+  }
 
   @override
   void onRepeatEvent(DateTime timestamp) {}

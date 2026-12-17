@@ -19,6 +19,8 @@ import 'package:vehnway/Pages/onboarding/offline_page.dart';
 import 'package:vehnway/Pages/auth/signup_page.dart';
 import 'package:vehnway/Pages/auth/email_verification_page.dart';
 import 'package:vehnway/Pages/drive/imu_collector_screen.dart';
+import 'package:vehnway/Pages/drive/trip_pip_view.dart';
+import 'package:vehnway/services/pip_service.dart';
 import 'package:vehnway/Pages/auth/user_details_page.dart';
 import 'package:vehnway/Pages/vehicle/vehicle_details.dart';
 import 'package:vehnway/Providers/connectivity_provider.dart';
@@ -49,7 +51,18 @@ class App extends StatelessWidget {
                 AppColors.isLight
                     ? SystemUiOverlayStyle.dark
                     : SystemUiOverlayStyle.light,
-            child: ConnectivityWrapper(child: child!),
+            child: ValueListenableBuilder<bool>(
+              valueListenable: PipService.inPip,
+              // The app stays underneath, untouched, while the window shows.
+              builder:
+                  (context, inPip, app) => Stack(
+                    children: [
+                      Offstage(offstage: inPip, child: app),
+                      if (inPip) const Positioned.fill(child: TripPipView()),
+                    ],
+                  ),
+              child: ConnectivityWrapper(child: child!),
+            ),
           ),
       onGenerateRoute: (settings) {
         switch (settings.name) {

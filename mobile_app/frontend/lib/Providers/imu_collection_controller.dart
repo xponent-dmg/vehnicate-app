@@ -8,6 +8,7 @@ import 'package:supabase_flutter/supabase_flutter.dart' hide User;
 import 'package:uuid/uuid.dart';
 import 'package:vehnway/core/constants/app_config.dart';
 import 'package:vehnway/services/foreground_collection_service.dart';
+import 'package:vehnway/services/pip_service.dart';
 import 'package:vehnway/services/sensor_service.dart';
 import 'package:vehnway/services/trip_alerts.dart';
 import 'package:vehnway/services/trip_end_store.dart';
@@ -21,6 +22,8 @@ class ImuCollectionController extends ChangeNotifier
   ImuCollectionController() {
     FlutterForegroundTask.addTaskDataCallback(_onForegroundTaskData);
     WidgetsBinding.instance.addObserver(this);
+    PipService.ensureListening();
+    PipService.onEndTrip = () => unawaited(stop());
     try {
       _authSub = FirebaseAuth.instance.authStateChanges().listen((user) {
         if (user != null) unawaited(saveMissingEnds());
@@ -61,6 +64,11 @@ class ImuCollectionController extends ChangeNotifier
 
   /// Distance driven so far, from the GPS fixes.
   double get distanceKm => _distanceM / 1000;
+
+  /// Length and distance of the trip that just ended, for the floating
+  /// window's "Trip saved".
+  ({Duration time, double km})? get lastTrip => _lastTrip;
+  ({Duration time, double km})? _lastTrip;
 
   double? _speedKmh;
   double _distanceM = 0;
@@ -125,6 +133,8 @@ class ImuCollectionController extends ChangeNotifier
         (_) => _checkTrip(),
       );
       _isCollecting = true;
+      // Camera trips can't record in the background, so no floating window.
+      if (!useCamera) unawaited(PipService.setTripActive(true));
     } catch (_) {
       if (foregroundStarted) await ForegroundCollectionService.stop();
       _reset();
@@ -147,6 +157,12 @@ class ImuCollectionController extends ChangeNotifier
     final end = _watch?.endTime(now) ?? now;
     var saved = false;
     _watchTimer?.cancel();
+    unawaited(PipService.setTripActive(false));
+    final started = _watch?.startedAt;
+    _lastTrip = (
+      time: started == null ? Duration.zero : now.difference(started),
+      km: distanceKm,
+    );
     try {
       await _ends.put(sessionId, _userId, end);
       // Offline, the last upload can hang; it must not hold up the ending.
