@@ -180,18 +180,22 @@ Future<InitResult> _initializeServices() async {
   // ── Critical: Firebase ───────────────────────────────────────────────────
   try {
     if (Firebase.apps.isEmpty) {
-      await Firebase.initializeApp(
-        options: FirebaseOptions(
-          apiKey: dotenv.get('FIREBASE_API_KEY'),
-          appId: dotenv.get('FIREBASE_APP_ID'),
-          messagingSenderId: dotenv.get('FIREBASE_MESSAGING_SENDER_ID'),
-          projectId: dotenv.get('FIREBASE_PROJECT_ID'),
-        ),
-      ).timeout(
-        const Duration(seconds: 15),
-        onTimeout:
-            () => throw TimeoutException('Firebase initialization timed out'),
-      );
+      try {
+        await Firebase.initializeApp(
+          options: FirebaseOptions(
+            apiKey: dotenv.get('FIREBASE_API_KEY'),
+            appId: dotenv.get('FIREBASE_APP_ID'),
+            messagingSenderId: dotenv.get('FIREBASE_MESSAGING_SENDER_ID'),
+            projectId: dotenv.get('FIREBASE_PROJECT_ID'),
+          ),
+        ).timeout(
+          const Duration(seconds: 15),
+          onTimeout:
+              () => throw TimeoutException('Firebase initialization timed out'),
+        );
+      } on FirebaseException catch (e) {
+        if (e.code != 'duplicate-app') rethrow;
+      }
     }
   } catch (error, stackTrace) {
     AppLogger.error('Firebase initialization failed', error, stackTrace);
