@@ -14,6 +14,9 @@ class Drive {
   final int frozenEllar;
   final int roadDefects;
 
+  /// False until the server has worked through the trip's readings.
+  final bool processed;
+
   // Data points fetched separately from 'datatransmission'
   final List<SensorDataPoint>? sensorData;
   final List<DriveEvent>? events;
@@ -30,6 +33,7 @@ class Drive {
     this.liquidEllar = 0,
     this.frozenEllar = 0,
     this.roadDefects = 0,
+    this.processed = true,
   });
 
   factory Drive.fromJson(Map<String, dynamic> json) {
@@ -49,6 +53,12 @@ class Drive {
       liquidEllar: (json['liquid_ellar'] as num?)?.toInt() ?? 0,
       frozenEllar: (json['frozen_ellar'] as num?)?.toInt() ?? 0,
       roadDefects: (json['road_defects'] as num?)?.toInt() ?? 0,
+      // Rows from before these columns existed count as processed.
+      processed:
+          !(json.containsKey('aliv_processed') ||
+              json.containsKey('cv_processed')) ||
+          json['aliv_processed'] == true ||
+          json['cv_processed'] == true,
     );
   }
 
@@ -80,6 +90,7 @@ class Drive {
       liquidEllar: liquidEllar,
       frozenEllar: frozenEllar,
       roadDefects: roadDefects,
+      processed: processed,
       sensorData: sensorData ?? this.sensorData,
       events: events ?? this.events,
     );

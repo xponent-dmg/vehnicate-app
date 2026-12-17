@@ -9,6 +9,7 @@ import 'package:vehnway/Pages/drive/drive_analyze_page.dart';
 import 'package:vehnway/Pages/vehicle/garage.dart';
 import 'package:vehnway/Pages/drive/imu_collector_screen.dart';
 import 'package:vehnway/Providers/vehicle_provider.dart';
+import 'package:vehnway/services/app_update_service.dart';
 import 'package:vehnway/services/start_drive_widget.dart';
 import 'package:vehnway/Widgets/gnav_bar.dart';
 import 'package:vehnway/Widgets/header.dart';
@@ -50,6 +51,13 @@ class _HomeState extends State<Home> {
     _pageController = PageController(initialPage: selectedIndex);
     StartDriveWidget.requested.addListener(_onWidgetTap);
     WidgetsBinding.instance.addPostFrameCallback((_) => _onWidgetTap());
+    // A moment after opening, so it never covers the first screen's loading.
+    Future.delayed(const Duration(seconds: 3), () {
+      if (!mounted) return;
+      // Never offer a restart in the middle of a trip.
+      if (context.read<ImuCollectionController>().isCollecting) return;
+      AppUpdateService.checkOnce(context);
+    });
   }
 
   /// Home screen widget was tapped: open the running drive, or start one.

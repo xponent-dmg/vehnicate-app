@@ -2,6 +2,7 @@ import 'package:vehnway/Pages/wrapped/month_card.dart';
 import 'package:vehnway/Pages/drive/drive_details_page.dart';
 import 'package:vehnway/Widgets/car_avatar.dart';
 import 'package:vehnway/Widgets/brand/brand.dart';
+import 'package:vehnway/Widgets/brand/brand_sheet.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:vehnway/Providers/vehicle_provider.dart';
@@ -447,12 +448,13 @@ class DriveTile extends StatelessWidget {
     final dur = mins >= 60 ? '${mins ~/ 60}h ${mins % 60}m' : '${mins}m';
     final hours = drive.duration.inSeconds / 3600;
     final avg = hours > 0 ? drive.distance / hours : 0.0;
+    final locked = !drive.processed;
 
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),
       child: GlassCard(
         radius: 22,
-        onTap: onTap,
+        onTap: locked ? () => _showProcessing(context) : onTap,
         padding: const EdgeInsets.fromLTRB(16, 14, 14, 14),
         child: Row(
           children: [
@@ -500,7 +502,7 @@ class DriveTile extends StatelessWidget {
                   Text(
                     [
                       dur,
-                      '${avg.toStringAsFixed(0)} km/h avg',
+                      if (!locked) '${avg.toStringAsFixed(0)} km/h avg',
                       if (carName != null) carName!,
                     ].join('  ·  '),
                     maxLines: 1,
@@ -511,22 +513,67 @@ class DriveTile extends StatelessWidget {
               ),
             ),
             const SizedBox(width: 8),
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.end,
-              children: [
-                Text(
-                  drive.distance.toStringAsFixed(1),
-                  style: BrandText.metric(size: 22, weight: FontWeight.w400),
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  'km',
-                  style: TextStyle(color: AppColors.textMuted, fontSize: 11),
-                ),
-              ],
-            ),
+            if (locked)
+              const _ProcessingPill()
+            else
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  Text(
+                    drive.distance.toStringAsFixed(1),
+                    style: BrandText.metric(size: 22, weight: FontWeight.w400),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    'km',
+                    style: TextStyle(color: AppColors.textMuted, fontSize: 11),
+                  ),
+                ],
+              ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// A trip the server hasn't worked through yet can't be opened.
+Future<void> _showProcessing(BuildContext context) => showBrandSheet(
+  context,
+  icon: Icons.hourglass_top_rounded,
+  title: 'Still processing',
+  message:
+      'We are still working through this drive\'s readings. Its route, score '
+      'and Ellars will show up here once that is done, so check back later.',
+  primaryLabel: 'Got it',
+);
+
+class _ProcessingPill extends StatelessWidget {
+  const _ProcessingPill();
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(999),
+        color: AppColors.heroTeal.withValues(alpha: 0.10),
+        border: Border.all(color: AppColors.heroTeal.withValues(alpha: 0.25)),
+      ),
+      child: const Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(Icons.lock_clock_rounded, size: 14, color: AppColors.heroTeal),
+          SizedBox(width: 5),
+          Text(
+            'Processing',
+            style: TextStyle(
+              color: AppColors.heroTeal,
+              fontSize: 12,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        ],
       ),
     );
   }
