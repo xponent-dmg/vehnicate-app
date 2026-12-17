@@ -118,10 +118,12 @@ begin
           now() + make_interval(days => p.valid_days))
   returning * into c;
 
-  -- The ledger can be read publicly, so the code must not go in it.
+  -- The ledger can be read publicly, so the code must not go in it. A ledger
+  -- row needs a receiver account, so it is only written when the store has
+  -- one (firebaseuid = its slug); bazaar_coupons holds every purchase anyway.
   insert into public.ledger (sender_id, receiver_id, amount, type, comment)
-  values (uid, (select firebaseuid from public.user_details where firebaseuid = p.slug),
-          p_ellars, 'bazaar_purchase', 'bazaar:' || p.slug);
+  select uid, s.firebaseuid, p_ellars, 'bazaar_purchase', 'bazaar:' || p.slug
+  from public.user_details s where s.firebaseuid = p.slug;
   return c;
 end $$;
 
