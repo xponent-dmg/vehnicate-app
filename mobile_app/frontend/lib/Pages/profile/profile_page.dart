@@ -561,18 +561,6 @@ class _ProfilePageState extends State<ProfilePage> {
                     _Group(
                       children: [
                         _Row(
-                          icon: Icons.notifications_none_rounded,
-                          label: 'Notifications',
-                          trailing: Switch(
-                            value: false,
-                            onChanged:
-                                (_) => CustomSnackBar.showInfo(
-                                  context,
-                                  'Feature not yet implemented',
-                                ),
-                          ),
-                        ),
-                        _Row(
                           icon: Icons.dark_mode_outlined,
                           label: 'Dark mode',
                           trailing: Switch(

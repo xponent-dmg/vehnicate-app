@@ -128,11 +128,9 @@ class _EmailVerificationPageState extends State<EmailVerificationPage> {
       });
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text("Error sending verification email: $e"),
-            backgroundColor: Colors.red,
-          ),
+        CustomSnackBar.showError(
+          context,
+          "Error sending verification email: $e",
         );
       }
     }
@@ -157,11 +155,9 @@ class _EmailVerificationPageState extends State<EmailVerificationPage> {
       if (verified) {
         _navigateToNextScreen();
       } else {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text("Email not verified yet. Please check your inbox."),
-            backgroundColor: Colors.orange,
-          ),
+        CustomSnackBar.showWarning(
+          context,
+          "Email not verified yet. Please check your inbox.",
         );
       }
     }

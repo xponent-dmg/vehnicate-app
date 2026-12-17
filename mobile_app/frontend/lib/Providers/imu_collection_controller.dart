@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/widgets.dart';
@@ -51,6 +52,20 @@ class ImuCollectionController extends ChangeNotifier
   bool get isStopping => _isStopping;
   int get processedCount => _processedCount;
   int get uploadedCount => _uploadedCount;
+
+  /// When the running trip started, or null.
+  DateTime? get startedAt => _watch?.startedAt;
+
+  /// Latest GPS speed in km/h, or null before the first fix.
+  double? get speedKmh => _speedKmh;
+
+  /// Distance driven so far, from the GPS fixes.
+  double get distanceKm => _distanceM / 1000;
+
+  double? _speedKmh;
+  double _distanceM = 0;
+  ({DateTime at, double lat, double lon})? _lastFix;
+  DateTime _lastGpsNotify = DateTime.fromMillisecondsSinceEpoch(0);
   String get sessionId => _sessionId;
 
   SupabaseClient get _supabase => Supabase.instance.client;
@@ -96,6 +111,9 @@ class ImuCollectionController extends ChangeNotifier
 
       _processedCount = 0;
       _uploadedCount = 0;
+      _speedKmh = null;
+      _distanceM = 0;
+      _lastFix = null;
       _watch = TripWatch(startedAt);
       _gpsSub = _sensorService.sensorStream.listen(_onSensor, onError: (_) {});
       await _sensorService.start(
@@ -191,14 +209,43 @@ class ImuCollectionController extends ChangeNotifier
 
   void _onSensor(dynamic event) {
     if (event is! Map || event['type'] != 'gps') return;
-    _watch?.addFix(
-      DateTime.fromMillisecondsSinceEpoch(
-        event['timestamp'] as int,
-        isUtc: true,
-      ),
-      (event['latitude'] as num).toDouble(),
-      (event['longitude'] as num).toDouble(),
+    final at = DateTime.fromMillisecondsSinceEpoch(
+      event['timestamp'] as int,
+      isUtc: true,
     );
+    final lat = (event['latitude'] as num).toDouble();
+    final lon = (event['longitude'] as num).toDouble();
+    _watch?.addFix(at, lat, lon);
+
+    final speed = (event['speed'] as num?)?.toDouble();
+    if (speed != null && speed >= 0) _speedKmh = speed * 3.6;
+    final last = _lastFix;
+    if (last != null) {
+      final metres = _metres(last.lat, last.lon, lat, lon);
+      final seconds = at.difference(last.at).inMilliseconds / 1000;
+      // Skips jumps no car could make (a bad first reading, a GPS glitch).
+      if (seconds > 0 && metres / seconds < 70) _distanceM += metres;
+    }
+    _lastFix = (at: at, lat: lat, lon: lon);
+
+    final now = DateTime.now();
+    if (now.difference(_lastGpsNotify) >= const Duration(seconds: 1)) {
+      _lastGpsNotify = now;
+      notifyListeners();
+    }
+  }
+
+  static double _metres(double lat1, double lon1, double lat2, double lon2) {
+    const r = 6371000.0;
+    double rad(double d) => d * math.pi / 180;
+    final dLat = rad(lat2 - lat1);
+    final dLon = rad(lon2 - lon1);
+    final h =
+        math.pow(math.sin(dLat / 2), 2) +
+        math.cos(rad(lat1)) *
+            math.cos(rad(lat2)) *
+            math.pow(math.sin(dLon / 2), 2);
+    return 2 * r * math.asin(math.sqrt(h.toDouble()));
   }
 
   Future<void> _checkTrip() async {
@@ -240,6 +287,9 @@ class ImuCollectionController extends ChangeNotifier
     unawaited(_gpsSub?.cancel());
     _gpsSub = null;
     _watch = null;
+    _speedKmh = null;
+    _distanceM = 0;
+    _lastFix = null;
     _sessionId = '';
     _userId = '';
   }

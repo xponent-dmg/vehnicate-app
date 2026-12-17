@@ -3,7 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter/material.dart';
 import 'package:vehnway/core/constants/app_gradients.dart';
 
-/// A custom snackbar widget that matches the app's theme
+/// In-app messages: a dark card with a coloured icon, like the rest of the app.
 class CustomSnackBar {
   // --- DEBOUNCE TRACKING VARIABLES ---
   static DateTime? _lastShown;
@@ -15,8 +15,7 @@ class CustomSnackBar {
       context,
       message: message,
       icon: Icons.check_circle_rounded,
-      backgroundColor: Theme.of(context).primaryColor,
-      iconColor: Colors.white,
+      accent: AppColors.liveGreen,
     );
   }
 
@@ -25,9 +24,8 @@ class CustomSnackBar {
     _showSnackBar(
       context,
       message: message,
-      icon: Icons.error_rounded,
-      backgroundColor: AppColors.error,
-      iconColor: Colors.white,
+      icon: Icons.error_outline_rounded,
+      accent: AppColors.error,
     );
   }
 
@@ -36,9 +34,8 @@ class CustomSnackBar {
     _showSnackBar(
       context,
       message: message,
-      icon: Icons.warning_rounded,
-      backgroundColor: AppColors.warning,
-      iconColor: Colors.white,
+      icon: Icons.warning_amber_rounded,
+      accent: AppColors.warning,
     );
   }
 
@@ -47,9 +44,8 @@ class CustomSnackBar {
     _showSnackBar(
       context,
       message: message,
-      icon: Icons.info_rounded,
-      backgroundColor: AppColors.info,
-      iconColor: Colors.white,
+      icon: Icons.info_outline_rounded,
+      accent: AppColors.heroTeal,
     );
   }
 
@@ -67,9 +63,8 @@ class CustomSnackBar {
       context,
       message: message,
       icon: icon,
-      backgroundColor: backgroundColor ?? AppColors.background,
-      iconColor: iconColor ?? Colors.white,
-      textColor: textColor ?? Colors.white,
+      accent: iconColor ?? backgroundColor ?? AppColors.heroTeal,
+      textColor: textColor,
       duration: duration,
     );
   }
@@ -78,8 +73,7 @@ class CustomSnackBar {
     BuildContext context, {
     required String message,
     IconData? icon,
-    required Color backgroundColor,
-    required Color iconColor,
+    required Color accent,
     Color? textColor,
     // Bumped default duration slightly so users have time to read/expand
     Duration duration = const Duration(seconds: 5),
@@ -123,12 +117,12 @@ class CustomSnackBar {
               children: [
                 if (icon != null) ...[
                   Container(
-                    padding: const EdgeInsets.all(8),
+                    padding: const EdgeInsets.all(7),
                     decoration: BoxDecoration(
-                      color: AppColors.ink.withOpacity(0.2),
-                      shape: BoxShape.circle,
+                      color: accent.withValues(alpha: 0.14),
+                      borderRadius: BorderRadius.circular(10),
                     ),
-                    child: Icon(icon, color: iconColor, size: 20),
+                    child: Icon(icon, color: accent, size: 18),
                   ),
                   const SizedBox(width: 12),
                 ],
@@ -151,8 +145,9 @@ class CustomSnackBar {
                                   ? TextOverflow.visible
                                   : TextOverflow.ellipsis,
                           style: TextStyle(
-                            color: textColor ?? Colors.white,
+                            color: textColor ?? AppColors.text,
                             fontSize: 14,
+                            height: 1.35,
                             fontWeight: FontWeight.w500,
                           ),
                         ),
@@ -170,12 +165,9 @@ class CustomSnackBar {
                               child: Text(
                                 isExpanded ? "Show Less" : "View More",
                                 style: TextStyle(
-                                  color:
-                                      textColor?.withOpacity(0.8) ??
-                                      AppColors.ink.withValues(alpha: 0.7),
+                                  color: accent,
                                   fontSize: 12,
-                                  fontWeight: FontWeight.bold,
-                                  decoration: TextDecoration.underline,
+                                  fontWeight: FontWeight.w600,
                                 ),
                               ),
                             ),
@@ -197,10 +189,8 @@ class CustomSnackBar {
                       padding: const EdgeInsets.all(4),
                       child: Icon(
                         Icons.copy_rounded,
-                        color:
-                            textColor?.withOpacity(0.8) ??
-                            AppColors.ink.withValues(alpha: 0.7),
-                        size: 20,
+                        color: AppColors.textMuted,
+                        size: 18,
                       ),
                     ),
                   ),
@@ -215,10 +205,8 @@ class CustomSnackBar {
                     padding: const EdgeInsets.all(4),
                     child: Icon(
                       Icons.close_rounded,
-                      color:
-                          textColor?.withOpacity(0.8) ??
-                          AppColors.ink.withValues(alpha: 0.7),
-                      size: 20,
+                      color: AppColors.textMuted,
+                      size: 18,
                     ),
                   ),
                 ),
@@ -228,13 +216,16 @@ class CustomSnackBar {
         ),
         dismissDirection:
             DismissDirection.horizontal, // Keeps swipe-to-dismiss active
-        backgroundColor: backgroundColor,
+        backgroundColor: AppColors.surface,
         behavior: SnackBarBehavior.floating,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-        margin: const EdgeInsets.all(16),
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(16),
+          side: BorderSide(color: AppColors.borderStrong),
+        ),
+        margin: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+        padding: const EdgeInsets.fromLTRB(12, 10, 10, 10),
         duration: finalDuration,
-        elevation: 4,
+        elevation: 0,
         onVisible: () {
           if (hasLongMessage) {
             Timer(duration, () {

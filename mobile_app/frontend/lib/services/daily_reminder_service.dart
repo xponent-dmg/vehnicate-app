@@ -1,3 +1,4 @@
+import 'package:flutter/material.dart';
 import 'package:awesome_notifications/awesome_notifications.dart';
 import 'package:vehnway/utils/app_logger.dart';
 
@@ -17,6 +18,7 @@ class DailyReminderService {
           channelName: 'Daily reminders',
           channelDescription: 'Reminders to use vehnWay each day.',
           importance: NotificationImportance.High,
+          defaultColor: const Color(0xFF2A9DB7), // app teal
           playSound: true,
           enableVibration: true,
         ),

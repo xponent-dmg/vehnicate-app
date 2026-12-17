@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:vehnway/Widgets/custom_snackbar.dart';
 import 'package:vehnway/Widgets/star_loader.dart';
 import 'package:provider/provider.dart';
 import 'package:vehnway/Providers/user_provider.dart';
@@ -48,12 +49,7 @@ class _UserDetailsPageState extends State<UserDetailsPage> {
       }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Verification failed: $e'),
-            backgroundColor: Colors.red,
-          ),
-        );
+        CustomSnackBar.showError(context, 'Verification failed: $e');
       }
     } finally {
       if (mounted) setState(() => _isVerifyingUsername = false);
@@ -91,8 +87,9 @@ class _UserDetailsPageState extends State<UserDetailsPage> {
       }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(e.toString()), backgroundColor: Colors.red),
+        CustomSnackBar.showError(
+          context,
+          e.toString().replaceFirst('Exception: ', ''),
         );
       }
     } finally {

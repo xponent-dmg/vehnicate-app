@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:vehnway/Widgets/custom_snackbar.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:vehnway/Widgets/glass_lite_container.dart';
 import 'package:vehnway/core/constants/app_gradients.dart';
@@ -88,17 +89,11 @@ class _PermissionsWidgetState extends State<PermissionsWidget> {
     if (mounted) {
       setState(() {});
       if (status.isPermanentlyDenied || status.isRestricted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              '"${item.title}" is blocked. Please enable it in app settings.',
-            ),
-            action: SnackBarAction(
-              label: 'Open Settings',
-              onPressed: openAppSettings,
-            ),
-          ),
+        CustomSnackBar.showWarning(
+          context,
+          '"${item.title}" is blocked. Turn it on in your phone settings.',
         );
+        openAppSettings();
       }
     }
   }

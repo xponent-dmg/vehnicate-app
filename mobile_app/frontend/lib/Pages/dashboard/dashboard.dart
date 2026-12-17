@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:vehnway/Widgets/custom_snackbar.dart';
 import 'package:vehnway/Widgets/star_loader.dart';
 import 'package:vehnway/Widgets/car_avatar.dart';
 import 'package:vehnway/Widgets/brand/brand.dart';
@@ -90,8 +91,7 @@ class _DashboardPageState extends State<DashboardPage> {
     String selectedFuelType = 'Petrol';
     bool isSubmitting = false;
     final formKey = GlobalKey<FormState>();
-    final messenger = ScaffoldMessenger.of(context);
-    final successColor = Theme.of(context).primaryColor;
+    final pageContext = context;
 
     // Reuse these controllers if they are not disposed
     final vehicleNameController = TextEditingController();
@@ -406,22 +406,16 @@ class _DashboardPageState extends State<DashboardPage> {
                                           if (context.mounted) {
                                             submitted = true;
                                             Navigator.pop(context);
-                                            messenger.showSnackBar(
-                                              SnackBar(
-                                                content: const Text(
-                                                  'Vehicle added successfully!',
-                                                ),
-                                                backgroundColor: successColor,
-                                              ),
+                                            CustomSnackBar.showSuccess(
+                                              pageContext,
+                                              'Vehicle added',
                                             );
                                           }
                                         } catch (e) {
                                           if (context.mounted) {
-                                            messenger.showSnackBar(
-                                              SnackBar(
-                                                content: Text('Failed: $e'),
-                                                backgroundColor: Colors.red,
-                                              ),
+                                            CustomSnackBar.showError(
+                                              pageContext,
+                                              'Could not add the vehicle: $e',
                                             );
                                           }
                                         } finally {

@@ -190,7 +190,6 @@ class _VehicleDetailsPageState extends State<VehicleDetailsPage> {
                     icon: Icons.cloud_queue,
                     hasEdit: true,
                   ),
-                  _buildCallActionCard(context),
                 ],
               ),
             const SizedBox(height: 30),
@@ -449,77 +448,6 @@ class _VehicleDetailsPageState extends State<VehicleDetailsPage> {
               ),
             ],
           ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildCallActionCard(BuildContext context) {
-    return GlassLiteContainer(
-      backgroundColor: AppColors.cardFill,
-      child: Padding(
-        padding: const EdgeInsets.all(12),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Row(
-              children: [
-                Icon(Icons.two_wheeler, color: AppColors.textMuted, size: 18),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        "Roadside Assist",
-                        style: TextStyle(
-                          color: AppColors.text,
-                          fontSize: 13,
-                          fontWeight: FontWeight.bold,
-                        ),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                      Text(
-                        "Premium Plan",
-                        style: TextStyle(
-                          color: AppColors.textMuted,
-                          fontSize: 10,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-            GestureDetector(
-              onTap: () {
-                CustomSnackBar.showInfo(context, "Feature not implemented yet");
-              },
-              child: GlassLiteContainer(
-                width: double.infinity,
-                padding: const EdgeInsets.symmetric(vertical: 8),
-                backgroundColor: AppColors.buttonBlue,
-                borderRadius: BorderRadius.circular(12),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Icon(Icons.call, color: AppColors.text, size: 14),
-                    SizedBox(width: 6),
-                    Text(
-                      "Tap to Call",
-                      style: TextStyle(
-                        color: AppColors.text,
-                        fontSize: 12,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ],
         ),
       ),
     );

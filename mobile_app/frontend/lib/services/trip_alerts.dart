@@ -1,3 +1,4 @@
+import 'package:flutter/material.dart';
 import 'package:awesome_notifications/awesome_notifications.dart';
 import 'package:vehnway/utils/app_logger.dart';
 
@@ -43,6 +44,7 @@ class TripAlerts {
           channelDescription:
               'Reminds you about a trip that is still recording.',
           importance: NotificationImportance.High,
+          defaultColor: const Color(0xFF2A9DB7), // app teal
         ),
       );
       await notifications.createNotification(

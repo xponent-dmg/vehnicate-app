@@ -9,6 +9,7 @@ import 'package:geolocator/geolocator.dart';
 import 'package:camera/camera.dart';
 import 'package:vehnway/Providers/imu_collection_controller.dart';
 import 'package:vehnway/Providers/vehicle_provider.dart';
+import 'package:vehnway/Widgets/car_avatar.dart';
 import 'package:vehnway/Widgets/custom_snackbar.dart';
 import 'package:vehnway/services/camera_service_rgb.dart';
 import 'package:vehnway/services/device_id_service.dart';
@@ -31,13 +32,22 @@ class ImuCollector extends StatefulWidget {
 }
 
 class _ImuCollectorState extends State<ImuCollector>
-    with WidgetsBindingObserver {
+    with WidgetsBindingObserver, SingleTickerProviderStateMixin {
   final CameraServiceRGB _cameraService = CameraServiceRGB();
   final DeviceIdService _deviceIdService = DeviceIdService();
   late final ImuCollectionController _trip;
 
   bool _isStarting = false;
   bool _wasCollecting = false;
+
+  /// The slow glow around the ring while a trip records.
+  late final AnimationController _pulse = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 2400),
+  );
+
+  /// Ticks the driving-time clock once a second.
+  Timer? _clock;
   String _deviceId = 'pending...';
 
   bool get isCollecting => _trip.isCollecting;
@@ -56,6 +66,7 @@ class _ImuCollectorState extends State<ImuCollector>
     _trip = context.read<ImuCollectionController>();
     _wasCollecting = _trip.isCollecting;
     _trip.addListener(_onTripChanged);
+    _syncMotion();
     _initAll();
 
     // Listen to camera service stats updates
@@ -76,7 +87,23 @@ class _ImuCollectorState extends State<ImuCollector>
       unawaited(WakelockPlus.disable());
     }
     _wasCollecting = _trip.isCollecting;
+    _syncMotion();
     setState(() {});
+  }
+
+  /// Runs the glow and the clock only while a trip records.
+  void _syncMotion() {
+    if (isCollecting) {
+      if (!_pulse.isAnimating) _pulse.repeat();
+      _clock ??= Timer.periodic(const Duration(seconds: 1), (_) {
+        if (mounted) setState(() {});
+      });
+    } else {
+      _pulse.stop();
+      _pulse.value = 0;
+      _clock?.cancel();
+      _clock = null;
+    }
   }
 
   @override
@@ -212,6 +239,8 @@ class _ImuCollectorState extends State<ImuCollector>
     ImuCollector._open--;
     WidgetsBinding.instance.removeObserver(this);
     _trip.removeListener(_onTripChanged);
+    _clock?.cancel();
+    _pulse.dispose();
     if (widget.useCamera) WakelockPlus.disable();
     _cameraService.dispose();
     SystemChrome.setPreferredOrientations([
@@ -230,14 +259,16 @@ class _ImuCollectorState extends State<ImuCollector>
       child: Scaffold(
         resizeToAvoidBottomInset: false,
         backgroundColor: AppColors.darkBackground,
-        body: SafeArea(
-          child: OrientationBuilder(
-            builder: (context, orientation) {
-              if (!widget.useCamera) return _buildImuOnlyLayout();
-              return orientation == Orientation.landscape
-                  ? _buildLandscapeLayout()
-                  : _buildPortraitLayout();
-            },
+        body: BrandBackground(
+          child: SafeArea(
+            child: OrientationBuilder(
+              builder: (context, orientation) {
+                if (!widget.useCamera) return _buildImuOnlyLayout();
+                return orientation == Orientation.landscape
+                    ? _buildLandscapeLayout()
+                    : _buildPortraitLayout();
+              },
+            ),
           ),
         ),
       ),
@@ -279,8 +310,9 @@ class _ImuCollectorState extends State<ImuCollector>
       children: [
         _buildTopBar(),
         const Spacer(),
-        _buildPulse(),
+        _buildHero(),
         const Spacer(),
+        _buildHint(),
         _buildStatisticsCard(),
         _buildControlButtons(),
         const SizedBox(height: 16),
@@ -323,30 +355,164 @@ class _ImuCollectorState extends State<ImuCollector>
     );
   }
 
-  /// Big soft ring shown when the camera is off.
-  Widget _buildPulse() {
+  /// The ring in the middle: driving time while recording, "Ready" before.
+  Widget _buildHero() {
+    final vehicle = context.watch<VehicleProvider>().selectedVehicle;
+    final plate = vehicle?.registration.trim() ?? '';
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        _buildRing(),
+        const SizedBox(height: 6),
+        Text(
+          vehicle == null
+              ? 'Pick a car in Garage'
+              : CarAvatarStore.instance.nameFor(vehicle),
+          style: BrandText.display(size: 26),
+        ),
+        if (plate.isNotEmpty) ...[
+          const SizedBox(height: 4),
+          Text(
+            plate,
+            style: TextStyle(
+              fontSize: 13,
+              letterSpacing: 1.2,
+              color: AppColors.textMuted,
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+
+  Widget _buildRing() {
+    final started = _trip.startedAt;
+    final elapsed =
+        isCollecting && started != null
+            ? DateTime.now().toUtc().difference(started)
+            : Duration.zero;
+    final vehicle = context.watch<VehicleProvider>().selectedVehicle;
     return Center(
-      child: Container(
-        width: 180,
-        height: 180,
-        decoration: BoxDecoration(
-          shape: BoxShape.circle,
-          gradient: isCollecting ? AppGradients.cta : null,
-          color: isCollecting ? null : AppColors.cardFill,
-          border: Border.all(color: AppColors.cardBorder),
-          boxShadow: [
-            if (isCollecting)
-              BoxShadow(
-                color: AppColors.brandTeal.withValues(alpha: 0.45),
-                blurRadius: 50,
-              ),
-          ],
-        ),
-        child: Icon(
-          isCollecting ? Icons.sensors_rounded : Icons.sensors_off_rounded,
-          size: 64,
-          color: isCollecting ? Colors.white : AppColors.textMuted,
-        ),
+      child: AnimatedBuilder(
+        animation: _pulse,
+        builder: (context, _) {
+          final t = _pulse.value;
+          return SizedBox(
+            width: 290,
+            height: 290,
+            child: Stack(
+              alignment: Alignment.center,
+              children: [
+                if (isCollecting)
+                  Container(
+                    width: 224 + 52 * t,
+                    height: 224 + 52 * t,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      border: Border.all(
+                        color: AppColors.heroTeal.withValues(
+                          alpha: 0.45 * (1 - t),
+                        ),
+                        width: 1.5,
+                      ),
+                    ),
+                  ),
+                Container(
+                  width: 224,
+                  height: 224,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: AppColors.cardFill,
+                    gradient:
+                        isCollecting
+                            ? RadialGradient(
+                              colors: [
+                                AppColors.brandTeal.withValues(alpha: 0.28),
+                                AppColors.cardFill,
+                              ],
+                              radius: 0.9,
+                            )
+                            : null,
+                    border: Border.all(
+                      color:
+                          isCollecting
+                              ? AppColors.heroTeal.withValues(alpha: 0.7)
+                              : AppColors.cardBorder,
+                      width: 1.5,
+                    ),
+                    boxShadow: [
+                      if (isCollecting)
+                        BoxShadow(
+                          color: AppColors.brandTeal.withValues(alpha: 0.35),
+                          blurRadius: 60,
+                        ),
+                    ],
+                  ),
+                  child:
+                      isCollecting
+                          ? Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Icon(
+                                Icons.sensors_rounded,
+                                size: 24,
+                                color: AppColors.heroTeal,
+                              ),
+                              const SizedBox(height: 14),
+                              Text(
+                                _clockText(elapsed),
+                                style: BrandText.metric(size: 50),
+                              ),
+                              const SizedBox(height: 10),
+                              Text(
+                                'driving time',
+                                style: TextStyle(
+                                  fontSize: 13,
+                                  color: AppColors.textMuted,
+                                ),
+                              ),
+                            ],
+                          )
+                          : Padding(
+                            padding: const EdgeInsets.all(26),
+                            child:
+                                vehicle == null
+                                    ? Icon(
+                                      Icons.directions_car_filled_rounded,
+                                      size: 56,
+                                      color: AppColors.textMuted,
+                                    )
+                                    : CarAvatar(vehicle: vehicle),
+                          ),
+                ),
+              ],
+            ),
+          );
+        },
+      ),
+    );
+  }
+
+  static String _clockText(Duration d) {
+    String two(int n) => n.toString().padLeft(2, '0');
+    final h = d.inHours;
+    final m = d.inMinutes % 60;
+    final s = d.inSeconds % 60;
+    return h > 0 ? '$h:${two(m)}:${two(s)}' : '${two(m)}:${two(s)}';
+  }
+
+  /// One quiet line of advice above the numbers.
+  Widget _buildHint() {
+    final text =
+        isCollecting
+            ? 'You can lock your phone. The trip keeps recording.'
+            : 'Put your phone in a holder, then start.';
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(24, 0, 24, 4),
+      child: Text(
+        text,
+        textAlign: TextAlign.center,
+        style: TextStyle(fontSize: 12.5, color: AppColors.textMuted),
       ),
     );
   }
@@ -401,36 +567,47 @@ class _ImuCollectorState extends State<ImuCollector>
   }
 
   Widget _buildStatisticsCard() {
+    final speed = _trip.speedKmh;
+    final km = _trip.distanceKm;
     final pending = _cameraService.pendingFramesCount;
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 14),
       child: Row(
         children: [
-          Expanded(
-            child: _buildStatCard(
-              Icons.sensors_rounded,
-              'Sensor readings',
-              '${_trip.processedCount - _trip.uploadedCount}',
-              '${_trip.uploadedCount} uploaded',
-            ),
+          _buildStatCard(
+            Icons.speed_rounded,
+            'Speed',
+            isCollecting && speed != null ? speed.round().toString() : '–',
+            'km/h',
           ),
-          if (widget.useCamera) ...[
-            const SizedBox(width: 10),
-            Expanded(
-              child: _buildStatCard(
+          const SizedBox(width: 10),
+          _buildStatCard(
+            Icons.route_rounded,
+            'Distance',
+            isCollecting ? km.toStringAsFixed(km < 10 ? 2 : 1) : '–',
+            'km',
+          ),
+          const SizedBox(width: 10),
+          widget.useCamera
+              ? _buildStatCard(
                 Icons.photo_camera_outlined,
                 'Images',
-                '${_cameraService.processedCount - _cameraService.uploadedCount}',
-                pending > 0
-                    ? '$pending waiting'
-                    : '${_cameraService.uploadedCount} uploaded',
+                _compact(_cameraService.uploadedCount),
+                pending > 0 ? '$pending left' : 'sent',
+              )
+              : _buildStatCard(
+                Icons.sensors_rounded,
+                'Readings',
+                isCollecting ? _compact(_trip.uploadedCount) : '–',
+                'saved',
               ),
-            ),
-          ],
         ],
       ),
     );
   }
+
+  static String _compact(int n) =>
+      n >= 1000 ? '${(n / 1000).toStringAsFixed(n >= 10000 ? 0 : 1)}k' : '$n';
 
   Widget _buildControlButtons() {
     final canUpload = _cameraService.pendingFramesCount > 0;
@@ -521,36 +698,51 @@ class _ImuCollectorState extends State<ImuCollector>
     IconData icon,
     String title,
     String value,
-    String note,
+    String unit,
   ) {
-    return GlassCard(
-      radius: 20,
-      padding: const EdgeInsets.fromLTRB(14, 14, 14, 14),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Icon(icon, size: 15, color: AppColors.textMuted),
-              const SizedBox(width: 6),
-              Expanded(
-                child: Text(
-                  title,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(fontSize: 12.5, color: AppColors.textMuted),
+    return Expanded(
+      child: GlassCard(
+        radius: 20,
+        padding: const EdgeInsets.fromLTRB(14, 14, 12, 14),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Icon(icon, size: 14, color: AppColors.textMuted),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: Text(
+                    title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(fontSize: 12, color: AppColors.textMuted),
+                  ),
                 ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.baseline,
+                textBaseline: TextBaseline.alphabetic,
+                children: [
+                  Text(value, style: BrandText.metric(size: 28)),
+                  const SizedBox(width: 4),
+                  Text(
+                    unit,
+                    style: TextStyle(
+                      fontSize: 11.5,
+                      color: AppColors.textMuted,
+                    ),
+                  ),
+                ],
               ),
-            ],
-          ),
-          const SizedBox(height: 10),
-          Text(value, style: BrandText.metric(size: 30)),
-          const SizedBox(height: 4),
-          Text(
-            note,
-            style: TextStyle(fontSize: 11.5, color: AppColors.textMuted),
-          ),
-        ],
+            ),
+          ],
+        ),
       ),
     );
   }
