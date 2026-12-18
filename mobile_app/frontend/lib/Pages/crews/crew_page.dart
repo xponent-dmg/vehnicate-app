@@ -1207,7 +1207,7 @@ class _Stats extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'Since you all joined',
+                        'All time, together',
                         style: TextStyle(
                           color: AppColors.textMuted,
                           fontSize: 12.5,

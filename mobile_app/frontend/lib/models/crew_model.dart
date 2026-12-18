@@ -43,7 +43,7 @@ class CrewWeek {
   final int trips;
   final double? avgScore;
 
-  /// Together, since each person joined.
+  /// Together, every trip the members have ever driven.
   final double allTimeKm;
   final int allTimeTrips;
 

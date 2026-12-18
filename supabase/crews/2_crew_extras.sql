@@ -14,7 +14,7 @@ set local lock_timeout = '5s';
 
 
 -- The old scorer only did this week and last; the new one takes a week.
-drop function public.crew_score_trips(uuid);
+drop function if exists public.crew_score_trips(uuid);
 
 -- Scores a crew's finished trips in the week starting p_week (a Monday, India
 -- time) that have no score yet, 40 at a time. Trips that ended in the last 10
@@ -194,15 +194,15 @@ begin
       where ts.ended_at >= (week::timestamp at time zone 'Asia/Kolkata')
         and ts.ended_at < ((week + 7)::timestamp at time zone 'Asia/Kolkata')
     ),
-    -- Every trip since each person joined, whether or not it was scored.
+    -- Every trip the members have ever driven, scored or not.
     'all_time', (
       select jsonb_build_object(
-        'km', round(coalesce(sum(se.distance), 0)::numeric, 1),
+        'km', round(coalesce(sum(coalesce(ts.km, se.distance::numeric, 0)), 0), 1),
         'trips', count(*))
       from public.sessions se
       join public.crew_members m on m.user_id = se.user_id and m.crew_id = c.id
+      left join public.trip_scores ts on ts.session_id = se.session_id
       where se.end_time is not null
-        and (se.end_time at time zone 'UTC') >= m.joined_at
     )
   );
 end $$;

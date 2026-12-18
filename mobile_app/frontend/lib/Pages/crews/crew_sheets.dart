@@ -216,7 +216,7 @@ Future<void> showCrewInfo(BuildContext context) {
                     ]),
                     section(Icons.bar_chart_rounded, 'Stats', [
                       'What the crew drove together this week, the crew '
-                          'average, and everything since you all joined.',
+                          'average, and everything the crew has ever driven.',
                     ]),
                     section(Icons.lock_outline_rounded, 'Privacy', [
                       'Your crew sees your username, picture, score, trip '

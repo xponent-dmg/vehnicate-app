@@ -439,15 +439,15 @@ begin
       where ts.ended_at >= (week::timestamp at time zone 'Asia/Kolkata')
         and ts.ended_at < ((week + 7)::timestamp at time zone 'Asia/Kolkata')
     ),
-    -- Every trip since each person joined, whether or not it was scored.
+    -- Every trip the members have ever driven, scored or not.
     'all_time', (
       select jsonb_build_object(
-        'km', round(coalesce(sum(se.distance), 0)::numeric, 1),
+        'km', round(coalesce(sum(coalesce(ts.km, se.distance::numeric, 0)), 0), 1),
         'trips', count(*))
       from public.sessions se
       join public.crew_members m on m.user_id = se.user_id and m.crew_id = c.id
+      left join public.trip_scores ts on ts.session_id = se.session_id
       where se.end_time is not null
-        and (se.end_time at time zone 'UTC') >= m.joined_at
     )
   );
 end $$;
