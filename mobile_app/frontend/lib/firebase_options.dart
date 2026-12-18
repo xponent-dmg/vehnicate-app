@@ -3,9 +3,9 @@
 import 'package:firebase_core/firebase_core.dart' show FirebaseOptions;
 import 'package:flutter/foundation.dart'
     show defaultTargetPlatform, TargetPlatform;
-    
+
 class DefaultFirebaseOptions {
-  static FirebaseOptions get currentPlatform {  
+  static FirebaseOptions get currentPlatform {
     switch (defaultTargetPlatform) {
       case TargetPlatform.android:
         return android;
@@ -18,7 +18,7 @@ class DefaultFirebaseOptions {
 
   static const FirebaseOptions android = FirebaseOptions(
     apiKey: 'AIzaSyDqznkvH2y93BYc3chD-ExV3MMFqkzvnc0',
-    appId: '1:1088463950262:android:62ac05eec7c376a40a3117',
+    appId: '1:1088463950262:android:ebeefeb0af4af9650a3117',
     messagingSenderId: '1088463950262',
     projectId: 'vehnicatelogin',
     storageBucket: 'vehnicatelogin.firebasestorage.app',

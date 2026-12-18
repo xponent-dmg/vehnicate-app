@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
+import 'package:vehnway/core/constants/app_gradients.dart';
 
 enum ParticleShape { circle, star, diamond }
 
@@ -13,10 +14,10 @@ class RisingParticles extends StatefulWidget {
     super.key,
     this.quantity = 50,
     this.colors = const [
-      Color(0xFF4C40BB), // Deep purple/blue
+      Color(0xFF1583A0), // brand teal
       // Color(0xFF5DEC88), // Bright green
       // Color(0xFFFF4423), // Bright red/orange
-      Color(0xFF8157E8), // Bright purple
+      AppColors.accent, // Light teal
       Colors.white,
     ],
     this.maxSize = 8,
@@ -93,7 +94,9 @@ class _RisingParticlesState extends State<RisingParticles>
       color: widget.colors[random.nextInt(widget.colors.length)],
       shape: ParticleShape.values[random.nextInt(ParticleShape.values.length)],
       progress: initialProgress, // Use the provided initial progress
-      speed: 0.15 + random.nextDouble() * 0.2, // Slightly slower speed (0.15 - 0.35)
+      speed:
+          0.15 +
+          random.nextDouble() * 0.2, // Slightly slower speed (0.15 - 0.35)
     );
   }
 

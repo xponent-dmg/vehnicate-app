@@ -1,0 +1,19 @@
+Vehicle images are renders of 3D models, most of them used on vehnicate.com.
+All models are licensed CC-BY-4.0 (https://creativecommons.org/licenses/by/4.0/):
+
+- creta23.webp  "2023 Hyundai Creta" by 007 (https://sketchfab.com/tangwang920)
+- scorpio.webp  "Indian car scorpio 3d model for free" by Gouravsuthar (https://sketchfab.com/Gouravsuthar)
+- tiago.webp    "Tata Tiago Modified 2024 indian cars" by Nobel Tech (https://sketchfab.com/playmode280513)
+- spresso.webp  "Suzuki S-Presso" by BHP3D (https://sketchfab.com/BHP3D)
+- hatch2.webp, sedan1.webp, sedan3.webp, suv1.webp, suv3.webp, auto2.webp
+               "Bus Simulator India - Traffic Cars" by Villanueva-Jonatan-32621 (https://sketchfab.com/vj32621)
+- royal_enfield.webp "Bike - Royal Enfield" by Addere Creations (https://sketchfab.com/adderecreations)
+               https://sketchfab.com/3d-models/bike-royal-enfield-c281cd335877408bb541c9f5e3f647d0
+               Changed: the floor it stands on was removed, and lighting was added.
+- motorcycle.webp "Red motorcycle" by Chenzoss (https://sketchfab.com/Chenzoss)
+               https://sketchfab.com/3d-models/red-motorcycle-94cbc0051ad6490b94a99ad4e047a9eb
+- scooter.webp "Indian Scooter 3d model low poly" by Shivam Singh (https://sketchfab.com/Omshivam8)
+               https://sketchfab.com/3d-models/indian-scooter-3d-model-low-poly-0162842f5bda4ef3b30972fd634c10bb
+
+Rendered for the app with three.js. Lighting, paint finish and
+surface smoothing were changed; spresso.webp also has new wheels.
