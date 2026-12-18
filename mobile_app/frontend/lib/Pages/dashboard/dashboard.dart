@@ -1,6 +1,6 @@
 import 'package:vehnway/Pages/drive/drive_analyze_page.dart';
 import 'package:vehnway/Widgets/crew_card.dart';
-import 'package:vehnway/Widgets/brand/bento.dart' show BentoTile;
+import 'package:vehnway/Widgets/brand/bento.dart';
 import 'package:flutter/material.dart';
 import 'package:vehnway/Widgets/custom_snackbar.dart';
 import 'package:vehnway/Widgets/star_loader.dart';
@@ -14,7 +14,6 @@ import 'package:vehnway/Widgets/glass_lite_container.dart';
 import 'package:vehnway/Widgets/star_refresh_indicator.dart';
 import 'package:vehnway/core/constants/app_gradients.dart';
 import 'package:vehnway/Pages/dashboard/widgets/start_card.dart';
-import 'package:vehnway/Pages/dashboard/widgets/home_widgets.dart';
 import 'package:vehnway/utils/vehicle_type_helper.dart';
 import 'package:vehnway/utils/vehicle_validation.dart';
 
@@ -73,8 +72,7 @@ class _DashboardPageState extends State<DashboardPage> {
                 const SizedBox(height: 14),
                 SectionHeader(
                   'Recent drives',
-                  action: 'View all',
-                  onAction: () => Navigator.pushNamed(context, '/analyze'),
+                  onShowAll: () => Navigator.pushNamed(context, '/analyze'),
                 ),
                 const _RecentDrives(),
                 const SizedBox(height: 6),
