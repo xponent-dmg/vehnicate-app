@@ -109,6 +109,30 @@ void main() {
     expect(find.text('AB2C3D'), findsOneWidget);
   });
 
+  testWidgets('a member sees no invite code and no remove buttons', (
+    tester,
+  ) async {
+    final member =
+        Map<String, dynamic>.from(_json)
+          ..['my_role'] = 'member'
+          ..['invite_code'] = null
+          ..['requests'] = [];
+    await tester.pumpWidget(
+      MaterialApp(
+        home: CrewPage(
+          loader: () async => CrewStatus.fromResult(member),
+          weekLoader: (d) async => CrewWeek.fromMap(_weekJson(d)),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Members'));
+    await tester.pumpAndSettle();
+    expect(find.text('Copy code'), findsNothing);
+    expect(find.text('Invite code'), findsNothing);
+    expect(find.byIcon(Icons.person_remove_rounded), findsNothing);
+  });
+
   testWidgets('stats: what the crew drove together', (tester) async {
     await tester.pumpWidget(_page());
     await tester.pumpAndSettle();

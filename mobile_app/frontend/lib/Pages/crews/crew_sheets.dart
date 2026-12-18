@@ -204,11 +204,13 @@ Future<void> showCrewInfo(BuildContext context) {
                           'crown. A tie goes to whoever drove more trips.',
                     ]),
                     section(Icons.person_add_alt_1_rounded, 'Joining', [
-                      'Share the invite code. Friends type it in Join with '
-                          'a code, and the owner accepts or declines.',
+                      'Only the owner sees and shares the invite code. '
+                          'Friends type it in Join with a code, and the owner '
+                          'accepts or declines.',
+                      'Not invited? Start your own crew instead.',
                     ]),
                     section(Icons.shield_outlined, 'The owner', [
-                      'Accepts and removes people, renames the crew and can '
+                      'Shares the code, accepts and removes people, renames the crew and can '
                           'make a new invite code.',
                       'If the owner leaves, the person who joined first '
                           'becomes the owner. When the last person leaves, '

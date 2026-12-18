@@ -102,7 +102,7 @@ begin
   return jsonb_build_object(
     'id', c.id,
     'name', c.name,
-    'invite_code', c.invite_code,
+    'invite_code', case when me.role = 'owner' then c.invite_code end,  -- only the owner shares it
     'my_role', me.role,
     'week_start', week,
     'resets_at', ((week + 7)::timestamp at time zone 'Asia/Kolkata'),

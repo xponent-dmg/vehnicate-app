@@ -87,7 +87,9 @@ class Crew {
 
   final String id;
   final String name;
-  final String inviteCode;
+
+  /// Only the owner gets it: only they invite people.
+  final String? inviteCode;
   final bool isOwner;
   final DateTime resetsAt;
   final List<CrewMember> members;
@@ -106,7 +108,7 @@ class Crew {
   factory Crew.fromMap(Map<String, dynamic> m) => Crew(
     id: m['id'] as String,
     name: m['name'] as String,
-    inviteCode: m['invite_code'] as String,
+    inviteCode: m['invite_code'] as String?,
     isOwner: m['my_role'] == 'owner',
     resetsAt: DateTime.parse(m['resets_at'] as String),
     weekStart: DateTime.parse(m['week_start'] as String),

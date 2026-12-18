@@ -753,7 +753,7 @@ class _InviteCard extends StatelessWidget {
           ),
           const SizedBox(height: 6),
           Text(
-            crew.inviteCode,
+            crew.inviteCode!,
             style: BrandText.metric(
               size: 32,
               weight: FontWeight.w400,
@@ -768,7 +768,7 @@ class _InviteCard extends StatelessWidget {
                   icon: Icons.copy_rounded,
                   height: 46,
                   onPressed: () {
-                    Clipboard.setData(ClipboardData(text: crew.inviteCode));
+                    Clipboard.setData(ClipboardData(text: crew.inviteCode!));
                     CustomSnackBar.showSuccess(context, 'Code copied');
                   },
                 ),
@@ -787,11 +787,8 @@ class _InviteCard extends StatelessWidget {
           ),
           const SizedBox(height: 10),
           Text(
-            crew.isOwner
-                ? 'Friends type it in Club, Crew, Join with a code. You accept '
-                    'them here.'
-                : 'Friends type it in Club, Crew, Join with a code. The owner '
-                    'lets them in.',
+            'Friends type it in Club, Crew, Join with a code. You accept '
+            'them here.',
             style: TextStyle(color: AppColors.textMuted, fontSize: 12),
           ),
         ],
@@ -1012,8 +1009,10 @@ class _Members extends StatelessWidget {
                     )
                     : null,
           ),
-        const SizedBox(height: 12),
-        _InviteCard(crew: crew, onShare: onShare),
+        if (crew.isOwner && crew.inviteCode != null) ...[
+          const SizedBox(height: 12),
+          _InviteCard(crew: crew, onShare: onShare),
+        ],
       ],
     );
   }
