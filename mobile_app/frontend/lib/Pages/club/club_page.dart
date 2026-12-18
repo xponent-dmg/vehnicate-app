@@ -129,9 +129,7 @@ class _CrewBox extends StatelessWidget {
     final String line;
     if (crew == null) {
       line =
-          status?.invites.isNotEmpty == true
-              ? 'Invite from ${status!.invites.first.crewName}'
-              : status?.pendingCrew != null
+          status?.pendingCrew != null
               ? 'Request sent to ${status!.pendingCrew}'
               : 'Start one with friends';
     } else if (crew.requests.isNotEmpty) {

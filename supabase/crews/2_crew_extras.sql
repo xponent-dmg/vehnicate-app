@@ -2,12 +2,8 @@
 -- this whole file once in the Supabase SQL editor, on the TEST project first.
 -- Your crew, its members and trip scores stay as they are.
 --
--- Adds:
--- * crew_invites (new, private): the owner invites someone by username; they
---   accept or decline. Nobody is added without saying yes.
--- * invite_to_crew, cancel_crew_invite, answer_crew_invite.
--- * crew_week: any week's board, plus what the crew drove together.
--- * my_crew now also lists invites. Scoring now works for any week.
+-- Adds crew_week: the week's board plus what the crew drove together, for
+-- the new Stats part of the crew page. Scoring now takes a week.
 --
 -- (A fresh database only needs the new 1_crews.sql, which has all of this.)
 -- If anything is off you get a red error and NOTHING is saved.
@@ -15,17 +11,7 @@
 begin;
 set local lock_timeout = '5s';
 
-create table public.crew_invites (
-  user_id text not null references public.user_details (firebaseuid) on delete cascade,
-  crew_id uuid not null references public.crews (id) on delete cascade,
-  invited_by text not null,
-  invited_at timestamptz not null default now(),
-  primary key (user_id, crew_id)
-);
-create index crew_invites_crew on public.crew_invites (crew_id);
 
-alter table public.crew_invites enable row level security;
-revoke all on public.crew_invites from public, anon, authenticated;
 
 -- The old scorer only did this week and last; the new one takes a week.
 drop function public.crew_score_trips(uuid);
@@ -69,7 +55,6 @@ begin
   end loop;
   insert into public.crew_members (user_id, crew_id, role) values (uid, c.id, 'owner');
   delete from public.crew_requests where user_id = uid;
-  delete from public.crew_invites where user_id = uid;
   return jsonb_build_object('id', c.id, 'invite_code', c.invite_code);
 end $$;
 
@@ -88,56 +73,6 @@ begin
   if exists (select 1 from public.crew_members where user_id = p_user) then raise exception 'ALREADY_IN_CREW'; end if;
   if (select count(*) from public.crew_members where crew_id = cid) >= 8 then raise exception 'CREW_FULL'; end if;
   insert into public.crew_members (user_id, crew_id, role) values (p_user, cid, 'member');
-  delete from public.crew_invites where user_id = p_user;
-end $$;
-
--- Owner only: invites someone by their username. They see it on their Crews
--- page and accept or decline. The answer never says whether that person is
--- in another crew.
-create or replace function public.invite_to_crew(p_username text) returns jsonb
-language plpgsql volatile security definer set search_path = '' as $$
-declare cid uuid := public.crew_owned(); who public.user_details;
-begin
-  select * into who from public.user_details
-  where lower(btrim(username)) = lower(btrim(coalesce(p_username, ''))) limit 1;
-  if not found then raise exception 'NO_SUCH_USER'; end if;
-  if who.firebaseuid = public.crew_uid() then raise exception 'NO_SUCH_USER'; end if;
-  if exists (select 1 from public.crew_members where user_id = who.firebaseuid and crew_id = cid) then
-    raise exception 'ALREADY_MEMBER';
-  end if;
-  if (select count(*) from public.crew_members where crew_id = cid) >= 8 then raise exception 'CREW_FULL'; end if;
-  insert into public.crew_invites (user_id, crew_id, invited_by)
-  values (who.firebaseuid, cid, public.crew_uid())
-  on conflict (user_id, crew_id) do update set invited_at = now(), invited_by = excluded.invited_by;
-  return jsonb_build_object('username', who.username);
-end $$;
-
-create or replace function public.cancel_crew_invite(p_user text) returns void
-language plpgsql volatile security definer set search_path = '' as $$
-declare cid uuid := public.crew_owned();
-begin
-  delete from public.crew_invites where crew_id = cid and user_id = p_user;
-end $$;
-
--- The invited person answers. Saying yes puts them in the crew (if there's
--- room) and clears their other invites and any request.
-create or replace function public.answer_crew_invite(p_crew uuid, p_accept boolean) returns void
-language plpgsql volatile security definer set search_path = '' as $$
-declare uid text := public.crew_uid();
-begin
-  perform 1 from public.crews where id = p_crew for update;
-  if not exists (select 1 from public.crew_invites where user_id = uid and crew_id = p_crew) then
-    raise exception 'NO_SUCH_INVITE';
-  end if;
-  if not p_accept then
-    delete from public.crew_invites where user_id = uid and crew_id = p_crew;
-    return;
-  end if;
-  if exists (select 1 from public.crew_members where user_id = uid) then raise exception 'ALREADY_IN_CREW'; end if;
-  if (select count(*) from public.crew_members where crew_id = p_crew) >= 8 then raise exception 'CREW_FULL'; end if;
-  insert into public.crew_members (user_id, crew_id, role) values (uid, p_crew, 'member');
-  delete from public.crew_invites where user_id = uid;
-  delete from public.crew_requests where user_id = uid;
 end $$;
 
 -- Your crew and this week's board, or null if you're in none. Only usernames,
@@ -152,21 +87,9 @@ declare
 begin
   select * into me from public.crew_members where user_id = uid;
   if not found then
-    -- Not in a crew: a request that is waiting, and invites to answer.
-    return jsonb_build_object(
-      'pending', (select jsonb_build_object('crew_name', c2.name, 'requested_at', r.requested_at)
-                  from public.crew_requests r join public.crews c2 on c2.id = r.crew_id
-                  where r.user_id = uid),
-      'invites', (select coalesce(jsonb_agg(jsonb_build_object(
-                    'crew_id', i.crew_id,
-                    'crew_name', c2.name,
-                    'invited_by', coalesce(nullif(btrim(u.username), ''), 'Driver'),
-                    'members', (select count(*) from public.crew_members m2 where m2.crew_id = i.crew_id)
-                  ) order by i.invited_at desc), '[]'::jsonb)
-                  from public.crew_invites i
-                  join public.crews c2 on c2.id = i.crew_id
-                  left join public.user_details u on u.firebaseuid = i.invited_by
-                  where i.user_id = uid));
+    -- Not in a crew: show a request that is waiting, if there is one.
+    return (select jsonb_build_object('pending', jsonb_build_object('crew_name', c2.name, 'requested_at', r.requested_at))
+            from public.crew_requests r join public.crews c2 on c2.id = r.crew_id where r.user_id = uid);
   end if;
   select * into c from public.crews where id = me.crew_id;
   perform public.crew_score_trips(c.id, week);
@@ -184,14 +107,6 @@ begin
     'week_start', week,
     'resets_at', ((week + 7)::timestamp at time zone 'Asia/Kolkata'),
     'created_week', date_trunc('week', c.created_at at time zone 'Asia/Kolkata')::date,
-    'invites', case when me.role = 'owner' then (
-      select coalesce(jsonb_agg(jsonb_build_object(
-        'user_id', i.user_id,
-        'username', coalesce(nullif(btrim(u.username), ''), 'Driver'),
-        'avatar', u.profile_picture_url
-      ) order by i.invited_at), '[]'::jsonb)
-      from public.crew_invites i join public.user_details u on u.firebaseuid = i.user_id
-      where i.crew_id = c.id) else '[]'::jsonb end,
     'requests', case when me.role = 'owner' then (
       select coalesce(jsonb_agg(jsonb_build_object(
         'user_id', r.user_id,
@@ -293,11 +208,9 @@ begin
 end $$;
 
 revoke execute on function public.crew_score_trips(uuid, date),
-  public.invite_to_crew(text), public.cancel_crew_invite(text), public.answer_crew_invite(uuid, boolean),
   public.crew_week(date)
   from public, anon, authenticated;
-grant execute on function public.invite_to_crew(text), public.cancel_crew_invite(text),
-  public.answer_crew_invite(uuid, boolean), public.crew_week(date)
+grant execute on function public.crew_week(date)
   to anon, authenticated;
 
 commit;

@@ -37,18 +37,7 @@ class CrewService {
   Future<void> answer(String userId, {required bool accept}) =>
       _call('answer_crew_request', {'p_user': userId, 'p_accept': accept});
 
-  /// Owner: invite by username. Returns the username as saved.
-  Future<String> invite(String username) async {
-    final r = await _call('invite_to_crew', {'p_username': username});
-    return (r as Map?)?['username'] as String? ?? username;
-  }
-
-  Future<void> cancelInvite(String userId) =>
-      _call('cancel_crew_invite', {'p_user': userId});
-  Future<void> answerInvite(String crewId, {required bool accept}) =>
-      _call('answer_crew_invite', {'p_crew': crewId, 'p_accept': accept});
-
-  /// Any week's board and the crew's numbers. [day]: any day of that week.
+  /// The week's board and what the crew drove together. [day]: any day.
   Future<CrewWeek> week(DateTime day) async {
     final d =
         '${day.year}-${day.month.toString().padLeft(2, '0')}-'
@@ -76,9 +65,6 @@ class CrewService {
         'BAD_NAME' => 'Give the crew a name of up to 30 letters.',
         'NOT_OWNER' => 'Only the crew owner can do that.',
         'NO_SUCH_REQUEST' => 'That request was already answered or cancelled.',
-        'NO_SUCH_USER' => 'Nobody has that username. Check the spelling.',
-        'ALREADY_MEMBER' => "They're already in your crew.",
-        'NO_SUCH_INVITE' => 'That invite was cancelled.',
         'NOT_IN_CREW' => "You're not in this crew any more.",
         'NO_PROFILE' => 'Finish your profile first.',
         'NOT_AUTHENTICATED' => 'Please sign in again.',

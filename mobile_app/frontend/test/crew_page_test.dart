@@ -78,11 +78,10 @@ void main() {
       await tester.pumpWidget(_page());
       await tester.pumpAndSettle();
       expect(find.text('Night Owls'), findsOneWidget);
-      expect(find.text('This week'), findsOneWidget);
       expect(find.text('90'), findsOneWidget);
       expect(find.text('81'), findsOneWidget);
       expect(find.text('No trips yet'), findsWidgets);
-      expect(find.textContaining('Resets in 3 days'), findsOneWidget);
+      expect(find.textContaining('resets in 3 days'), findsOneWidget);
       expect(
         tester.getTopLeft(find.text('pragya')).dy,
         lessThan(tester.getTopLeft(find.text('arun')).dy),
@@ -93,18 +92,19 @@ void main() {
     },
   );
 
-  testWidgets('owner: members tab has requests, add someone and remove', (
-    tester,
-  ) async {
+  testWidgets('owner: members page has requests and remove', (tester) async {
     await tester.pumpWidget(_page());
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Members (1)'));
+    await tester.tap(find.text('Members'));
     await tester.pumpAndSettle();
     expect(find.text('Wants to join'), findsOneWidget);
     expect(find.text('meera'), findsOneWidget);
-    expect(find.text('Add someone'), findsOneWidget);
     expect(find.text('Owner'), findsOneWidget);
-    await tester.scrollUntilVisible(find.text('Copy code'), 200);
+    await tester.dragUntilVisible(
+      find.text('Copy code'),
+      find.text('Wants to join'),
+      const Offset(0, -200),
+    );
     expect(find.byIcon(Icons.person_remove_rounded), findsNWidgets(2));
     expect(find.text('AB2C3D'), findsOneWidget);
   });
@@ -128,32 +128,6 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('How crews work'), findsOneWidget);
     expect(find.text('Your score'), findsOneWidget);
-  });
-
-  testWidgets('an invite can be answered without a crew', (tester) async {
-    await tester.pumpWidget(
-      MaterialApp(
-        home: CrewPage(
-          loader:
-              () async => CrewStatus.fromResult({
-                'pending': null,
-                'invites': [
-                  {
-                    'crew_id': 'c9',
-                    'crew_name': 'Road Runners',
-                    'invited_by': 'arun',
-                    'members': 3,
-                  },
-                ],
-              }),
-        ),
-      ),
-    );
-    await tester.pumpAndSettle();
-    expect(find.text('Invites'), findsOneWidget);
-    expect(find.text('Road Runners'), findsOneWidget);
-    expect(find.bySemanticsLabel('Join'), findsOneWidget);
-    expect(find.text('Start a crew'), findsOneWidget);
   });
 
   testWidgets('no crew: start or join', (tester) async {

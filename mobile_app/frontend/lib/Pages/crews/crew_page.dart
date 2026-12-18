@@ -1,8 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:intl/intl.dart';
 import 'package:share_plus/share_plus.dart';
-import 'package:vehnway/Pages/insights/insights_widgets.dart' show PillSelector;
 import 'package:vehnway/Widgets/brand/bento.dart';
 import 'package:vehnway/Pages/crews/crew_sheets.dart';
 import 'package:vehnway/Widgets/brand/brand.dart';
@@ -42,25 +40,37 @@ class _CrewPageState extends State<CrewPage> {
   final _service = CrewService();
   Crew? _crew;
   String? _pending;
-  List<CrewInvite> _invites = const [];
   bool _loading = true;
   bool _busy = false;
   String? _error;
 
   _Tab _tab = _Tab.board;
-
-  /// The Monday being looked at. Null: this week.
-  DateTime? _week;
+  final _pages = PageController();
   CrewWeek? _weekData;
-  bool _weekLoading = false;
   String? _weekError;
+
+  @override
+  void dispose() {
+    _pages.dispose();
+    super.dispose();
+  }
+
+  void _showTab(_Tab t) {
+    setState(() => _tab = t);
+    if (_pages.hasClients) {
+      _pages.animateToPage(
+        t.index,
+        duration: const Duration(milliseconds: 280),
+        curve: Curves.easeOutCubic,
+      );
+    }
+  }
 
   @override
   void initState() {
     super.initState();
     _crew = _service.current.value?.crew;
     _pending = _service.current.value?.pendingCrew;
-    _invites = _service.current.value?.invites ?? const [];
     _load();
   }
 
@@ -71,7 +81,6 @@ class _CrewPageState extends State<CrewPage> {
       setState(() {
         _crew = status.crew;
         _pending = status.pendingCrew;
-        _invites = status.invites;
         _error = null;
         _loading = false;
       });
@@ -88,55 +97,15 @@ class _CrewPageState extends State<CrewPage> {
   Future<void> _loadWeek() async {
     final crew = _crew;
     if (crew == null) return;
-    final day = _week ?? crew.weekStart;
-    setState(() {
-      _weekLoading = true;
-      _weekError = null;
-    });
+    setState(() => _weekError = null);
     try {
-      final data = await (widget.weekLoader ?? _service.week)(day);
-      if (!mounted || (_week ?? crew.weekStart) != day) return;
-      setState(() {
-        _weekData = data;
-        _weekLoading = false;
-      });
+      final data = await (widget.weekLoader ?? _service.week)(crew.weekStart);
+      if (!mounted) return;
+      setState(() => _weekData = data);
     } on CrewException catch (e) {
       if (!mounted) return;
-      setState(() {
-        _weekError = e.message;
-        _weekLoading = false;
-      });
+      setState(() => _weekError = e.message);
     }
-  }
-
-  void _goToWeek(DateTime monday) {
-    final crew = _crew;
-    if (crew == null) return;
-    if (monday.isAfter(crew.weekStart) || monday.isBefore(crew.firstWeek)) {
-      return;
-    }
-    setState(() {
-      _week = monday == crew.weekStart ? null : monday;
-      _weekData = null;
-    });
-    _loadWeek();
-  }
-
-  Future<void> _pickWeek() async {
-    final crew = _crew;
-    if (crew == null) return;
-    final now = DateTime.now();
-    final last = crew.weekStart.add(const Duration(days: 6));
-    final picked = await showDatePicker(
-      context: context,
-      initialDate: _week ?? (now.isAfter(last) ? last : now),
-      firstDate: crew.firstWeek,
-      lastDate: now.isAfter(last) ? last : now,
-      helpText: 'Pick any day of the week',
-    );
-    if (picked == null) return;
-    final d = DateTime(picked.year, picked.month, picked.day);
-    _goToWeek(d.subtract(Duration(days: d.weekday - 1)));
   }
 
   /// Runs a change, then reloads.
@@ -179,25 +148,6 @@ class _CrewPageState extends State<CrewPage> {
     );
     if (code != null) {
       await _run(() => _service.join(code), done: 'Request sent');
-    }
-  }
-
-  Future<void> _invite() async {
-    final name = await showCrewTextSheet(
-      context,
-      title: 'Add someone',
-      message:
-          'Type their vehnWay username. They get an invite on their Crews '
-          'page and join when they say yes.',
-      hint: 'username',
-      button: 'Send invite',
-      username: true,
-    );
-    if (name == null) return;
-    String? sent;
-    await _run(() async => sent = await _service.invite(name));
-    if (mounted && sent != null) {
-      CustomSnackBar.showSuccess(context, 'Invite sent to $sent');
     }
   }
 
@@ -260,7 +210,6 @@ class _CrewPageState extends State<CrewPage> {
             mainAxisSize: MainAxisSize.min,
             children: [
               if (crew.isOwner) ...[
-                item('add', Icons.person_add_alt_1_rounded, 'Add someone'),
                 item('rename', Icons.edit_rounded, 'Rename crew'),
                 item('code', Icons.refresh_rounded, 'New invite code'),
               ],
@@ -272,8 +221,6 @@ class _CrewPageState extends State<CrewPage> {
     );
     if (!mounted || choice == null) return;
     switch (choice) {
-      case 'add':
-        await _invite();
       case 'rename':
         final name = await showCrewTextSheet(
           context,
@@ -313,7 +260,6 @@ class _CrewPageState extends State<CrewPage> {
         );
         if (yes) {
           setState(() {
-            _week = null;
             _weekData = null;
             _tab = _Tab.board;
           });
@@ -340,22 +286,10 @@ class _CrewPageState extends State<CrewPage> {
                 onMenu: crew == null || _busy ? null : () => _menu(crew),
               ),
               if (crew != null)
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 2, 16, 8),
-                  child: PillSelector<_Tab>(
-                    options: [
-                      (_Tab.board, 'Leaderboard'),
-                      (
-                        _Tab.members,
-                        crew.requests.isEmpty
-                            ? 'Members'
-                            : 'Members (${crew.requests.length})',
-                      ),
-                      (_Tab.stats, 'Stats'),
-                    ],
-                    selected: _tab,
-                    onChanged: (t) => setState(() => _tab = t),
-                  ),
+                _Tabs(
+                  selected: _tab,
+                  requests: crew.requests.length,
+                  onTap: _showTab,
                 ),
               Expanded(child: _body(crew)),
             ],
@@ -384,79 +318,48 @@ class _CrewPageState extends State<CrewPage> {
         },
       );
     }
-    final Widget child;
     if (crew == null) {
-      child =
-          _pending != null && _invites.isEmpty
-              ? _Waiting(
-                crewName: _pending!,
-                busy: _busy,
-                onCancel:
-                    () =>
-                        _run(_service.cancelRequest, done: 'Request cancelled'),
-              )
-              : _NoCrew(
-                busy: _busy,
-                invites: _invites,
-                pending: _pending,
-                onCreate: _create,
-                onJoin: _join,
-                onAnswer:
-                    (i, accept) => _run(
-                      () => _service.answerInvite(i.crewId, accept: accept),
-                      done:
-                          accept
-                              ? 'Welcome to ${i.crewName}'
-                              : 'Invite declined',
-                    ),
-              );
-    } else {
-      final picker = _WeekPicker(
-        monday: _week ?? crew.weekStart,
-        thisWeek: crew.weekStart,
-        firstWeek: crew.firstWeek,
-        onGo: _goToWeek,
-        onPick: _pickWeek,
+      return StarRefreshIndicator(
+        onRefresh: _load,
+        child:
+            _pending != null
+                ? _Waiting(
+                  crewName: _pending!,
+                  busy: _busy,
+                  onCancel:
+                      () => _run(
+                        _service.cancelRequest,
+                        done: 'Request cancelled',
+                      ),
+                )
+                : _NoCrew(busy: _busy, onCreate: _create, onJoin: _join),
       );
-      final data = _weekData;
-      final viewing = _week ?? crew.weekStart;
-      final ready = data != null && data.weekStart == viewing;
-      child = switch (_tab) {
-        _Tab.board => _Board(
-          picker: picker,
-          crew: crew,
-          week: ready ? data : null,
-          loading: _weekLoading,
-          error: _weekError,
-          isThisWeek: _week == null,
-          onRetry: _loadWeek,
-        ),
-        _Tab.members => _Members(
-          crew: crew,
-          busy: _busy,
-          onInvite: _invite,
-          onShare: () => _share(crew),
-          onRemove: _remove,
-          onCancelInvite:
-              (m) => _run(
-                () => _service.cancelInvite(m.userId),
-                done: 'Invite cancelled',
-              ),
-          onAnswer:
-              (m, accept) => _run(
-                () => _service.answer(m.userId, accept: accept),
-                done: accept ? '${m.username} joined' : 'Request declined',
-              ),
-        ),
-        _Tab.stats => _Stats(
-          picker: picker,
-          week: ready ? data : null,
-          error: _weekError,
-          onRetry: _loadWeek,
-        ),
-      };
     }
-    return StarRefreshIndicator(onRefresh: _load, child: child);
+    final data = _weekData;
+    final ready = data != null && data.weekStart == crew.weekStart;
+    final pages = [
+      _Board(crew: crew),
+      _Members(
+        crew: crew,
+        busy: _busy,
+        onShare: () => _share(crew),
+        onRemove: _remove,
+        onAnswer:
+            (m, accept) => _run(
+              () => _service.answer(m.userId, accept: accept),
+              done: accept ? '${m.username} joined' : 'Request declined',
+            ),
+      ),
+      _Stats(week: ready ? data : null, error: _weekError, onRetry: _loadWeek),
+    ];
+    return PageView(
+      controller: _pages,
+      onPageChanged: (i) => setState(() => _tab = _Tab.values[i]),
+      children: [
+        for (final page in pages)
+          StarRefreshIndicator(onRefresh: _load, child: page),
+      ],
+    );
   }
 }
 
@@ -546,18 +449,12 @@ class _TopBar extends StatelessWidget {
 class _NoCrew extends StatelessWidget {
   const _NoCrew({
     required this.busy,
-    required this.invites,
-    required this.pending,
     required this.onCreate,
     required this.onJoin,
-    required this.onAnswer,
   });
   final bool busy;
-  final List<CrewInvite> invites;
-  final String? pending;
   final VoidCallback onCreate;
   final VoidCallback onJoin;
-  final void Function(CrewInvite invite, bool accept) onAnswer;
 
   @override
   Widget build(BuildContext context) {
@@ -570,35 +467,6 @@ class _NoCrew extends StatelessWidget {
         MediaQuery.paddingOf(context).bottom + 24,
       ),
       children: [
-        if (invites.isNotEmpty) ...[
-          const _Heading('Invites'),
-          for (final i in invites)
-            _PersonRow(
-              letter: i.crewName,
-              title: i.crewName,
-              subtitle:
-                  'From ${i.invitedBy} · ${i.members} of 8'
-                  '${pending != null ? ' · replaces your request' : ''}',
-              trailing: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  _RoundButton(
-                    icon: Icons.close_rounded,
-                    label: 'Decline',
-                    onTap: busy ? null : () => onAnswer(i, false),
-                  ),
-                  const SizedBox(width: 8),
-                  _RoundButton(
-                    icon: Icons.check_rounded,
-                    label: 'Join',
-                    teal: true,
-                    onTap: busy ? null : () => onAnswer(i, true),
-                  ),
-                ],
-              ),
-            ),
-          const SizedBox(height: 22),
-        ],
         Text('Drive smooth,\ntogether.', style: BrandText.display(size: 34)),
         const SizedBox(height: 10),
         Text(
@@ -658,108 +526,102 @@ class _Heading extends StatelessWidget {
   );
 }
 
-/// ‹ This week › and a calendar to jump to any week since the crew began.
-class _WeekPicker extends StatelessWidget {
-  const _WeekPicker({
-    required this.monday,
-    required this.thisWeek,
-    required this.firstWeek,
-    required this.onGo,
-    required this.onPick,
+/// Leaderboard · Members · Stats as words with a sliding teal line under the
+/// one you're on. Swipe the page or tap a word.
+class _Tabs extends StatelessWidget {
+  const _Tabs({
+    required this.selected,
+    required this.requests,
+    required this.onTap,
   });
-  final DateTime monday;
-  final DateTime thisWeek;
-  final DateTime firstWeek;
-  final void Function(DateTime monday) onGo;
-  final VoidCallback onPick;
+  final _Tab selected;
+  final int requests;
+  final void Function(_Tab tab) onTap;
+
+  static const _labels = {
+    _Tab.board: 'Leaderboard',
+    _Tab.members: 'Members',
+    _Tab.stats: 'Stats',
+  };
 
   @override
   Widget build(BuildContext context) {
-    final sunday = monday.add(const Duration(days: 6));
-    final weeksAgo = thisWeek.difference(monday).inDays ~/ 7;
-    final title = switch (weeksAgo) {
-      0 => 'This week',
-      1 => 'Last week',
-      _ => '$weeksAgo weeks ago',
-    };
-    final range =
-        monday.month == sunday.month
-            ? '${monday.day}–${DateFormat('d MMM').format(sunday)}'
-            : '${DateFormat('d MMM').format(monday)} – '
-                '${DateFormat('d MMM').format(sunday)}';
-    final canBack = monday.isAfter(firstWeek);
-    final canNext = monday.isBefore(thisWeek);
-    Widget arrow(IconData icon, String label, bool on, DateTime to) =>
-        IconButton(
-          onPressed: on ? () => onGo(to) : null,
-          tooltip: label,
-          icon: Icon(
-            icon,
-            color:
-                on
-                    ? AppColors.text
-                    : AppColors.textMuted.withValues(alpha: 0.35),
-          ),
-        );
     return Padding(
-      padding: const EdgeInsets.only(bottom: 12),
-      child: GlassCard(
-        radius: 20,
-        padding: const EdgeInsets.fromLTRB(4, 4, 4, 4),
+      padding: const EdgeInsets.fromLTRB(20, 0, 20, 10),
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          border: Border(bottom: BorderSide(color: AppColors.cardBorder)),
+        ),
         child: Row(
           children: [
-            arrow(
-              Icons.chevron_left_rounded,
-              'Week before',
-              canBack,
-              monday.subtract(const Duration(days: 7)),
-            ),
-            Expanded(
-              child: InkWell(
-                borderRadius: BorderRadius.circular(14),
-                onTap: onPick,
+            for (final t in _Tab.values) ...[
+              InkWell(
+                onTap: () => onTap(t),
+                borderRadius: BorderRadius.circular(8),
                 child: Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 6),
+                  padding: const EdgeInsets.fromLTRB(2, 8, 2, 0),
                   child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Row(
-                        mainAxisSize: MainAxisSize.min,
                         children: [
-                          Icon(
-                            Icons.calendar_month_rounded,
-                            size: 15,
-                            color: AppColors.heroTeal,
-                          ),
-                          const SizedBox(width: 6),
-                          Text(
-                            title,
+                          AnimatedDefaultTextStyle(
+                            duration: const Duration(milliseconds: 200),
                             style: TextStyle(
-                              color: AppColors.text,
-                              fontSize: 15,
-                              fontWeight: FontWeight.w600,
+                              color:
+                                  t == selected
+                                      ? AppColors.text
+                                      : AppColors.textMuted,
+                              fontSize: 15.5,
+                              fontWeight:
+                                  t == selected
+                                      ? FontWeight.w600
+                                      : FontWeight.w400,
                             ),
+                            child: Text(_labels[t]!),
                           ),
+                          if (t == _Tab.members && requests > 0) ...[
+                            const SizedBox(width: 6),
+                            Container(
+                              constraints: const BoxConstraints(minWidth: 18),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 5,
+                                vertical: 1,
+                              ),
+                              decoration: BoxDecoration(
+                                color: AppColors.heroTeal,
+                                borderRadius: BorderRadius.circular(10),
+                              ),
+                              child: Text(
+                                '$requests',
+                                textAlign: TextAlign.center,
+                                style: const TextStyle(
+                                  color: Colors.black,
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                            ),
+                          ],
                         ],
                       ),
-                      const SizedBox(height: 2),
-                      Text(
-                        range,
-                        style: TextStyle(
-                          color: AppColors.textMuted,
-                          fontSize: 12,
+                      const SizedBox(height: 8),
+                      AnimatedContainer(
+                        duration: const Duration(milliseconds: 220),
+                        curve: Curves.easeOutCubic,
+                        height: 2.5,
+                        width: t == selected ? 28 : 0,
+                        decoration: BoxDecoration(
+                          color: AppColors.heroTeal,
+                          borderRadius: BorderRadius.circular(2),
                         ),
                       ),
                     ],
                   ),
                 ),
               ),
-            ),
-            arrow(
-              Icons.chevron_right_rounded,
-              'Week after',
-              canNext,
-              monday.add(const Duration(days: 7)),
-            ),
+              if (t != _Tab.values.last) const SizedBox(width: 26),
+            ],
           ],
         ),
       ),
@@ -768,36 +630,20 @@ class _WeekPicker extends StatelessWidget {
 }
 
 class _Board extends StatelessWidget {
-  const _Board({
-    required this.picker,
-    required this.crew,
-    required this.week,
-    required this.loading,
-    required this.error,
-    required this.isThisWeek,
-    required this.onRetry,
-  });
-  final Widget picker;
+  const _Board({required this.crew});
   final Crew crew;
-  final CrewWeek? week;
-  final bool loading;
-  final String? error;
-  final bool isThisWeek;
-  final VoidCallback onRetry;
 
   String _resets() {
     final left = crew.resetsAt.difference(DateTime.now());
-    if (left.inDays >= 2) return 'Resets in ${left.inDays} days';
-    if (left.inHours >= 2) return 'Resets in ${left.inHours} hours';
-    return 'Resets tonight';
+    if (left.inDays >= 2) return 'This week · resets in ${left.inDays} days';
+    if (left.inHours >= 2) return 'This week · resets in ${left.inHours} hours';
+    return 'This week · resets tonight';
   }
 
   @override
   Widget build(BuildContext context) {
-    // This week shows straight away from the crew; other weeks wait.
-    final members = week?.members ?? (isThisWeek ? crew.members : null);
-    final board = members?.where((m) => m.ranked).toList() ?? const [];
-    final notYet = members?.where((m) => !m.ranked).toList() ?? const [];
+    final board = crew.board;
+    final notYet = crew.notYet;
     return ListView(
       physics: const AlwaysScrollableScrollPhysics(),
       padding: EdgeInsets.fromLTRB(
@@ -807,46 +653,30 @@ class _Board extends StatelessWidget {
         MediaQuery.paddingOf(context).bottom + 24,
       ),
       children: [
-        picker,
-        if (members == null)
-          error != null
-              ? _Retry(text: error!, onRetry: onRetry)
-              : const Padding(
-                padding: EdgeInsets.all(40),
-                child: Center(
-                  child: CircularProgressIndicator(
-                    color: AppColors.heroTeal,
-                    strokeWidth: 2,
-                  ),
-                ),
-              )
-        else ...[
-          if (isThisWeek)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(4, 0, 4, 12),
-              child: Text(
-                _resets(),
-                style: TextStyle(color: AppColors.textMuted, fontSize: 13),
-              ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(4, 0, 4, 12),
+          child: Text(
+            _resets(),
+            style: TextStyle(color: AppColors.textMuted, fontSize: 13),
+          ),
+        ),
+        if (board.isEmpty)
+          GlassCard(
+            radius: 22,
+            padding: const EdgeInsets.all(18),
+            child: Text(
+              'No trips yet this week.',
+              style: TextStyle(color: AppColors.textMuted, fontSize: 13.5),
             ),
-          if (board.isEmpty)
-            GlassCard(
-              radius: 22,
-              padding: const EdgeInsets.all(18),
-              child: Text(
-                isThisWeek ? 'No trips yet this week.' : 'No trips that week.',
-                style: TextStyle(color: AppColors.textMuted, fontSize: 13.5),
-              ),
-            )
-          else
-            for (final m in board) _BoardRow(member: m),
-          if (notYet.isNotEmpty && board.isNotEmpty) ...[
-            const SizedBox(height: 14),
-            _Heading(isThisWeek ? 'No trips yet' : 'No trips that week'),
-          ],
-          if (board.isNotEmpty)
-            for (final m in notYet) _BoardRow(member: m),
+          )
+        else
+          for (final m in board) _BoardRow(member: m),
+        if (notYet.isNotEmpty && board.isNotEmpty) ...[
+          const SizedBox(height: 14),
+          const _Heading('No trips yet'),
         ],
+        if (board.isNotEmpty)
+          for (final m in notYet) _BoardRow(member: m),
       ],
     );
   }
@@ -1107,13 +937,11 @@ class _PersonRow extends StatelessWidget {
   const _PersonRow({
     required this.title,
     this.member,
-    this.letter,
     this.subtitle,
     this.tag,
     this.trailing,
   });
   final CrewMember? member;
-  final String? letter;
   final String title;
   final String? subtitle;
   final String? tag;
@@ -1213,18 +1041,14 @@ class _Members extends StatelessWidget {
   const _Members({
     required this.crew,
     required this.busy,
-    required this.onInvite,
     required this.onShare,
     required this.onRemove,
-    required this.onCancelInvite,
     required this.onAnswer,
   });
   final Crew crew;
   final bool busy;
-  final VoidCallback onInvite;
   final VoidCallback onShare;
   final void Function(CrewMember who) onRemove;
-  final void Function(CrewMember who) onCancelInvite;
   final void Function(CrewMember who, bool accept) onAnswer;
 
   @override
@@ -1243,15 +1067,6 @@ class _Members extends StatelessWidget {
         MediaQuery.paddingOf(context).bottom + 24,
       ),
       children: [
-        if (crew.isOwner && !full) ...[
-          BrandButton(
-            label: 'Add someone',
-            icon: Icons.person_add_alt_1_rounded,
-            height: 50,
-            onPressed: busy ? null : onInvite,
-          ),
-          const SizedBox(height: 18),
-        ],
         if (crew.requests.isNotEmpty) ...[
           const _Heading('Wants to join'),
           for (final r in crew.requests)
@@ -1275,21 +1090,6 @@ class _Members extends StatelessWidget {
                     onTap: busy || full ? null : () => onAnswer(r, true),
                   ),
                 ],
-              ),
-            ),
-          const SizedBox(height: 12),
-        ],
-        if (crew.invited.isNotEmpty) ...[
-          const _Heading('Invited'),
-          for (final m in crew.invited)
-            _PersonRow(
-              member: m,
-              title: m.username,
-              subtitle: "Hasn't answered yet",
-              trailing: _RoundButton(
-                icon: Icons.close_rounded,
-                label: 'Cancel invite',
-                onTap: busy ? null : () => onCancelInvite(m),
               ),
             ),
           const SizedBox(height: 12),
@@ -1319,12 +1119,10 @@ class _Members extends StatelessWidget {
 /// What the crew drove together that week, and since everyone joined.
 class _Stats extends StatelessWidget {
   const _Stats({
-    required this.picker,
     required this.week,
     required this.error,
     required this.onRetry,
   });
-  final Widget picker;
   final CrewWeek? week;
   final String? error;
   final VoidCallback onRetry;
@@ -1390,7 +1188,13 @@ class _Stats extends StatelessWidget {
         MediaQuery.paddingOf(context).bottom + 24,
       ),
       children: [
-        picker,
+        Padding(
+          padding: const EdgeInsets.fromLTRB(4, 0, 4, 12),
+          child: Text(
+            'This week',
+            style: TextStyle(color: AppColors.textMuted, fontSize: 13),
+          ),
+        ),
         if (w == null)
           error != null
               ? _Retry(text: error!, onRetry: onRetry)

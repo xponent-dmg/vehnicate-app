@@ -12,7 +12,6 @@ Future<String?> showCrewTextSheet(
   required String button,
   String initial = '',
   bool code = false,
-  bool username = false,
 }) {
   final controller = TextEditingController(text: initial);
   return showModalBottomSheet<String>(
@@ -55,13 +54,10 @@ Future<String?> showCrewTextSheet(
               TextField(
                 controller: controller,
                 autofocus: true,
-                maxLength: code ? 6 : (username ? 40 : 30),
-                autocorrect: !username,
+                maxLength: code ? 6 : 30,
                 textCapitalization:
                     code
                         ? TextCapitalization.characters
-                        : username
-                        ? TextCapitalization.none
                         : TextCapitalization.words,
                 textAlign: code ? TextAlign.center : TextAlign.start,
                 onSubmitted: (_) => done(),
@@ -202,8 +198,6 @@ Future<void> showCrewInfo(BuildContext context) {
                     section(Icons.calendar_month_rounded, 'Weeks', [
                       'Each week runs Monday to Sunday (India time). The '
                           'board starts fresh every Monday.',
-                      'Tap the week at the top to look back at any week '
-                          'since the crew began.',
                     ]),
                     section(Icons.emoji_events_rounded, 'The crown', [
                       "The best average of the week wears the next week's "
@@ -212,18 +206,16 @@ Future<void> showCrewInfo(BuildContext context) {
                     section(Icons.person_add_alt_1_rounded, 'Joining', [
                       'Share the invite code. Friends type it in Join with '
                           'a code, and the owner accepts or declines.',
-                      'Or the owner adds someone by username. They get an '
-                          'invite and join when they say yes.',
                     ]),
                     section(Icons.shield_outlined, 'The owner', [
-                      'Adds and removes people, renames the crew and can '
+                      'Accepts and removes people, renames the crew and can '
                           'make a new invite code.',
                       'If the owner leaves, the person who joined first '
                           'becomes the owner. When the last person leaves, '
                           'the crew is deleted.',
                     ]),
                     section(Icons.bar_chart_rounded, 'Stats', [
-                      'What the crew drove together each week, the crew '
+                      'What the crew drove together this week, the crew '
                           'average, and everything since you all joined.',
                     ]),
                     section(Icons.lock_outline_rounded, 'Privacy', [

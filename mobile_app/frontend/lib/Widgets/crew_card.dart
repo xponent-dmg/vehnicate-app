@@ -82,9 +82,7 @@ class _CrewCardState extends State<CrewCard> {
                     const SizedBox(height: 3),
                     Text(
                       crew == null
-                          ? (status?.invites.isNotEmpty == true
-                              ? 'Invite from ${status!.invites.first.crewName}'
-                              : status?.pendingCrew != null
+                          ? (status?.pendingCrew != null
                               ? 'Request sent to ${status!.pendingCrew}'
                               : _loaded
                               ? 'Who drives smoothest this week?'

@@ -1,14 +1,10 @@
-/// What `my_crew()` says: your crew, or (when you're in none) a request
-/// still waiting and invites to answer.
+/// What `my_crew()` says: your crew, a request still waiting, or neither.
 class CrewStatus {
-  const CrewStatus({this.crew, this.pendingCrew, this.invites = const []});
+  const CrewStatus({this.crew, this.pendingCrew});
   final Crew? crew;
 
   /// Name of the crew you asked to join, while the owner hasn't answered.
   final String? pendingCrew;
-
-  /// Crews whose owner invited you.
-  final List<CrewInvite> invites;
 
   static CrewStatus fromResult(Object? r) {
     if (r == null) return const CrewStatus();
@@ -16,35 +12,10 @@ class CrewStatus {
     if (!m.containsKey('id')) {
       return CrewStatus(
         pendingCrew: (m['pending'] as Map?)?['crew_name'] as String?,
-        invites: [
-          for (final x in (m['invites'] as List? ?? const []))
-            CrewInvite.fromMap(Map<String, dynamic>.from(x as Map)),
-        ],
       );
     }
     return CrewStatus(crew: Crew.fromMap(m));
   }
-}
-
-/// An invite to someone else's crew.
-class CrewInvite {
-  const CrewInvite({
-    required this.crewId,
-    required this.crewName,
-    required this.invitedBy,
-    required this.members,
-  });
-  final String crewId;
-  final String crewName;
-  final String invitedBy;
-  final int members;
-
-  factory CrewInvite.fromMap(Map<String, dynamic> m) => CrewInvite(
-    crewId: m['crew_id'] as String,
-    crewName: m['crew_name'] as String? ?? 'A crew',
-    invitedBy: m['invited_by'] as String? ?? 'Driver',
-    members: (m['members'] as num?)?.toInt() ?? 0,
-  );
 }
 
 /// One week of a crew: the board, and what everyone drove together.
@@ -112,7 +83,6 @@ class Crew {
     required this.weekStart,
     required this.firstWeek,
     this.requests = const [],
-    this.invited = const [],
   });
 
   final String id;
@@ -128,9 +98,6 @@ class Crew {
 
   /// People asking to join. Only the owner gets these.
   final List<CrewMember> requests;
-
-  /// People the owner invited who haven't answered. Only the owner gets these.
-  final List<CrewMember> invited;
 
   CrewMember? get me => members.where((m) => m.isMe).firstOrNull;
   List<CrewMember> get board => members.where((m) => m.ranked).toList();
@@ -150,10 +117,6 @@ class Crew {
     ],
     requests: [
       for (final x in (m['requests'] as List? ?? const []))
-        CrewMember.fromMap(Map<String, dynamic>.from(x as Map)),
-    ],
-    invited: [
-      for (final x in (m['invites'] as List? ?? const []))
         CrewMember.fromMap(Map<String, dynamic>.from(x as Map)),
     ],
   );
