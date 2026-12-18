@@ -9,6 +9,7 @@ import 'package:vehnway/Pages/insights/insights_widgets.dart';
 import 'package:vehnway/Providers/user_provider.dart';
 import 'package:vehnway/Providers/vehicle_provider.dart';
 import 'package:vehnway/Widgets/brand/brand.dart';
+import 'package:vehnway/Widgets/brand/line_tabs.dart';
 import 'package:vehnway/core/constants/app_gradients.dart';
 import 'package:vehnway/models/drive_model.dart';
 import 'package:vehnway/services/supabase/insights_service.dart';
@@ -55,16 +56,14 @@ class _InsightsPageState extends State<InsightsPage>
     super.build(context);
     return Column(
       children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(16, 6, 16, 0),
-          child: PillSelector<_Section>(
-            options: const [
-              (_Section.overview, 'Overview'),
-              (_Section.rewards, 'Rewards'),
-            ],
-            selected: _section,
-            onChanged: (s) => setState(() => _section = s),
-          ),
+        LineTabs<_Section>(
+          padding: const EdgeInsets.fromLTRB(20, 4, 20, 6),
+          options: const [
+            (_Section.overview, 'Overview'),
+            (_Section.rewards, 'Rewards'),
+          ],
+          selected: _section,
+          onChanged: (s) => setState(() => _section = s),
         ),
         Expanded(
           child: AnimatedSwitcher(

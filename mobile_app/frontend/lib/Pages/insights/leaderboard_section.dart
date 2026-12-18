@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:vehnway/Widgets/brand/line_tabs.dart';
 import 'package:vehnway/Widgets/star_loader.dart';
 import 'package:intl/intl.dart';
 import 'package:vehnway/Pages/insights/insights_widgets.dart';
@@ -115,48 +116,40 @@ class _LeaderboardSectionState extends State<LeaderboardSection> {
         MediaQuery.paddingOf(context).bottom + 24,
       ),
       children: [
-        Row(
-          children: [
-            _TextTab(
-              label: 'National',
-              active: _scope == _Scope.national,
-              onTap: () {
-                _scope = _Scope.national;
-                _reload();
-              },
-            ),
-            const SizedBox(width: 18),
-            _TextTab(
-              label: 'Regional',
-              active: _scope == _Scope.regional,
-              onTap: () {
-                _scope = _Scope.regional;
-                _reload();
-              },
-            ),
-            const Spacer(),
-            if (_scope == _Scope.regional)
-              GestureDetector(
-                onTap: _regions.isEmpty ? null : _pickRegion,
-                behavior: HitTestBehavior.opaque,
-                child: Row(
-                  children: [
-                    Text(
-                      _region ?? 'Region',
-                      style: TextStyle(
-                        color: AppColors.textBody,
-                        fontSize: 13.5,
-                      ),
-                    ),
-                    Icon(
-                      Icons.expand_more_rounded,
-                      size: 18,
-                      color: AppColors.textMuted,
-                    ),
-                  ],
-                ),
-              ),
+        LineTabs<_Scope>(
+          padding: EdgeInsets.zero,
+          options: const [
+            (_Scope.national, 'National'),
+            (_Scope.regional, 'Regional'),
           ],
+          selected: _scope,
+          onChanged: (s) {
+            setState(() => _scope = s);
+            _reload();
+          },
+          trailing:
+              _scope == _Scope.regional
+                  ? GestureDetector(
+                    onTap: _regions.isEmpty ? null : _pickRegion,
+                    behavior: HitTestBehavior.opaque,
+                    child: Row(
+                      children: [
+                        Text(
+                          _region ?? 'Region',
+                          style: TextStyle(
+                            color: AppColors.textBody,
+                            fontSize: 13.5,
+                          ),
+                        ),
+                        Icon(
+                          Icons.expand_more_rounded,
+                          size: 18,
+                          color: AppColors.textMuted,
+                        ),
+                      ],
+                    ),
+                  )
+                  : null,
         ),
         const SizedBox(height: 14),
         Row(
@@ -208,31 +201,6 @@ class _LeaderboardSectionState extends State<LeaderboardSection> {
     child: Text(
       text,
       style: TextStyle(color: AppColors.textMuted, fontSize: 13.5),
-    ),
-  );
-}
-
-class _TextTab extends StatelessWidget {
-  const _TextTab({
-    required this.label,
-    required this.active,
-    required this.onTap,
-  });
-  final String label;
-  final bool active;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) => GestureDetector(
-    onTap: onTap,
-    behavior: HitTestBehavior.opaque,
-    child: Text(
-      label,
-      style: TextStyle(
-        color: active ? AppColors.text : AppColors.textMuted,
-        fontSize: 16,
-        fontWeight: active ? FontWeight.w600 : FontWeight.w400,
-      ),
     ),
   );
 }

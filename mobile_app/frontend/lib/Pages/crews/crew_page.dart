@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:vehnway/Widgets/brand/bento.dart';
+import 'package:vehnway/Widgets/brand/line_tabs.dart';
 import 'package:vehnway/Pages/crews/crew_sheets.dart';
 import 'package:vehnway/Widgets/brand/brand.dart';
 import 'package:vehnway/Widgets/brand/brand_sheet.dart';
@@ -286,10 +287,15 @@ class _CrewPageState extends State<CrewPage> {
                 onMenu: crew == null || _busy ? null : () => _menu(crew),
               ),
               if (crew != null)
-                _Tabs(
+                LineTabs<_Tab>(
+                  options: const [
+                    (_Tab.board, 'Leaderboard'),
+                    (_Tab.members, 'Members'),
+                    (_Tab.stats, 'Stats'),
+                  ],
                   selected: _tab,
-                  requests: crew.requests.length,
-                  onTap: _showTab,
+                  badges: {_Tab.members: crew.requests.length},
+                  onChanged: _showTab,
                 ),
               Expanded(child: _body(crew)),
             ],
@@ -524,109 +530,6 @@ class _Heading extends StatelessWidget {
       ],
     ),
   );
-}
-
-/// Leaderboard · Members · Stats as words with a sliding teal line under the
-/// one you're on. Swipe the page or tap a word.
-class _Tabs extends StatelessWidget {
-  const _Tabs({
-    required this.selected,
-    required this.requests,
-    required this.onTap,
-  });
-  final _Tab selected;
-  final int requests;
-  final void Function(_Tab tab) onTap;
-
-  static const _labels = {
-    _Tab.board: 'Leaderboard',
-    _Tab.members: 'Members',
-    _Tab.stats: 'Stats',
-  };
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 0, 20, 10),
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          border: Border(bottom: BorderSide(color: AppColors.cardBorder)),
-        ),
-        child: Row(
-          children: [
-            for (final t in _Tab.values) ...[
-              InkWell(
-                onTap: () => onTap(t),
-                borderRadius: BorderRadius.circular(8),
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(2, 8, 2, 0),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        children: [
-                          AnimatedDefaultTextStyle(
-                            duration: const Duration(milliseconds: 200),
-                            style: TextStyle(
-                              color:
-                                  t == selected
-                                      ? AppColors.text
-                                      : AppColors.textMuted,
-                              fontSize: 15.5,
-                              fontWeight:
-                                  t == selected
-                                      ? FontWeight.w600
-                                      : FontWeight.w400,
-                            ),
-                            child: Text(_labels[t]!),
-                          ),
-                          if (t == _Tab.members && requests > 0) ...[
-                            const SizedBox(width: 6),
-                            Container(
-                              constraints: const BoxConstraints(minWidth: 18),
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 5,
-                                vertical: 1,
-                              ),
-                              decoration: BoxDecoration(
-                                color: AppColors.heroTeal,
-                                borderRadius: BorderRadius.circular(10),
-                              ),
-                              child: Text(
-                                '$requests',
-                                textAlign: TextAlign.center,
-                                style: const TextStyle(
-                                  color: Colors.black,
-                                  fontSize: 11,
-                                  fontWeight: FontWeight.w700,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ],
-                      ),
-                      const SizedBox(height: 8),
-                      AnimatedContainer(
-                        duration: const Duration(milliseconds: 220),
-                        curve: Curves.easeOutCubic,
-                        height: 2.5,
-                        width: t == selected ? 28 : 0,
-                        decoration: BoxDecoration(
-                          color: AppColors.heroTeal,
-                          borderRadius: BorderRadius.circular(2),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-              if (t != _Tab.values.last) const SizedBox(width: 26),
-            ],
-          ],
-        ),
-      ),
-    );
-  }
 }
 
 class _Board extends StatelessWidget {
