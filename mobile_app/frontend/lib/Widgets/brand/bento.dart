@@ -54,7 +54,7 @@ class BentoTile extends StatelessWidget {
                       ],
                     ),
                   )
-                  : null,
+                  : BlueGlow.decoration,
           child: InkWell(
             onTap: onTap,
             child: Padding(padding: padding, child: child),

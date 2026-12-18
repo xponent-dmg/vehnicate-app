@@ -250,7 +250,6 @@ class _SoonBox extends StatelessWidget {
       padding: EdgeInsets.zero,
       child: Stack(
         children: [
-          const Positioned.fill(child: _Glow()),
           Padding(
             padding: const EdgeInsets.fromLTRB(14, 12, 12, 12),
             child: Column(
@@ -327,7 +326,6 @@ class _BazaarBox extends StatelessWidget {
       padding: EdgeInsets.zero,
       child: Stack(
         children: [
-          const Positioned.fill(child: _Glow()),
           Positioned(
             right: 10,
             top: 14,
@@ -480,22 +478,6 @@ class _Coin extends StatelessWidget {
         color: Color(0xFF7A4E05),
         fontSize: 11,
         fontWeight: FontWeight.w800,
-      ),
-    ),
-  );
-}
-
-/// A soft blue glow from the top-right corner, for depth.
-class _Glow extends StatelessWidget {
-  const _Glow();
-
-  @override
-  Widget build(BuildContext context) => const DecoratedBox(
-    decoration: BoxDecoration(
-      gradient: RadialGradient(
-        center: Alignment.topRight,
-        radius: 1.25,
-        colors: [Color(0x403D7DD8), Color(0x003D7DD8)],
       ),
     ),
   );

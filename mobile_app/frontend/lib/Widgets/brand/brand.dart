@@ -307,6 +307,20 @@ class BrandButton extends StatelessWidget {
   }
 }
 
+/// The app's second shade: a soft blue glow from the top-right corner of
+/// dark cards, next to the teal ones. Turn [onCards] off to go back to
+/// plain dark cards everywhere.
+class BlueGlow {
+  static const bool onCards = true;
+  static const RadialGradient gradient = RadialGradient(
+    center: Alignment.topRight,
+    radius: 1.25,
+    colors: [Color(0x403D7DD8), Color(0x003D7DD8)],
+  );
+  static const BoxDecoration? decoration =
+      onCards ? BoxDecoration(gradient: gradient) : null;
+}
+
 /// Glass card (.glass-card / .float-card).
 class GlassCard extends StatelessWidget {
   final Widget child;
@@ -347,9 +361,12 @@ class GlassCard extends StatelessWidget {
           side: BorderSide(color: AppColors.cardBorder),
         ),
         clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: onTap,
-          child: Padding(padding: padding, child: child),
+        child: Ink(
+          decoration: BlueGlow.decoration,
+          child: InkWell(
+            onTap: onTap,
+            child: Padding(padding: padding, child: child),
+          ),
         ),
       ),
     );
