@@ -95,6 +95,7 @@ dependencies:
   h3_flutter: ^0.8.0
   share_plus: ^12.0.2
   in_app_update: ^4.2.5
+  workmanager: 0.9.2 # newer needs Flutter 3.38
 
 dev_dependencies:
   flutter_test:
@@ -168,3 +169,8 @@ flutter_launcher_icons:
   min_sdk_android: 21
 flutter_intl:
   enabled: true
+
+# workmanager 0.9.2's parts must match: newer ones need Flutter 3.38.
+dependency_overrides:
+  workmanager_android: 0.9.2
+  workmanager_platform_interface: 0.9.3

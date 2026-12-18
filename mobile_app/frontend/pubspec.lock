@@ -1634,6 +1634,38 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "2.0.0"
+  workmanager:
+    dependency: "direct main"
+    description:
+      name: workmanager
+      sha256: "38abb750f48da09fc2d1c4fb6cc3f2c4f59f3a03545f4712a8016360d4f4848a"
+      url: "https://pub.dev"
+    source: hosted
+    version: "0.9.2"
+  workmanager_android:
+    dependency: "direct overridden"
+    description:
+      name: workmanager_android
+      sha256: "7be970ef9ade7af816a63c597495e634bd3df74a6d6a2aa13083e8f529b2c673"
+      url: "https://pub.dev"
+    source: hosted
+    version: "0.9.2"
+  workmanager_apple:
+    dependency: transitive
+    description:
+      name: workmanager_apple
+      sha256: b02e6289839dc3e85457fac3f5e7221e75b208de98b292f8fbd539244fdf2a81
+      url: "https://pub.dev"
+    source: hosted
+    version: "0.9.4"
+  workmanager_platform_interface:
+    dependency: "direct overridden"
+    description:
+      name: workmanager_platform_interface
+      sha256: "5ccae1606b0973111bd9cec94e4092030c39ca4be98054f1da110ae9e9cfe957"
+      url: "https://pub.dev"
+    source: hosted
+    version: "0.9.3"
   xdg_directories:
     dependency: transitive
     description:

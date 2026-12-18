@@ -11,6 +11,7 @@ import 'package:vehnway/services/foreground_collection_service.dart';
 import 'package:vehnway/services/pip_service.dart';
 import 'package:vehnway/services/sensor_service.dart';
 import 'package:vehnway/services/trip_alerts.dart';
+import 'package:vehnway/services/trip_ready_service.dart';
 import 'package:vehnway/services/trip_end_store.dart';
 import 'package:vehnway/services/trip_watch.dart';
 import 'package:vehnway/utils/app_logger.dart';
@@ -26,7 +27,10 @@ class ImuCollectionController extends ChangeNotifier
     PipService.onEndTrip = () => unawaited(stop());
     try {
       _authSub = FirebaseAuth.instance.authStateChanges().listen((user) {
-        if (user != null) unawaited(saveMissingEnds());
+        if (user != null) {
+          unawaited(saveMissingEnds());
+          unawaited(TripReadyService.check());
+        }
       });
     } catch (e, st) {
       AppLogger.error('Trip controller could not watch sign-in', e, st);
@@ -165,6 +169,8 @@ class ImuCollectionController extends ChangeNotifier
     );
     try {
       await _ends.put(sessionId, _userId, end);
+      // Tell the driver when the server has processed this trip.
+      unawaited(TripReadyService.watch(sessionId, end));
       // Offline, the last upload can hang; it must not hold up the ending.
       await _sensorService.stop().timeout(
         const Duration(seconds: 30),
@@ -321,7 +327,10 @@ class ImuCollectionController extends ChangeNotifier
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed) unawaited(saveMissingEnds());
+    if (state == AppLifecycleState.resumed) {
+      unawaited(saveMissingEnds());
+      unawaited(TripReadyService.check());
+    }
   }
 
   @override
