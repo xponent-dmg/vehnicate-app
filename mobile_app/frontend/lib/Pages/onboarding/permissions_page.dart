@@ -36,7 +36,14 @@ class PermissionsPage extends StatelessWidget {
 }
 
 class PermissionsWidget extends StatefulWidget {
-  const PermissionsWidget({super.key, this.compact = false});
+  const PermissionsWidget({
+    super.key,
+    this.compact = false,
+    this.hideWhenGranted = false,
+  });
+
+  /// Home: show nothing once every permission is granted.
+  final bool hideWhenGranted;
 
   final bool compact;
 
@@ -46,6 +53,7 @@ class PermissionsWidget extends StatefulWidget {
 
 class _PermissionsWidgetState extends State<PermissionsWidget> {
   late final List<_PermissionTileData> _permissions;
+  bool _checked = false;
 
   @override
   void initState() {
@@ -76,6 +84,7 @@ class _PermissionsWidgetState extends State<PermissionsWidget> {
     for (final item in _permissions) {
       item.status = await item.permission.status;
     }
+    _checked = true;
 
     if (mounted) {
       setState(() {});
@@ -114,6 +123,10 @@ class _PermissionsWidgetState extends State<PermissionsWidget> {
         _permissions
             .where((p) => p.status.isGranted || p.status.isLimited)
             .length;
+    if (widget.hideWhenGranted &&
+        (!_checked || grantedCount == _permissions.length)) {
+      return const SizedBox.shrink();
+    }
 
     return GlassLiteContainer(
       hasBorder: false,

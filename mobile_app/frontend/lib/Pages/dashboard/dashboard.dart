@@ -1,12 +1,11 @@
 import 'package:vehnway/Pages/drive/drive_analyze_page.dart';
 import 'package:vehnway/Widgets/crew_card.dart';
+import 'package:vehnway/Widgets/brand/bento.dart' show BentoTile;
 import 'package:flutter/material.dart';
 import 'package:vehnway/Widgets/custom_snackbar.dart';
 import 'package:vehnway/Widgets/star_loader.dart';
 import 'package:vehnway/Widgets/car_avatar.dart';
 import 'package:vehnway/Widgets/brand/brand.dart';
-import 'package:vehnway/utils/ist_date_time.dart';
-import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 import 'package:vehnway/Pages/onboarding/permissions_page.dart';
 import 'package:vehnway/Providers/user_provider.dart';
@@ -69,17 +68,17 @@ class _DashboardPageState extends State<DashboardPage> {
                 ),
                 const SizedBox(height: 18),
                 const _HomeStats(),
-                const SizedBox(height: 12),
+                const SizedBox(height: 10),
                 const CrewCard(),
-                const SizedBox(height: 26),
+                const SizedBox(height: 14),
                 SectionHeader(
                   'Recent drives',
                   action: 'View all',
                   onAction: () => Navigator.pushNamed(context, '/analyze'),
                 ),
                 const _RecentDrives(),
-                const SizedBox(height: 16),
-                const PermissionsWidget(compact: true),
+                const SizedBox(height: 6),
+                const PermissionsWidget(compact: true, hideWhenGranted: true),
               ],
             ),
           ),
@@ -679,113 +678,237 @@ class _HomeStats extends StatelessWidget {
   Widget build(BuildContext context) {
     final user = context.watch<UserProvider>().currentUser;
     final drives = context.watch<VehicleProvider>().drives;
-    final recent = drives.take(14).toList().reversed.toList();
+    final recent = drives.take(10).toList().reversed.toList();
     final recentKm = recent.fold<double>(0, (a, d) => a + d.distance);
+    final soft = BentoTile.soft(true);
+
+    Widget small(
+      IconData icon,
+      String label,
+      String value,
+      String? unit,
+    ) => BentoTile(
+      height: 93,
+      padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(icon, size: 16, color: AppColors.heroTeal),
+              const SizedBox(width: 6),
+              Text(
+                label,
+                style: TextStyle(color: AppColors.textMuted, fontSize: 12.5),
+              ),
+            ],
+          ),
+          const Spacer(),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.baseline,
+            textBaseline: TextBaseline.alphabetic,
+            children: [
+              Text(
+                value,
+                style: BrandText.metric(size: 30, weight: FontWeight.w400),
+              ),
+              if (unit != null) ...[
+                const SizedBox(width: 4),
+                Text(
+                  unit,
+                  style: TextStyle(color: AppColors.textMuted, fontSize: 13),
+                ),
+              ],
+            ],
+          ),
+        ],
+      ),
+    );
 
     return Column(
       children: [
         Row(
           children: [
             Expanded(
-              child: StatTile(
-                icon: Icons.route_rounded,
-                label: 'Distance',
-                value: (user?.distance ?? 0).toStringAsFixed(0),
-                unit: 'km',
-              ),
-            ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: StatTile(
-                icon: Icons.directions_car_filled_outlined,
-                label: 'Drives',
-                value: '${drives.length}',
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 10),
-        GlassCard(
-          radius: 22,
-          padding: const EdgeInsets.fromLTRB(16, 16, 16, 18),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  Icon(
-                    Icons.bar_chart_rounded,
-                    size: 16,
-                    color: AppColors.textMuted,
-                  ),
-                  const SizedBox(width: 7),
-                  Text(
-                    'Recent distance',
-                    style: TextStyle(
-                      color: AppColors.textMuted,
-                      fontSize: 12.5,
+              flex: 11,
+              child: BentoTile(
+                filled: true,
+                height: 196,
+                onTap: () => Navigator.pushNamed(context, '/analyze'),
+                padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      recent.isEmpty
+                          ? 'Recent drives'
+                          : 'Last ${recent.length} '
+                              '${recent.length == 1 ? 'drive' : 'drives'}',
+                      style: TextStyle(color: soft, fontSize: 13),
                     ),
-                  ),
-                  const Spacer(),
-                  Text(
-                    'Last ${recent.length} drives',
-                    style: TextStyle(color: AppColors.textMuted, fontSize: 12),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 14),
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.baseline,
-                textBaseline: TextBaseline.alphabetic,
-                children: [
-                  Text(
-                    recentKm.toStringAsFixed(1),
-                    style: BrandText.metric(size: 40),
-                  ),
-                  const SizedBox(width: 4),
-                  Text(
-                    'km',
-                    style: TextStyle(color: AppColors.textMuted, fontSize: 14),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 16),
-              PillBarChart(
-                values:
-                    recent.isEmpty
-                        ? List.filled(14, 0)
-                        : [
-                          ...List.filled(14 - recent.length, 0.0),
+                    const SizedBox(height: 2),
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.baseline,
+                      textBaseline: TextBaseline.alphabetic,
+                      children: [
+                        Text(
+                          recentKm.toStringAsFixed(1),
+                          style: BrandText.metric(
+                            size: 42,
+                            weight: FontWeight.w400,
+                            color: Colors.white,
+                          ),
+                        ),
+                        const SizedBox(width: 4),
+                        Text('km', style: TextStyle(color: soft, fontSize: 14)),
+                      ],
+                    ),
+                    const SizedBox(height: 10),
+                    Expanded(
+                      child: _WhiteBars(
+                        values: [
+                          ...List.filled(10 - recent.length, 0.0),
                           ...recent.map((d) => d.distance),
                         ],
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(height: 10),
-        Row(
-          children: [
-            Expanded(
-              child: StatTile(
-                icon: Icons.water_drop_outlined,
-                iconColor: AppColors.heroTeal,
-                label: 'Liquid Ellar',
-                value: '${(user?.liquidEllar ?? 0).floor()}',
-                onTap: () => Navigator.pushNamed(context, '/bazaar'),
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
             const SizedBox(width: 10),
             Expanded(
-              child: StatTile(
-                icon: Icons.ac_unit_rounded,
-                iconColor: AppColors.lightTeal,
-                label: 'Frozen Ellar',
-                value: '${user?.frozenEllar ?? 0}',
+              flex: 9,
+              child: Column(
+                children: [
+                  small(
+                    Icons.route_rounded,
+                    'Total distance',
+                    (user?.distance ?? 0).toStringAsFixed(0),
+                    'km',
+                  ),
+                  const SizedBox(height: 10),
+                  small(
+                    Icons.directions_car_filled_outlined,
+                    'Drives',
+                    '${drives.length}',
+                    null,
+                  ),
+                ],
               ),
             ),
           ],
         ),
+        const SizedBox(height: 10),
+        BentoTile(
+          onTap: () => Navigator.pushNamed(context, '/bazaar'),
+          padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+          child: IntrinsicHeight(
+            child: Row(
+              children: [
+                Expanded(
+                  child: _Ellar(
+                    icon: Icons.water_drop_outlined,
+                    color: AppColors.heroTeal,
+                    label: 'Liquid Ellar',
+                    value: '${(user?.liquidEllar ?? 0).floor()}',
+                    hint: 'Spend in the Bazaar',
+                  ),
+                ),
+                VerticalDivider(
+                  width: 28,
+                  thickness: 1,
+                  color: AppColors.cardBorder,
+                ),
+                Expanded(
+                  child: _Ellar(
+                    icon: Icons.ac_unit_rounded,
+                    color: AppColors.lightTeal,
+                    label: 'Frozen Ellar',
+                    value: '${user?.frozenEllar ?? 0}',
+                    hint: 'Unlocks as you drive',
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
       ],
+    );
+  }
+}
+
+class _Ellar extends StatelessWidget {
+  const _Ellar({
+    required this.icon,
+    required this.color,
+    required this.label,
+    required this.value,
+    required this.hint,
+  });
+  final IconData icon;
+  final Color color;
+  final String label;
+  final String value;
+  final String hint;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Row(
+        children: [
+          Icon(icon, size: 16, color: color),
+          const SizedBox(width: 6),
+          Text(
+            label,
+            style: TextStyle(color: AppColors.textMuted, fontSize: 12.5),
+          ),
+        ],
+      ),
+      const SizedBox(height: 8),
+      Text(value, style: BrandText.metric(size: 32, weight: FontWeight.w400)),
+      Text(
+        hint,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: TextStyle(color: AppColors.textMuted, fontSize: 11.5),
+      ),
+    ],
+  );
+}
+
+/// White bars on the teal tile, one per drive.
+class _WhiteBars extends StatelessWidget {
+  const _WhiteBars({required this.values});
+  final List<double> values;
+
+  @override
+  Widget build(BuildContext context) {
+    final top = values.fold<double>(0, (a, b) => b > a ? b : a);
+    return LayoutBuilder(
+      builder:
+          (context, box) => Row(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              for (final v in values)
+                Container(
+                  width: box.maxWidth / values.length * 0.55,
+                  height:
+                      top == 0 || v == 0
+                          ? 4
+                          : (box.maxHeight * v / top).clamp(6, box.maxHeight),
+                  decoration: BoxDecoration(
+                    color:
+                        v == 0
+                            ? Colors.white.withValues(alpha: 0.18)
+                            : Colors.white,
+                    borderRadius: BorderRadius.circular(4),
+                  ),
+                ),
+            ],
+          ),
     );
   }
 }
@@ -795,11 +918,12 @@ class _RecentDrives extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final drives = context.watch<VehicleProvider>().drives.take(3).toList();
+    final provider = context.watch<VehicleProvider>();
+    final drives = provider.drives.take(2).toList();
     if (drives.isEmpty) {
       return GlassCard(
         radius: 20,
-        padding: EdgeInsets.all(18),
+        padding: const EdgeInsets.all(18),
         child: Text(
           'No drives yet. Tap the play button to start one.',
           style: TextStyle(color: AppColors.textMuted, fontSize: 13.5),
@@ -808,66 +932,23 @@ class _RecentDrives extends StatelessWidget {
     }
     return Column(
       children: [
-        for (final d in drives) ...[
-          GlassCard(
-            radius: 20,
-            padding: const EdgeInsets.all(14),
+        for (final d in drives)
+          DriveTile(
+            drive: d,
+            carName: () {
+              final v =
+                  provider.vehicles
+                      .where((v) => v.id == d.vehicleId)
+                      .firstOrNull;
+              return v != null ? CarAvatarStore.instance.nameFor(v) : null;
+            }(),
             onTap:
-                d.processed
-                    ? () => Navigator.pushNamed(
-                      context,
-                      '/drive-details',
-                      arguments: d,
-                    )
-                    : () => showProcessingSheet(context),
-            child: Row(
-              children: [
-                Container(
-                  width: 42,
-                  height: 42,
-                  decoration: BoxDecoration(
-                    color: AppColors.ink.withValues(alpha: 0.06),
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: Icon(
-                    Icons.route_rounded,
-                    color: AppColors.textBody,
-                    size: 20,
-                  ),
+                () => Navigator.pushNamed(
+                  context,
+                  '/drive-details',
+                  arguments: d,
                 ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        '${d.distance.toStringAsFixed(1)} km drive',
-                        style: TextStyle(
-                          color: AppColors.text,
-                          fontSize: 15,
-                          fontWeight: FontWeight.w500,
-                        ),
-                      ),
-                      const SizedBox(height: 3),
-                      Text(
-                        '${d.roadDefects} road defects · ${d.duration.inMinutes} min',
-                        style: TextStyle(
-                          color: AppColors.textMuted,
-                          fontSize: 12.5,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                Text(
-                  DateFormat('d MMM').format(d.startTime.toIst()),
-                  style: TextStyle(color: AppColors.textMuted, fontSize: 12),
-                ),
-              ],
-            ),
           ),
-          const SizedBox(height: 8),
-        ],
       ],
     );
   }

@@ -311,7 +311,7 @@ class BrandButton extends StatelessWidget {
 /// dark cards, next to the teal ones. Turn [onCards] off to go back to
 /// plain dark cards everywhere.
 class BlueGlow {
-  static const bool onCards = true;
+  static const bool onCards = false;
   static const RadialGradient gradient = RadialGradient(
     center: Alignment.topRight,
     radius: 1.25,
