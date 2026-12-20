@@ -26,7 +26,17 @@ class SensorService {
   // --- Robust Buffer Management ---
   final List<Map<String, dynamic>> _imuBuffer = [];
   final List<Map<String, dynamic>> _gpsBuffer = [];
-  final int _maxBufferSize = 10000; // Cap to prevent OOM
+  // Room for ~10 minutes of IMU (50 a second) without a connection. The
+  // newest readings are kept when it is full.
+  final int _maxBufferSize = 30000;
+
+  /// Rows per insert. One huge insert after a long time offline would time
+  /// out every retry, and nothing would ever be sent again.
+  static const _chunk = 1000;
+
+  /// A request that never answers (network switch, dead connection) must not
+  /// hold the upload lock for the rest of the trip.
+  static const _requestTimeout = Duration(seconds: 30);
   bool _isUploading = false; // The "Lock"
 
   Timer? _uploadTimer;
@@ -72,24 +82,13 @@ class SensorService {
         if (map['type'] == 'imu') {
           final imuData = ImuData.fromMap(map);
           if (_imuBuffer.length < _maxBufferSize) {
-            _imuBuffer.add({
-              'session_id': _sessionId,
-              'timestamp_ms': imuData.timestamp,
-              'accel_x': imuData.ax,
-              'accel_y': imuData.ay,
-              'accel_z': imuData.az,
-              'gyro_x': imuData.gx,
-              'gyro_y': imuData.gy,
-              'gyro_z': imuData.gz,
-              'user_accel_x': imuData.Ax,
-              'user_accel_y': imuData.Ay,
-              'user_accel_z': imuData.Az,
-            });
+            _imuBuffer.add(_imuRow(imuData));
             _processedCount++;
             this.onDataCountUpdate?.call(_processedCount, _uploadedCount);
           } else {
-            // FIFO: Remove oldest record
+            // Full: drop the oldest, keep the new reading.
             _imuBuffer.removeAt(0);
+            _imuBuffer.add(_imuRow(imuData));
             AppLogger.warning(
               'SensorService: IMU Buffer overflow, discarding oldest data',
             );
@@ -97,16 +96,10 @@ class SensorService {
         } else if (map['type'] == 'gps') {
           final gpsData = GpsData.fromMap(map);
           if (_gpsBuffer.length < _maxBufferSize) {
-            _gpsBuffer.add({
-              'session_id': _sessionId,
-              'timestamp_ms': gpsData.timestamp,
-              'latitude': gpsData.latitude,
-              'longitude': gpsData.longitude,
-              'speed': gpsData.speed,
-              'bearing': gpsData.bearing,
-            });
+            _gpsBuffer.add(_gpsRow(gpsData));
           } else {
             _gpsBuffer.removeAt(0);
+            _gpsBuffer.add(_gpsRow(gpsData));
             AppLogger.warning(
               'SensorService: GPS Buffer overflow, discarding oldest data',
             );
@@ -126,44 +119,47 @@ class SensorService {
     AppLogger.info('SensorService started for session $_sessionId');
   }
 
+  Map<String, dynamic> _imuRow(ImuData d) => {
+    'session_id': _sessionId,
+    'timestamp_ms': d.timestamp,
+    'accel_x': d.ax,
+    'accel_y': d.ay,
+    'accel_z': d.az,
+    'gyro_x': d.gx,
+    'gyro_y': d.gy,
+    'gyro_z': d.gz,
+    'user_accel_x': d.Ax,
+    'user_accel_y': d.Ay,
+    'user_accel_z': d.Az,
+  };
+
+  Map<String, dynamic> _gpsRow(GpsData d) => {
+    'session_id': _sessionId,
+    'timestamp_ms': d.timestamp,
+    'latitude': d.latitude,
+    'longitude': d.longitude,
+    'speed': d.speed,
+    'bearing': d.bearing,
+  };
+
   Future<void> _attemptUpload(BuildContext? context) async {
     if (_isUploading || (_imuBuffer.isEmpty && _gpsBuffer.isEmpty)) return;
 
     _isUploading = true;
-
-    // Snapshot the current buffers and clear them immediately
-    final List<Map<String, dynamic>> imuDataToUpload = List.from(_imuBuffer);
-    final List<Map<String, dynamic>> gpsDataToUpload = List.from(_gpsBuffer);
-
-    _imuBuffer.clear();
-    _gpsBuffer.clear();
-
+    var imuSent = 0, gpsSent = 0;
     try {
-      if (imuDataToUpload.isNotEmpty) {
-        await _supabase.from(AppConfig.tableImuData).insert(imuDataToUpload);
-        _uploadedCount += imuDataToUpload.length;
-      }
-
-      if (gpsDataToUpload.isNotEmpty) {
-        await _supabase.from(AppConfig.tableGpsData).insert(gpsDataToUpload);
-      }
-
+      // GPS first: it is small, and the trip's route depends on it.
+      gpsSent = await _send(AppConfig.tableGpsData, _gpsBuffer);
+      imuSent = await _send(AppConfig.tableImuData, _imuBuffer);
       onDataCountUpdate?.call(_processedCount, _uploadedCount);
-
       AppLogger.info(
-        'Synced ${imuDataToUpload.length} IMU records and ${gpsDataToUpload.length} GPS records to Supabase',
+        'Synced $imuSent IMU records and $gpsSent GPS records to Supabase',
       );
     } catch (e, stack) {
-      // On failure, put data back at the START of the buffer if there's room
-      if (_imuBuffer.length + imuDataToUpload.length < _maxBufferSize) {
-        _imuBuffer.insertAll(0, imuDataToUpload);
-      }
-      if (_gpsBuffer.length + gpsDataToUpload.length < _maxBufferSize) {
-        _gpsBuffer.insertAll(0, gpsDataToUpload);
-      }
-
       AppLogger.warning(
-        'Sensor upload failed, pending retry: ${imuDataToUpload.length} IMU, ${gpsDataToUpload.length} GPS',
+        'Sensor upload stopped after $imuSent IMU, $gpsSent GPS; '
+        '${_imuBuffer.length} IMU and ${_gpsBuffer.length} GPS wait for the '
+        'next try',
         e,
       );
       FirebaseCrashlytics.instance.recordError(
@@ -171,7 +167,6 @@ class SensorService {
         stack,
         reason: 'Sensor data transmission failed',
       );
-
       if (context?.mounted ?? false) {
         CustomSnackBar.showWarning(
           context!,
@@ -183,13 +178,32 @@ class SensorService {
     }
   }
 
+  /// Sends [buffer] in chunks, oldest first, removing each chunk once the
+  /// server has it. Throws on the first chunk that fails; the rest stays in
+  /// the buffer, so nothing is lost and nothing is sent twice.
+  Future<int> _send(String table, List<Map<String, dynamic>> buffer) async {
+    var sent = 0;
+    while (buffer.isNotEmpty) {
+      final n = buffer.length < _chunk ? buffer.length : _chunk;
+      final rows = buffer.sublist(0, n);
+      await _supabase.from(table).insert(rows).timeout(_requestTimeout);
+      // New readings are only ever added at the end, so the first n rows
+      // are still the ones just sent.
+      buffer.removeRange(0, n);
+      sent += n;
+      if (identical(buffer, _imuBuffer)) _uploadedCount += n;
+    }
+    return sent;
+  }
+
   Future<void> stop([BuildContext? context]) async {
     _subscription?.cancel();
     _uploadTimer?.cancel();
     _isCollecting = false;
 
     // Let an upload that's under way finish, so the flush isn't skipped.
-    for (var i = 0; i < 100 && _isUploading; i++) {
+    // Each request gives up after 30 s, so this ends.
+    for (var i = 0; i < 400 && _isUploading; i++) {
       await Future.delayed(const Duration(milliseconds: 100));
     }
 
