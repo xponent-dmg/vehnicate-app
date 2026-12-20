@@ -105,10 +105,12 @@ class TripService {
       _events(sessionId),
       _gps(sessionId),
       _matched(sessionId),
+      _roadRoute(sessionId),
     ]);
     final events = first[0] as List<TripEvent>;
     final gps = first[1] as List<Map<String, dynamic>>;
     final matched = first[2] as List<Map<String, dynamic>>;
+    final roadRoute = first[3] as List<LatLng>;
 
     // Older sessions stored local (IST) time without a zone, newer ones UTC.
     // Check against the GPS / event clocks and correct the trip window.
@@ -148,12 +150,18 @@ class TripService {
     // Route: each real GPS fix once, on its road where the server's snap is
     // close to it, else the fix itself (RouteCleaner); then the cleaned route
     // RPC, else the event trail. Deduped to ~10 m.
-    var route = _dedupe(
-      gps.isNotEmpty
-          ? RouteCleaner.clean(gps, matched)
-          : RouteCleaner.cleanPoints(_points(matched)),
-    );
-    final fromRoads = matched.isNotEmpty && route.length >= 2;
+    // The road path the server's matcher found, when it saved one: it
+    // follows every road between fixes, so it is drawn as it is.
+    var route =
+        roadRoute.length >= 2
+            ? roadRoute
+            : _dedupe(
+              gps.isNotEmpty
+                  ? RouteCleaner.clean(gps, matched)
+                  : RouteCleaner.cleanPoints(_points(matched)),
+            );
+    final fromRoads =
+        (roadRoute.length >= 2 || matched.isNotEmpty) && route.length >= 2;
     if (route.length < 2) route = clean;
     if (route.length < 2) route = [for (final e in events) e.position];
 
@@ -335,6 +343,40 @@ class TripService {
         continue;
       }
       out.add(p);
+    }
+    return out;
+  }
+
+  /// `sessions.matched_route`: the roads the trip followed, as segments of
+  /// `[lat, lon]` pairs, written by the server's matcher. Empty when the
+  /// column or the value isn't there yet.
+  Future<List<LatLng>> _roadRoute(String id) async {
+    try {
+      final client = await _core.getAuthenticatedClient();
+      final row =
+          await client
+              .from('sessions')
+              .select('matched_route')
+              .eq('session_id', id)
+              .maybeSingle();
+      return parseRoadRoute(row?['matched_route']);
+    } catch (e) {
+      // No such column yet: the server change isn't live.
+      return const [];
+    }
+  }
+
+  /// Joins the segments of a `matched_route` value into one line.
+  static List<LatLng> parseRoadRoute(dynamic value) {
+    if (value is! List) return const [];
+    final out = <LatLng>[];
+    for (final segment in value) {
+      if (segment is! List) continue;
+      for (final p in segment) {
+        if (p is List && p.length >= 2 && p[0] is num && p[1] is num) {
+          out.add(LatLng((p[0] as num).toDouble(), (p[1] as num).toDouble()));
+        }
+      }
     }
     return out;
   }

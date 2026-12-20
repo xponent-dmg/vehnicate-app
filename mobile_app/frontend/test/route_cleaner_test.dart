@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:vehnway/services/route_cleaner.dart';
+import 'package:vehnway/services/supabase/trip_service.dart';
 
 Map<String, dynamic> fix(int t, double lat, double lon) => {
   'timestamp_ms': t,
@@ -58,5 +59,24 @@ void main() {
       LatLng(12.9610, 80.1110),
     ];
     expect(RouteCleaner.removeSpikes(turn), turn);
+  });
+
+  test('the server road route is read as one line, bad points skipped', () {
+    final line = TripService.parseRoadRoute([
+      [
+        [12.96, 80.11],
+        [12.961, 80.11],
+      ],
+      [
+        [12.962, 80.111],
+        ['x', 1],
+      ],
+    ]);
+    expect(line, const [
+      LatLng(12.96, 80.11),
+      LatLng(12.961, 80.11),
+      LatLng(12.962, 80.111),
+    ]);
+    expect(TripService.parseRoadRoute(null), isEmpty);
   });
 }
