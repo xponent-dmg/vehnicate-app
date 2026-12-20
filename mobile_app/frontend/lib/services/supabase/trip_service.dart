@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:latlong2/latlong.dart';
+import 'package:vehnway/services/route_cleaner.dart';
 import 'package:vehnway/services/trip_summary_builder.dart';
 import 'package:vehnway/utils/app_logger.dart';
 
@@ -107,7 +108,7 @@ class TripService {
     ]);
     final events = first[0] as List<TripEvent>;
     final gps = first[1] as List<Map<String, dynamic>>;
-    final matched = first[2] as List<LatLng>;
+    final matched = first[2] as List<Map<String, dynamic>>;
 
     // Older sessions stored local (IST) time without a zone, newer ones UTC.
     // Check against the GPS / event clocks and correct the trip window.
@@ -144,19 +145,15 @@ class TripService {
       }
     }
 
-    // Route: the points snapped to roads, else the raw GPS trail (a trip the
-    // server hasn't matched yet), else the cleaned route RPC, else the event
-    // trail. Deduped to ~10 m.
-    var route = _dedupe(matched);
-    final fromRoads = route.length >= 2;
-    if (!fromRoads) {
-      route = _dedupe([
-        for (final g in gps)
-          if (g['latitude'] case final num lat)
-            if (g['longitude'] case final num lon)
-              LatLng(lat.toDouble(), lon.toDouble()),
-      ]);
-    }
+    // Route: each real GPS fix once, on its road where the server's snap is
+    // close to it, else the fix itself (RouteCleaner); then the cleaned route
+    // RPC, else the event trail. Deduped to ~10 m.
+    var route = _dedupe(
+      gps.isNotEmpty
+          ? RouteCleaner.clean(gps, matched)
+          : RouteCleaner.cleanPoints(_points(matched)),
+    );
+    final fromRoads = matched.isNotEmpty && route.length >= 2;
     if (route.length < 2) route = clean;
     if (route.length < 2) route = [for (final e in events) e.position];
 
@@ -343,10 +340,12 @@ class TripService {
   }
 
   /// The trip's GPS fixes snapped to roads by the server
-  /// (`matched_gps_data`). Fixes it couldn't match have no position and are
-  /// skipped. Empty until the server has processed the trip.
-  Future<List<LatLng>> _matched(String id) async {
-    final rows = await _paged('matched_gps_data', '*', id);
+  /// (`matched_gps_data`). Empty until the server has processed the trip.
+  Future<List<Map<String, dynamic>>> _matched(String id) =>
+      _paged('matched_gps_data', '*', id);
+
+  /// The snapped positions alone; rows without one are skipped.
+  static List<LatLng> _points(List<Map<String, dynamic>> rows) {
     double? pick(Map<String, dynamic> r, List<String> keys) {
       for (final k in keys) {
         if (r[k] case final num v) return v.toDouble();

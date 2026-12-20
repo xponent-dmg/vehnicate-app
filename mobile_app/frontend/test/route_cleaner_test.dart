@@ -1,0 +1,62 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:latlong2/latlong.dart';
+import 'package:vehnway/services/route_cleaner.dart';
+
+Map<String, dynamic> fix(int t, double lat, double lon) => {
+  'timestamp_ms': t,
+  'latitude': lat,
+  'longitude': lon,
+};
+
+Map<String, dynamic> snap(int t, double lat, double lon, double off) => {
+  'timestamp_ms': t,
+  'matched_lat': lat,
+  'matched_lon': lon,
+  'match_raw_distance': off,
+};
+
+void main() {
+  test('a fix repeated by the phone is kept once', () {
+    final gps = [
+      fix(1, 12.9600, 80.1100),
+      fix(2, 12.9600, 80.1100),
+      fix(3, 12.9600, 80.1100),
+      fix(4, 12.9610, 80.1100),
+    ];
+    expect(RouteCleaner.clean(gps, const []).length, 2);
+  });
+
+  test('a snap far from its fix is replaced by the fix', () {
+    final gps = [fix(1, 12.9600, 80.1100), fix(2, 12.9610, 80.1100)];
+    final matched = [
+      snap(1, 12.96001, 80.11001, 2),
+      snap(2, 12.9610, 80.1105, 54), // a parallel road ~50 m away
+    ];
+    final route = RouteCleaner.clean(gps, matched);
+    expect(route.first, const LatLng(12.96001, 80.11001));
+    expect(route.last, const LatLng(12.9610, 80.1100));
+  });
+
+  test('an out-and-back spike is removed', () {
+    // Driving north; one point juts 80 m east and the next comes back.
+    final route = RouteCleaner.removeSpikes(const [
+      LatLng(12.9600, 80.1100),
+      LatLng(12.9605, 80.1100),
+      LatLng(12.9610, 80.1100),
+      LatLng(12.9611, 80.1107),
+      LatLng(12.9612, 80.1100),
+      LatLng(12.9620, 80.1100),
+    ]);
+    expect(route, isNot(contains(const LatLng(12.9611, 80.1107))));
+    expect(route.length, 5);
+  });
+
+  test('a real right-angle turn stays', () {
+    const turn = [
+      LatLng(12.9600, 80.1100),
+      LatLng(12.9610, 80.1100),
+      LatLng(12.9610, 80.1110),
+    ];
+    expect(RouteCleaner.removeSpikes(turn), turn);
+  });
+}

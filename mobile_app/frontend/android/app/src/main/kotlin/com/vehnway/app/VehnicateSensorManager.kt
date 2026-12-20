@@ -8,6 +8,8 @@ import android.hardware.SensorEvent
 import android.hardware.SensorEventListener
 import android.hardware.SensorManager as AndroidSensorManager
 import android.location.Location
+import android.location.LocationListener
+import android.location.LocationManager
 import android.os.Looper
 import androidx.core.app.ActivityCompat
 import com.google.android.gms.location.*
@@ -35,18 +37,42 @@ class VehnicateSensorManager(
     
     private val locationCallback = object : LocationCallback() {
         override fun onLocationResult(locationResult: LocationResult) {
-            locationResult.locations.forEach { location ->
-                latestLocation = location
-            }
+            locationResult.locations.forEach { offer(it) }
         }
     }
 
     @Volatile
     private var latestLocation: Location? = null
+
+    // Google's fused location can quietly slow to one fix every few seconds
+    // (battery saving, some phones always). The GPS chip itself keeps giving
+    // one a second under open sky, so the app listens to both and keeps
+    // whichever fix is newest.
+    private val locationManager: LocationManager? =
+        context.getSystemService(Context.LOCATION_SERVICE) as? LocationManager
+    private val gpsListener = LocationListener { offer(it) }
+
+    private fun offer(location: Location) {
+        val current = latestLocation
+        if (current == null || location.elapsedRealtimeNanos > current.elapsedRealtimeNanos) {
+            latestLocation = location
+        }
+    }
     private var gpsEmissionTask: ScheduledFuture<*>? = null
+
+    // The fix sent last, so the same fix is never sent twice.
+    @Volatile
+    private var lastSentFixNanos = -1L
 
     private fun emitLatestLocation() {
         val location = latestLocation ?: return
+        // No new fix since the last second: sending it again would put the car
+        // in the same spot at two times and confuse the road matching.
+        if (location.elapsedRealtimeNanos == lastSentFixNanos) return
+        // A rough fix (near tall buildings, under a flyover) can be 50 m off and
+        // gets snapped to the wrong road. Skip it; the next good one follows.
+        if (location.hasAccuracy() && location.accuracy > MAX_FIX_ERROR_M) return
+        lastSentFixNanos = location.elapsedRealtimeNanos
         val locationMap = mapOf(
             "type" to "gps",
             // This is the time the fixed-rate collector emitted the record.
@@ -94,6 +120,7 @@ class VehnicateSensorManager(
         Executors.newSingleThreadScheduledExecutor()
     private val IMU_INTERVAL_MS = 20L // Fixed output rate: 50 Hz
     private val GPS_INTERVAL_MS = 1000L // Fixed output rate: 1 Hz
+    private val MAX_FIX_ERROR_M = 30f // fixes less sure than this are skipped
 
     /**
      * Starts listening to all sensors and location updates.
@@ -157,6 +184,19 @@ class VehnicateSensorManager(
             locationCallback,
             Looper.getMainLooper()
         )
+        try {
+            if (locationManager?.isProviderEnabled(LocationManager.GPS_PROVIDER) == true) {
+                locationManager.requestLocationUpdates(
+                    LocationManager.GPS_PROVIDER,
+                    GPS_INTERVAL_MS,
+                    0f,
+                    gpsListener,
+                    Looper.getMainLooper()
+                )
+            }
+        } catch (e: Exception) {
+            // Fused location alone still works.
+        }
     }
 
     /**
@@ -167,9 +207,11 @@ class VehnicateSensorManager(
         
         sensorManager.unregisterListener(this)
         fusedLocationClient.removeLocationUpdates(locationCallback)
+        try { locationManager?.removeUpdates(gpsListener) } catch (e: Exception) {}
         gpsEmissionTask?.cancel(false)
         gpsEmissionTask = null
         latestLocation = null
+        lastSentFixNanos = -1L
         isRunning = false
     }
 
