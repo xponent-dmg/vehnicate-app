@@ -1,4 +1,7 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
+import 'package:flutter_foreground_task/flutter_foreground_task.dart';
 import 'package:vehnway/Widgets/custom_snackbar.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:vehnway/Widgets/glass_lite_container.dart';
@@ -51,7 +54,8 @@ class PermissionsWidget extends StatefulWidget {
   State<PermissionsWidget> createState() => _PermissionsWidgetState();
 }
 
-class _PermissionsWidgetState extends State<PermissionsWidget> {
+class _PermissionsWidgetState extends State<PermissionsWidget>
+    with WidgetsBindingObserver {
   late final List<_PermissionTileData> _permissions;
   bool _checked = false;
 
@@ -60,6 +64,19 @@ class _PermissionsWidgetState extends State<PermissionsWidget> {
     super.initState();
     _permissions = _buildPermissionList();
     _refreshStatuses();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  // Coming back from the phone's settings: show what changed there.
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) _refreshStatuses();
   }
 
   List<_PermissionTileData> _buildPermissionList() {
@@ -76,6 +93,21 @@ class _PermissionsWidgetState extends State<PermissionsWidget> {
         icon: Icons.camera_alt_outlined,
         permission: Permission.camera,
       ),
+      if (Platform.isAndroid)
+        _PermissionTileData(
+          title: 'Run in the background',
+          subtitle:
+              'Stops the phone from pausing a trip to save battery. Choose '
+              'vehnWay, then Allow or Unrestricted.',
+          icon: Icons.battery_charging_full_rounded,
+          permission: Permission.ignoreBatteryOptimizations,
+          // The battery settings list, not the one-tap prompt: that prompt
+          // needs a permission the Play Store limits.
+          request: () async {
+            await FlutterForegroundTask.openIgnoreBatteryOptimizationSettings();
+            return Permission.ignoreBatteryOptimizations.status;
+          },
+        ),
     ];
     return items;
   }
@@ -92,7 +124,7 @@ class _PermissionsWidgetState extends State<PermissionsWidget> {
   }
 
   Future<void> _requestOne(_PermissionTileData item) async {
-    final status = await item.permission.request();
+    final status = await (item.request?.call() ?? item.permission.request());
     item.status = status;
 
     if (mounted) {
@@ -422,6 +454,7 @@ class _PermissionTileData {
     required this.subtitle,
     required this.icon,
     required this.permission,
+    this.request,
     // ignore: unused_element_parameter
     this.status = PermissionStatus.denied,
   });
@@ -430,5 +463,8 @@ class _PermissionTileData {
   final String subtitle;
   final IconData icon;
   final Permission permission;
+
+  /// Asks for it some other way than [Permission.request].
+  final Future<PermissionStatus> Function()? request;
   PermissionStatus status;
 }
