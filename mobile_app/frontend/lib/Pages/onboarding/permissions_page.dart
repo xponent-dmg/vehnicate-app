@@ -163,7 +163,6 @@ class _PermissionsWidgetState extends State<PermissionsWidget>
     return GlassLiteContainer(
       hasBorder: false,
       backgroundColor: AppColors.background,
-      height: widget.compact ? 160 : null,
       padding:
           widget.compact
               ? const EdgeInsets.symmetric(horizontal: 12, vertical: 10)
@@ -221,6 +220,8 @@ class _PermissionsWidgetState extends State<PermissionsWidget>
             ),
             const SizedBox(height: 6),
           ],
+          // The card grows with its items: a fixed height cut the third one
+          // off, and the list inside doesn't scroll.
           ListView.separated(
             padding: EdgeInsets.zero,
             itemCount: _permissions.length,
