@@ -55,15 +55,22 @@ class VehnicateSensorManager(
 
     private fun offer(location: Location) {
         val current = latestLocation
-        if (current == null || location.elapsedRealtimeNanos > current.elapsedRealtimeNanos) {
-            latestLocation = location
-        }
+        if (current != null && location.elapsedRealtimeNanos <= current.elapsedRealtimeNanos) return
+        // A rough cell-tower / Wi-Fi fix (no speed, 100 m+ off) must not push
+        // out a GPS-chip fix that is only a moment old.
+        if (current != null && current.hasSpeed() && !location.hasSpeed() &&
+            location.elapsedRealtimeNanos - current.elapsedRealtimeNanos < CHIP_FIX_FRESH_NS) return
+        latestLocation = location
     }
     private var gpsEmissionTask: ScheduledFuture<*>? = null
 
     // The fix sent last, so the same fix is never sent twice.
     @Volatile
     private var lastSentFixNanos = -1L
+
+    // The fix sent last, to work out speed for fixes that come without one.
+    @Volatile
+    private var lastSent: Location? = null
 
     // When the last fix was sent (elapsed realtime, ms).
     @Volatile
@@ -81,16 +88,31 @@ class VehnicateSensorManager(
         val now = SystemClock.elapsedRealtime()
         if (location.hasAccuracy() && location.accuracy > MAX_FIX_ERROR_M &&
             now - lastSentAtMs < MAX_SKIP_MS) return
+        // A fix without speed (not from the GPS chip) would read as 0 km/h
+        // while moving. Work speed and direction out from the last fix sent.
+        var speed = location.speed
+        var bearing = location.bearing
+        val prev = lastSent
+        if (!location.hasSpeed() && prev != null) {
+            val dt = (location.elapsedRealtimeNanos - prev.elapsedRealtimeNanos) / 1e9
+            if (dt >= 0.5) {
+                val d = prev.distanceTo(location)
+                // Faster than ~200 km/h is a rough fix jumping, not driving.
+                speed = (d / dt).toFloat().takeIf { it < 55f } ?: 0f
+                if (d > 5f && speed > 0f) bearing = (prev.bearingTo(location) + 360f) % 360f
+            }
+        }
         lastSentFixNanos = location.elapsedRealtimeNanos
         lastSentAtMs = now
+        lastSent = location
         val locationMap = mapOf(
             "type" to "gps",
             // This is the time the fixed-rate collector emitted the record.
             "timestamp" to System.currentTimeMillis(),
             "latitude" to location.latitude,
             "longitude" to location.longitude,
-            "speed" to location.speed,
-            "bearing" to location.bearing
+            "speed" to speed,
+            "bearing" to bearing
         )
         onDataCallback(locationMap)
     }
@@ -132,6 +154,7 @@ class VehnicateSensorManager(
     private val GPS_INTERVAL_MS = 1000L // Fixed output rate: 1 Hz
     private val MAX_FIX_ERROR_M = 30f // fixes less sure than this are skipped...
     private val MAX_SKIP_MS = 3000L // ...but never for more than 3 s in a row
+    private val CHIP_FIX_FRESH_NS = 3_000_000_000L
 
     /**
      * Starts listening to all sensors and location updates.
@@ -224,6 +247,7 @@ class VehnicateSensorManager(
         latestLocation = null
         lastSentFixNanos = -1L
         lastSentAtMs = 0L
+        lastSent = null
         isRunning = false
     }
 

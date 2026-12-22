@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:geolocator/geolocator.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:provider/provider.dart';
 import 'package:vehnway/Providers/vehicle_provider.dart';
@@ -60,6 +61,44 @@ class DriveStarter {
         );
       }
       return false;
+    }
+
+    // "Approximate" location only gives rough fixes with no speed: the trip
+    // map and speeds come out wrong. Ask once per drive start to fix it.
+    try {
+      if (await Geolocator.getLocationAccuracy() ==
+              LocationAccuracyStatus.reduced &&
+          context.mounted) {
+        final openSettings = await showDialog<bool>(
+          context: context,
+          builder:
+              (dialogContext) => AlertDialog(
+                title: const Text('Turn on precise location'),
+                content: const Text(
+                  'vehnWay only has your approximate location, so your trip '
+                  'map and speeds will be rough. In Settings, open '
+                  'Permissions, then Location, and turn on "Use precise '
+                  'location".',
+                ),
+                actions: [
+                  TextButton(
+                    onPressed: () => Navigator.of(dialogContext).pop(false),
+                    child: const Text('Drive anyway'),
+                  ),
+                  TextButton(
+                    onPressed: () => Navigator.of(dialogContext).pop(true),
+                    child: const Text('Open settings'),
+                  ),
+                ],
+              ),
+        );
+        if (openSettings == true) {
+          await openAppSettings();
+          return false;
+        }
+      }
+    } catch (_) {
+      // Can't tell: start the drive.
     }
 
     if (useCamera) {
