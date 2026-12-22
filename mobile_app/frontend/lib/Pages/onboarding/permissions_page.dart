@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart' show appFlavor;
 import 'package:flutter_foreground_task/flutter_foreground_task.dart';
 import 'package:vehnway/Widgets/custom_snackbar.dart';
 import 'package:permission_handler/permission_handler.dart';
@@ -97,14 +98,20 @@ class _PermissionsWidgetState extends State<PermissionsWidget>
         _PermissionTileData(
           title: 'Run in the background',
           subtitle:
-              'Stops the phone from pausing a trip to save battery. Choose '
-              'vehnWay, then Allow or Unrestricted.',
+              'Stops the phone from pausing a trip to save battery. Tap Allow '
+              'when asked.',
           icon: Icons.battery_charging_full_rounded,
           permission: Permission.ignoreBatteryOptimizations,
-          // The battery settings list, not the one-tap prompt: that prompt
-          // needs a permission the Play Store limits.
           request: () async {
-            await FlutterForegroundTask.openIgnoreBatteryOptimizationSettings();
+            if (appFlavor == 'prod') {
+              // Play limits the one-tap prompt's permission, so the store
+              // build opens the battery settings list.
+              await FlutterForegroundTask.openIgnoreBatteryOptimizationSettings();
+            } else {
+              // Android's own "Allow vehnWay to always run in the
+              // background?" popup: one tap, nothing to find in a list.
+              await FlutterForegroundTask.requestIgnoreBatteryOptimization();
+            }
             return Permission.ignoreBatteryOptimizations.status;
           },
         ),
