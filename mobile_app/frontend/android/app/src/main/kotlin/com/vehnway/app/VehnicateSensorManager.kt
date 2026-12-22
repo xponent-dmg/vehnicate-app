@@ -11,6 +11,7 @@ import android.location.Location
 import android.location.LocationListener
 import android.location.LocationManager
 import android.os.Looper
+import android.os.SystemClock
 import androidx.core.app.ActivityCompat
 import com.google.android.gms.location.*
 import java.util.concurrent.Executors
@@ -64,15 +65,24 @@ class VehnicateSensorManager(
     @Volatile
     private var lastSentFixNanos = -1L
 
+    // When the last fix was sent (elapsed realtime, ms).
+    @Volatile
+    private var lastSentAtMs = 0L
+
     private fun emitLatestLocation() {
         val location = latestLocation ?: return
         // No new fix since the last second: sending it again would put the car
         // in the same spot at two times and confuse the road matching.
         if (location.elapsedRealtimeNanos == lastSentFixNanos) return
-        // A rough fix (near tall buildings, under a flyover) can be 50 m off and
-        // gets snapped to the wrong road. Skip it; the next good one follows.
-        if (location.hasAccuracy() && location.accuracy > MAX_FIX_ERROR_M) return
+        // A rough fix (near tall buildings, under a flyover) can be 50 m off.
+        // Skip it only while good ones keep coming: in a dense area every fix
+        // can be rough for minutes, and skipping them all would leave a hole
+        // in the trip. The server drops the ones that jump off the road.
+        val now = SystemClock.elapsedRealtime()
+        if (location.hasAccuracy() && location.accuracy > MAX_FIX_ERROR_M &&
+            now - lastSentAtMs < MAX_SKIP_MS) return
         lastSentFixNanos = location.elapsedRealtimeNanos
+        lastSentAtMs = now
         val locationMap = mapOf(
             "type" to "gps",
             // This is the time the fixed-rate collector emitted the record.
@@ -120,7 +130,8 @@ class VehnicateSensorManager(
         Executors.newSingleThreadScheduledExecutor()
     private val IMU_INTERVAL_MS = 20L // Fixed output rate: 50 Hz
     private val GPS_INTERVAL_MS = 1000L // Fixed output rate: 1 Hz
-    private val MAX_FIX_ERROR_M = 30f // fixes less sure than this are skipped
+    private val MAX_FIX_ERROR_M = 30f // fixes less sure than this are skipped...
+    private val MAX_SKIP_MS = 3000L // ...but never for more than 3 s in a row
 
     /**
      * Starts listening to all sensors and location updates.
@@ -212,6 +223,7 @@ class VehnicateSensorManager(
         gpsEmissionTask = null
         latestLocation = null
         lastSentFixNanos = -1L
+        lastSentAtMs = 0L
         isRunning = false
     }
 
