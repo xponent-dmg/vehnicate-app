@@ -580,16 +580,18 @@ class _TripMapState extends State<TripMap> {
         if (_hexes.isNotEmpty) PolygonLayer(polygons: _hexes),
         PolylineLayer(
           polylines: [
-            Polyline(
-              points: route,
-              strokeWidth: 9,
-              color: const Color(0xFF0A2A35).withValues(alpha: 0.55),
-            ),
-            Polyline(
-              points: route,
-              strokeWidth: 4.5,
-              color: AppColors.brandTealSoft,
-            ),
+            for (final part in widget.data.routeParts)
+              Polyline(
+                points: part,
+                strokeWidth: 9,
+                color: const Color(0xFF0A2A35).withValues(alpha: 0.55),
+              ),
+            for (final part in widget.data.routeParts)
+              Polyline(
+                points: part,
+                strokeWidth: 4.5,
+                color: AppColors.brandTealSoft,
+              ),
           ],
         ),
         CircleLayer(

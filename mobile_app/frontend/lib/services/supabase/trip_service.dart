@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:math' as math;
 
 import 'package:latlong2/latlong.dart';
@@ -63,11 +64,17 @@ class TripData {
     required this.speed,
     required this.accel,
     required this.gyro,
-  });
+    List<List<LatLng>>? routeParts,
+  }) : routeParts = routeParts ?? [route];
 
   /// Correction to apply to the session's start/end (see [TripService.load]).
   final Duration shift;
   final List<LatLng> route;
+
+  /// [route] split where nothing is known in between (no GPS for a while,
+  /// or the matcher had to start over). Each part is drawn on its own, so a
+  /// gap is never bridged by a straight line across the map.
+  final List<List<LatLng>> routeParts;
 
   /// Every usable GPS reading, oldest first.
   final List<GpsFix> gps;
@@ -110,7 +117,8 @@ class TripService {
     final events = first[0] as List<TripEvent>;
     final gps = first[1] as List<Map<String, dynamic>>;
     final matched = first[2] as List<Map<String, dynamic>>;
-    final roadRoute = first[3] as List<LatLng>;
+    final roadParts = first[3] as List<List<LatLng>>;
+    final roadRoute = [for (final p in roadParts) ...p];
 
     // Older sessions stored local (IST) time without a zone, newer ones UTC.
     // Check against the GPS / event clocks and correct the trip window.
@@ -164,6 +172,10 @@ class TripService {
         (roadRoute.length >= 2 || matched.isNotEmpty) && route.length >= 2;
     if (route.length < 2) route = clean;
     if (route.length < 2) route = [for (final e in events) e.position];
+    final routeParts =
+        roadRoute.length >= 2 && identical(route, roadRoute)
+            ? roadParts
+            : splitAtGaps(route);
 
     final t0 = tStart.millisecondsSinceEpoch.toDouble();
     double secs(dynamic ms) => ((ms as num).toDouble() - t0) / 1000;
@@ -203,6 +215,7 @@ class TripService {
     return TripData(
       shift: shift,
       route: route,
+      routeParts: routeParts,
       gps: [
         for (final g in gps)
           if (g case {
@@ -350,7 +363,7 @@ class TripService {
   /// `sessions.matched_route`: the roads the trip followed, as segments of
   /// `[lat, lon]` pairs, written by the server's matcher. Empty when the
   /// column or the value isn't there yet.
-  Future<List<LatLng>> _roadRoute(String id) async {
+  Future<List<List<LatLng>>> _roadRoute(String id) async {
     try {
       final client = await _core.getAuthenticatedClient();
       final row =
@@ -366,19 +379,52 @@ class TripService {
     }
   }
 
-  /// Joins the segments of a `matched_route` value into one line.
-  static List<LatLng> parseRoadRoute(dynamic value) {
-    if (value is! List) return const [];
-    final out = <LatLng>[];
-    for (final segment in value) {
-      if (segment is! List) continue;
-      for (final p in segment) {
-        if (p is List && p.length >= 2 && p[0] is num && p[1] is num) {
-          out.add(LatLng((p[0] as num).toDouble(), (p[1] as num).toDouble()));
-        }
+  /// The segments of a `matched_route` value, each with at least 2 points.
+  /// Also takes the value stored as a JSON string by mistake.
+  static List<List<LatLng>> parseRoadRoute(dynamic value) {
+    if (value is String) {
+      try {
+        value = jsonDecode(value);
+      } catch (_) {
+        return const [];
       }
     }
-    return out;
+    if (value is! List) return const [];
+    final parts = <List<LatLng>>[];
+    for (final segment in value) {
+      if (segment is! List) continue;
+      final line = <LatLng>[];
+      for (final p in segment) {
+        if (p is List && p.length >= 2 && p[0] is num && p[1] is num) {
+          final lat = (p[0] as num).toDouble(), lon = (p[1] as num).toDouble();
+          if (lat.abs() <= 90 && lon.abs() <= 180 && (lat != 0 || lon != 0)) {
+            line.add(LatLng(lat, lon));
+          }
+        }
+      }
+      if (line.length >= 2) parts.add(line);
+    }
+    return parts;
+  }
+
+  /// Splits [points] wherever two neighbours are more than [maxGapM] apart:
+  /// a jump that long means missing data, not a road.
+  static List<List<LatLng>> splitAtGaps(
+    List<LatLng> points, {
+    double maxGapM = 250,
+  }) {
+    const d = Distance();
+    final parts = <List<LatLng>>[];
+    var cur = <LatLng>[];
+    for (final p in points) {
+      if (cur.isNotEmpty && d(cur.last, p) > maxGapM) {
+        if (cur.length >= 2) parts.add(cur);
+        cur = <LatLng>[];
+      }
+      cur.add(p);
+    }
+    if (cur.length >= 2) parts.add(cur);
+    return parts.isEmpty && points.length >= 2 ? [points] : parts;
   }
 
   /// The trip's GPS fixes snapped to roads by the server

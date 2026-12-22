@@ -61,8 +61,8 @@ void main() {
     expect(RouteCleaner.removeSpikes(turn), turn);
   });
 
-  test('the server road route is read as one line, bad points skipped', () {
-    final line = TripService.parseRoadRoute([
+  test('the server road route keeps its segments apart', () {
+    final parts = TripService.parseRoadRoute([
       [
         [12.96, 80.11],
         [12.961, 80.11],
@@ -70,13 +70,28 @@ void main() {
       [
         [12.962, 80.111],
         ['x', 1],
+        [12.963, 80.111],
+      ],
+      [
+        [12.97, 80.12],
       ],
     ]);
-    expect(line, const [
-      LatLng(12.96, 80.11),
-      LatLng(12.961, 80.11),
-      LatLng(12.962, 80.111),
+    expect(parts, const [
+      [LatLng(12.96, 80.11), LatLng(12.961, 80.11)],
+      [LatLng(12.962, 80.111), LatLng(12.963, 80.111)],
     ]);
+    // Stored as a JSON string by mistake: still read.
+    expect(TripService.parseRoadRoute('[[[1,2],[1.001,2]]]'), hasLength(1));
     expect(TripService.parseRoadRoute(null), isEmpty);
+  });
+
+  test('a route is split where data is missing, not bridged', () {
+    final parts = TripService.splitAtGaps(const [
+      LatLng(12.9600, 80.1100),
+      LatLng(12.9601, 80.1100),
+      LatLng(12.9700, 80.1100), // ~1 km jump
+      LatLng(12.9701, 80.1100),
+    ]);
+    expect(parts.map((p) => p.length), [2, 2]);
   });
 }
