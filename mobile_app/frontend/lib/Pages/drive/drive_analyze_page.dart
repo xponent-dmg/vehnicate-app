@@ -1,59 +1,65 @@
+import 'package:vehnway/Pages/wrapped/month_card.dart';
+import 'package:vehnway/Pages/drive/drive_details_page.dart';
+import 'package:vehnway/Widgets/car_avatar.dart';
+import 'package:vehnway/Widgets/brand/brand.dart';
+import 'package:vehnway/Widgets/brand/brand_sheet.dart';
 import 'package:flutter/material.dart';
-import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:provider/provider.dart';
-import 'package:vehnicate_frontend/Providers/vehicle_provider.dart';
-import 'package:vehnicate_frontend/models/drive_model.dart';
+import 'package:vehnway/Providers/vehicle_provider.dart';
+import 'package:vehnway/models/drive_model.dart';
 import 'package:intl/intl.dart';
+import 'package:vehnway/utils/ist_date_time.dart';
 import 'package:shimmer/shimmer.dart';
-import 'package:vehnicate_frontend/Widgets/star_refresh_indicator.dart';
-import 'package:vehnicate_frontend/core/constants/app_gradients.dart';
-import 'package:vehnicate_frontend/Widgets/drive_filter_sheet.dart';
+import 'package:vehnway/Widgets/star_refresh_indicator.dart';
+import 'package:vehnway/core/constants/app_gradients.dart';
+import 'package:vehnway/Widgets/drive_filter_sheet.dart';
+import 'package:vehnway/Widgets/glass_lite_container.dart';
 
 // Constants and Theme (consistent with ProfilePage)
 class DriveAnalyzeConstants {
   // Colors
   // static const Color primaryBackground = Color(0xFF01010D);
-  static const Color cardBackground = Color(0xFF2d2d44);
-  static const Color accentPurple = Color(0xFF765FD1);
-  static const Color lightPurple = Color(0xFF9217BB);
-  static const Color darkPurple = Color(0xFF403862);
+  static Color get cardBackground => AppColors.background;
+  static const Color accentTeal = AppColors.mutedTeal;
+  static const Color lightTeal = AppColors.vividTeal;
+  static const Color darkTeal = AppColors.deepTealAccent;
   static const Color dividerColor = Color(0x33B0A4AD);
-  static const Color successGreen = Color(0xFF4CAF50);
-  static const Color warningRed = Color(0xFFF24E1E);
+  static const Color successGreen = AppColors.success;
+  static const Color warningRed = AppColors.danger;
 
   // Text Styles
-  static const TextStyle titleStyle = TextStyle(
-    color: Colors.white,
+  static TextStyle get titleStyle => TextStyle(
+    color: AppColors.text,
     fontSize: 24,
     fontWeight: FontWeight.w700,
   );
 
-  static const TextStyle subtitleStyle = TextStyle(
-    color: Colors.white70,
+  static TextStyle get subtitleStyle => TextStyle(
+    color: AppColors.ink.withValues(alpha: 0.7),
     fontSize: 16,
     fontWeight: FontWeight.w500,
   );
 
-  static const TextStyle carNameStyle = TextStyle(
-    color: Colors.white,
+  static TextStyle get carNameStyle => TextStyle(
+    color: AppColors.text,
     fontSize: 16,
     fontWeight: FontWeight.w600,
   );
 
-  static const TextStyle dateStyle = TextStyle(
-    color: Colors.white70,
+  static TextStyle get dateStyle => TextStyle(
+    color: AppColors.ink.withValues(alpha: 0.7),
     fontSize: 12,
     fontWeight: FontWeight.w500,
   );
 
-  static const TextStyle metricStyle = TextStyle(
-    color: Colors.white,
+  static TextStyle get metricStyle => TextStyle(
+    color: AppColors.text,
     fontSize: 14,
     fontWeight: FontWeight.w500,
   );
 
-  static const TextStyle scoreStyle = TextStyle(
-    color: Colors.white,
+  static TextStyle get scoreStyle => TextStyle(
+    color: AppColors.text,
     fontSize: 18,
     fontWeight: FontWeight.w700,
   );
@@ -67,19 +73,22 @@ class DriveAnalyzePage extends StatefulWidget {
   const DriveAnalyzePage({super.key});
 
   @override
-  State<DriveAnalyzePage> createState() => _DriveAnalyzePageState();
+  State<DriveAnalyzePage> createState() => DriveAnalyzePageState();
 }
 
-class _DriveAnalyzePageState extends State<DriveAnalyzePage> {
+class DriveAnalyzePageState extends State<DriveAnalyzePage> {
   // Filter state
   int? _filterVehicleId;
   DateTime? _filterDate;
-  RangeValues _filterDuration = const RangeValues(0, 600); // 10 hours max default
+  RangeValues _filterDuration = const RangeValues(
+    0,
+    600,
+  ); // 10 hours max default
   RangeValues _filterDistance = const RangeValues(0, 2000); // in km
   TimeOfDay? _filterStartTime;
   TimeOfDay? _filterEndTime;
 
-  void _showFilterSheet() {
+  void showFilterSheet() {
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
@@ -92,14 +101,7 @@ class _DriveAnalyzePageState extends State<DriveAnalyzePage> {
           initialDistance: _filterDistance,
           initialStartTime: _filterStartTime,
           initialEndTime: _filterEndTime,
-          onApply: ({
-            vehicleId,
-            date,
-            duration,
-            distance,
-            startTime,
-            endTime,
-          }) {
+          onApply: ({vehicleId, date, duration, distance, startTime, endTime}) {
             setState(() {
               _filterVehicleId = vehicleId;
               _filterDate = date;
@@ -118,19 +120,14 @@ class _DriveAnalyzePageState extends State<DriveAnalyzePage> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: Colors.transparent,
-      floatingActionButton: FloatingActionButton(
-        onPressed: _showFilterSheet,
-        backgroundColor: Theme.of(context).primaryColor,
-        child: const Icon(Icons.tune, color: Colors.white),
-      ),
       body: SafeArea(
+        bottom: false,
         child: Column(
           children: [
             Expanded(
               child: Consumer<VehicleProvider>(
                 builder: (context, vehicleProvider, child) {
                   final rawDrives = vehicleProvider.drives;
-                  final carName = vehicleProvider.vehicleModel ?? 'Unknown Car';
 
                   final drives =
                       rawDrives.where((drive) {
@@ -139,10 +136,13 @@ class _DriveAnalyzePageState extends State<DriveAnalyzePage> {
                           return false;
                         }
 
+                        final driveStartIst = drive.startTime.toIst();
+                        final driveEndIst = drive.endTime.toIst();
+
                         if (_filterDate != null) {
-                          if (drive.startTime.year != _filterDate!.year ||
-                              drive.startTime.month != _filterDate!.month ||
-                              drive.startTime.day != _filterDate!.day) {
+                          if (driveStartIst.year != _filterDate!.year ||
+                              driveStartIst.month != _filterDate!.month ||
+                              driveStartIst.day != _filterDate!.day) {
                             return false;
                           }
                         }
@@ -160,18 +160,18 @@ class _DriveAnalyzePageState extends State<DriveAnalyzePage> {
                         }
 
                         if (_filterStartTime != null) {
-                          if (drive.startTime.hour < _filterStartTime!.hour ||
-                              (drive.startTime.hour == _filterStartTime!.hour &&
-                                  drive.startTime.minute <
+                          if (driveStartIst.hour < _filterStartTime!.hour ||
+                              (driveStartIst.hour == _filterStartTime!.hour &&
+                                  driveStartIst.minute <
                                       _filterStartTime!.minute)) {
                             return false;
                           }
                         }
 
                         if (_filterEndTime != null) {
-                          if (drive.endTime.hour > _filterEndTime!.hour ||
-                              (drive.endTime.hour == _filterEndTime!.hour &&
-                                  drive.endTime.minute >
+                          if (driveEndIst.hour > _filterEndTime!.hour ||
+                              (driveEndIst.hour == _filterEndTime!.hour &&
+                                  driveEndIst.minute >
                                       _filterEndTime!.minute)) {
                             return false;
                           }
@@ -180,41 +180,92 @@ class _DriveAnalyzePageState extends State<DriveAnalyzePage> {
                         return true;
                       }).toList();
 
+                  if (!vehicleProvider.isLoading && drives.isEmpty) {
+                    return LayoutBuilder(
+                      builder: (context, constraints) {
+                        final bottomNavigationOffset =
+                            MediaQuery.paddingOf(context).bottom;
+                        final visibleHeight = (constraints.maxHeight -
+                                bottomNavigationOffset)
+                            .clamp(0.0, constraints.maxHeight);
+
+                        return ListView(
+                          physics: const AlwaysScrollableScrollPhysics(),
+                          padding: const EdgeInsets.symmetric(horizontal: 24.0),
+                          children: [
+                            SizedBox(
+                              height: visibleHeight,
+                              child: Center(
+                                child: Column(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Icon(
+                                      Icons.route_rounded,
+                                      color: AppColors.ink.withValues(
+                                        alpha: 0.54,
+                                      ),
+                                      size: 42,
+                                    ),
+                                    SizedBox(height: 14),
+                                    Text(
+                                      'Start a drive to see your analytics',
+                                      style: TextStyle(
+                                        color: AppColors.text,
+                                        fontSize: 20,
+                                        fontWeight: FontWeight.bold,
+                                      ),
+                                      textAlign: TextAlign.center,
+                                    ),
+                                    SizedBox(height: 8),
+                                    Text(
+                                      'Your drive stats and trends will appear here.',
+                                      style: TextStyle(
+                                        color: AppColors.ink.withValues(
+                                          alpha: 0.7,
+                                        ),
+                                        fontSize: 14,
+                                      ),
+                                      textAlign: TextAlign.center,
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ],
+                        );
+                      },
+                    );
+                  }
+
                   return StarRefreshIndicator(
                     onRefresh: () async {
                       await vehicleProvider.loadDrives();
                     },
-                    child: ListView.builder(
+                    child: ListView(
                       physics: const AlwaysScrollableScrollPhysics(),
-                      itemCount:
+                      padding: EdgeInsets.fromLTRB(
+                        20,
+                        4,
+                        20,
+                        MediaQuery.paddingOf(context).bottom + 24,
+                      ),
+                      children:
                           vehicleProvider.isLoading && rawDrives.isEmpty
-                              ? 4
-                              : drives.length,
-                      itemBuilder: (context, index) {
-                        if (vehicleProvider.isLoading && rawDrives.isEmpty) {
-                          return Padding(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal:
-                                  DriveAnalyzeConstants.horizontalPadding,
-                              vertical: 8,
-                            ),
-                            child: _buildShimmerCard(context),
-                          );
-                        }
-
-                        if (index >= drives.length) {
-                          return const SizedBox.shrink();
-                        }
-
-                        final drive = drives[index];
-                        return Padding(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: DriveAnalyzeConstants.horizontalPadding,
-                            vertical: 8,
-                          ),
-                          child: _buildDriveCard(context, drive, carName),
-                        );
-                      },
+                              ? [
+                                for (var i = 0; i < 4; i++)
+                                  _buildShimmerCard(context),
+                              ]
+                              : [
+                                MonthBanner(
+                                  drives: rawDrives,
+                                  vehicle: vehicleProvider.selectedVehicle,
+                                ),
+                                ..._groupedDrives(
+                                  context,
+                                  drives,
+                                  vehicleProvider,
+                                ),
+                              ],
                     ),
                   );
                 },
@@ -226,44 +277,94 @@ class _DriveAnalyzePageState extends State<DriveAnalyzePage> {
     );
   }
 
-  Widget _buildShimmerCard(BuildContext context) {
-    return Container(
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(DriveAnalyzeConstants.cardRadius),
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [
-            (DriveAnalyzeConstants.cardBackground),
-            (DriveAnalyzeConstants.cardBackground).withOpacity(0.2),
-          ],
+  /// Drives grouped by month, newest first, each month with a small
+  /// summary line.
+  List<Widget> _groupedDrives(
+    BuildContext context,
+    List<Drive> drives,
+    VehicleProvider provider,
+  ) {
+    final out = <Widget>[];
+    final byMonth = <String, List<Drive>>{};
+    for (final d in drives) {
+      final key = DateFormat('MMMM yyyy').format(d.startTime.toIst());
+      byMonth.putIfAbsent(key, () => []).add(d);
+    }
+    for (final entry in byMonth.entries) {
+      final km = entry.value.fold<double>(0, (a, d) => a + d.distance);
+      out.add(
+        Padding(
+          padding: EdgeInsets.fromLTRB(4, out.isEmpty ? 4 : 22, 4, 10),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              Expanded(
+                child: Text(
+                  entry.key,
+                  style: TextStyle(
+                    color: AppColors.text,
+                    fontSize: 15,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+              Text(
+                '${entry.value.length} drives · ${km.toStringAsFixed(0)} km',
+                style: TextStyle(color: AppColors.textMuted, fontSize: 12),
+              ),
+            ],
+          ),
         ),
-      ),
+      );
+      for (final d in entry.value) {
+        final v =
+            provider.vehicles.where((v) => v.id == d.vehicleId).firstOrNull;
+        out.add(
+          DriveTile(
+            drive: d,
+            carName: v != null ? CarAvatarStore.instance.nameFor(v) : null,
+            onTap:
+                () => Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (_) => DriveDetailsPage(drive: d)),
+                ),
+          ),
+        );
+      }
+    }
+    return out;
+  }
+
+  Widget _buildShimmerCard(BuildContext context) {
+    return GlassLiteContainer(
+      margin: const EdgeInsets.only(bottom: 20),
+      height: 130,
+      backgroundColor: AppColors.darkGreyBackground,
+      borderRadius: BorderRadius.circular(24),
       child: Shimmer.fromColors(
         baseColor: ShimmerConstants.shimmerBase,
         highlightColor: ShimmerConstants.shimmerHighlight,
         direction: ShimmerDirection.ttb,
-        child: Container(
-          padding: const EdgeInsets.all(20),
-          height: 128,
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.center,
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(24),
+          child: Stack(
             children: [
-              // Leading icon box
-              Container(
-                width: 48,
-                height: 48,
-                decoration: BoxDecoration(
-                  color: ShimmerConstants.shimmerBase,
-                  borderRadius: BorderRadius.circular(12),
-                ),
+              Positioned(
+                left: 0,
+                top: 0,
+                bottom: 0,
+                child: Container(width: 10, color: AppColors.primary),
               ),
-              const SizedBox(width: 16),
-              // Title + subtitle column
-              Expanded(
+              Padding(
+                padding: const EdgeInsets.only(
+                  left: 48.0,
+                  top: 20.0,
+                  right: 60.0,
+                  bottom: 12.0,
+                ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisAlignment: MainAxisAlignment.center,
+                  mainAxisAlignment: MainAxisAlignment.start,
                   children: [
                     Container(
                       width: 100,
@@ -273,21 +374,21 @@ class _DriveAnalyzePageState extends State<DriveAnalyzePage> {
                         borderRadius: BorderRadius.circular(4),
                       ),
                     ),
-                    const SizedBox(height: 8),
+                    const SizedBox(height: 4),
                     Container(
                       width: 140,
-                      height: 16,
+                      height: 14,
                       decoration: BoxDecoration(
                         color: ShimmerConstants.shimmerBase,
                         borderRadius: BorderRadius.circular(4),
                       ),
                     ),
-                    const SizedBox(height: 12),
+                    const SizedBox(height: 10),
                     Row(
                       children: [
                         Container(
                           width: 60,
-                          height: 20,
+                          height: 18,
                           decoration: BoxDecoration(
                             color: ShimmerConstants.shimmerBase,
                             borderRadius: BorderRadius.circular(4),
@@ -296,7 +397,7 @@ class _DriveAnalyzePageState extends State<DriveAnalyzePage> {
                         const SizedBox(width: 16),
                         Container(
                           width: 60,
-                          height: 20,
+                          height: 18,
                           decoration: BoxDecoration(
                             color: ShimmerConstants.shimmerBase,
                             borderRadius: BorderRadius.circular(4),
@@ -307,10 +408,17 @@ class _DriveAnalyzePageState extends State<DriveAnalyzePage> {
                   ],
                 ),
               ),
-              const Icon(
-                Icons.arrow_right_rounded,
-                color: Colors.white,
-                size: 35,
+              Positioned(
+                right: 25,
+                top: 0,
+                bottom: 0,
+                child: Center(
+                  child: Icon(
+                    Icons.arrow_right_rounded,
+                    color: AppColors.textMuted,
+                    size: 30,
+                  ),
+                ),
               ),
             ],
           ),
@@ -318,116 +426,155 @@ class _DriveAnalyzePageState extends State<DriveAnalyzePage> {
       ),
     );
   }
+}
 
-  Widget _buildDriveCard(BuildContext context, Drive drive, String carName) {
-    final duration = drive.endTime.difference(drive.startTime);
+/// One drive in a list.
+class DriveTile extends StatelessWidget {
+  const DriveTile({
+    super.key,
+    required this.drive,
+    required this.carName,
+    required this.onTap,
+  });
+  final Drive drive;
+  final String? carName;
+  final VoidCallback onTap;
 
-    return Container(
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(DriveAnalyzeConstants.cardRadius),
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [
-            (DriveAnalyzeConstants.cardBackground),
-            (DriveAnalyzeConstants.cardBackground).withOpacity(0.2),
+  @override
+  Widget build(BuildContext context) {
+    final start = drive.startTime.toIst();
+    final end = drive.endTime.toIst();
+    final mins = drive.duration.inMinutes;
+    final dur = mins >= 60 ? '${mins ~/ 60}h ${mins % 60}m' : '${mins}m';
+    final hours = drive.duration.inSeconds / 3600;
+    final avg = hours > 0 ? drive.distance / hours : 0.0;
+    final locked = !drive.processed;
+
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: GlassCard(
+        radius: 22,
+        onTap: locked ? () => showProcessingSheet(context) : onTap,
+        padding: const EdgeInsets.fromLTRB(16, 14, 14, 14),
+        child: Row(
+          children: [
+            Container(
+              width: 46,
+              height: 52,
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(14),
+                color: AppColors.heroTeal.withValues(alpha: 0.10),
+              ),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Text(
+                    DateFormat('d').format(start),
+                    style: BrandText.metric(size: 20, weight: FontWeight.w500),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    DateFormat('EEE').format(start).toUpperCase(),
+                    style: const TextStyle(
+                      color: AppColors.heroTeal,
+                      fontSize: 10,
+                      fontWeight: FontWeight.w600,
+                      letterSpacing: 0.6,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    '${DateFormat('HH:mm').format(start)} – ${DateFormat('HH:mm').format(end)}',
+                    style: TextStyle(
+                      color: AppColors.text,
+                      fontSize: 16,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    [
+                      dur,
+                      if (!locked) '${avg.toStringAsFixed(0)} km/h avg',
+                      if (carName != null) carName!,
+                    ].join('  ·  '),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(color: AppColors.textMuted, fontSize: 12),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 8),
+            if (locked)
+              const _ProcessingPill()
+            else
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  Text(
+                    drive.distance.toStringAsFixed(1),
+                    style: BrandText.metric(size: 22, weight: FontWeight.w400),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    'km',
+                    style: TextStyle(color: AppColors.textMuted, fontSize: 11),
+                  ),
+                ],
+              ),
           ],
         ),
       ),
-      child: ListTile(
-        contentPadding: const EdgeInsets.all(16),
-        onTap: () {
-          Navigator.pushNamed(context, "/drive-details", arguments: drive);
-        },
-        leading: _buildCarIcon(carName, context),
-        title: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(carName, style: DriveAnalyzeConstants.carNameStyle),
-            const SizedBox(height: 4),
-            Text(
-              _formatDate(drive.startTime),
-              style: DriveAnalyzeConstants.dateStyle,
+    );
+  }
+}
+
+/// A trip the server hasn't worked through yet can't be opened.
+Future<void> showProcessingSheet(BuildContext context) => showBrandSheet(
+  context,
+  icon: Icons.hourglass_top_rounded,
+  title: 'Still processing',
+  message:
+      'We are still working through this drive\'s readings. Its route, score '
+      'and Ellars will show up here once that is done, so check back later.',
+  primaryLabel: 'Got it',
+);
+
+class _ProcessingPill extends StatelessWidget {
+  const _ProcessingPill();
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(999),
+        color: AppColors.heroTeal.withValues(alpha: 0.10),
+        border: Border.all(color: AppColors.heroTeal.withValues(alpha: 0.25)),
+      ),
+      child: const Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(Icons.lock_clock_rounded, size: 14, color: AppColors.heroTeal),
+          SizedBox(width: 5),
+          Text(
+            'Processing',
+            style: TextStyle(
+              color: AppColors.heroTeal,
+              fontSize: 12,
+              fontWeight: FontWeight.w600,
             ),
-          ],
-        ),
-        subtitle: Padding(
-          padding: const EdgeInsets.only(top: 8),
-          child: Row(
-            children: [
-              _buildMetric(
-                icon: FontAwesomeIcons.road,
-                value: '${drive.distance.toStringAsFixed(1)} km',
-              ),
-              const SizedBox(width: 16),
-              _buildMetric(
-                icon: FontAwesomeIcons.clock,
-                value: _formatDuration(duration),
-              ),
-            ],
           ),
-        ),
-        trailing: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          crossAxisAlignment: CrossAxisAlignment.end,
-          children: [
-            Icon(
-              Icons.arrow_right_rounded,
-              color: Theme.of(context).primaryColor,
-              size: 35,
-            ),
-          ],
-        ),
+        ],
       ),
     );
-  }
-
-  Widget _buildCarIcon(String carName, BuildContext context) {
-    IconData icon;
-    if (carName.toLowerCase().contains('tesla')) {
-      icon = FontAwesomeIcons.bolt;
-    } else if (carName.toLowerCase().contains('bmw')) {
-      icon = FontAwesomeIcons.car;
-    } else if (carName.toLowerCase().contains('audi')) {
-      icon = FontAwesomeIcons.carSide;
-    } else {
-      icon = FontAwesomeIcons.car;
-    }
-
-    return Container(
-      width: 48,
-      height: 48,
-      decoration: BoxDecoration(
-        color: Theme.of(context).primaryColor.withAlpha(70),
-        borderRadius: BorderRadius.circular(12),
-      ),
-      child: Icon(icon, color: Theme.of(context).primaryColor, size: 24),
-    );
-  }
-
-  Widget _buildMetric({required IconData icon, required String value}) {
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Icon(icon, color: Colors.white70, size: 14),
-        const SizedBox(width: 4),
-        Text(value, style: DriveAnalyzeConstants.metricStyle),
-      ],
-    );
-  }
-
-  String _formatDate(DateTime date) {
-    return DateFormat('dd MMM yyyy, HH:mm').format(date);
-  }
-
-  String _formatDuration(Duration duration) {
-    final hours = duration.inHours;
-    final minutes = duration.inMinutes.remainder(60);
-
-    if (hours > 0) {
-      return '${hours}h ${minutes}m';
-    } else {
-      return '${minutes}m';
-    }
   }
 }

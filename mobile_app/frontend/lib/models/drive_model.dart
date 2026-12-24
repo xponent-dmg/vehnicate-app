@@ -1,14 +1,21 @@
-import 'package:vehnicate_frontend/models/event_model.dart';
+import 'package:vehnway/models/event_model.dart';
+import 'package:vehnway/utils/ist_date_time.dart';
 
 // Drive Model matching Supabase 'trips' table
 class Drive {
-  final int tripId;
+  final String tripId;
   final int vehicleId;
   final DateTime startTime;
   final DateTime endTime;
   final double distance;
   // Score is not in the trips table, but kept optional if needed later or calculated
   final double? score;
+  final int liquidEllar;
+  final int frozenEllar;
+  final int roadDefects;
+
+  /// False until the server has worked through the trip's readings.
+  final bool processed;
 
   // Data points fetched separately from 'datatransmission'
   final List<SensorDataPoint>? sensorData;
@@ -23,22 +30,56 @@ class Drive {
     this.score,
     this.sensorData,
     this.events,
+    this.liquidEllar = 0,
+    this.frozenEllar = 0,
+    this.roadDefects = 0,
+    this.processed = true,
   });
 
   factory Drive.fromJson(Map<String, dynamic> json) {
+    // Unfinished trips have no end_time yet; treat them as zero-length.
+    final start = parseUtc(json['start_time']);
+    final rawEnd = json['end_time'];
     return Drive(
-      tripId: json['tripid'] as int,
-      vehicleId: json['vehicleid'] as int,
-      startTime: DateTime.parse(json['starttime']),
-      endTime: DateTime.parse(json['endtime']),
+      tripId: json['session_id'] as String,
+      vehicleId: (json['vehicle_id'] as num?)?.toInt() ?? 0,
+      startTime: start,
+      endTime:
+          rawEnd == null || rawEnd.toString().isEmpty
+              ? start
+              : parseUtc(rawEnd),
       // Handle double or int for distance
       distance: (json['distance'] as num?)?.toDouble() ?? 0.0,
+      liquidEllar: (json['liquid_ellar'] as num?)?.toInt() ?? 0,
+      frozenEllar: (json['frozen_ellar'] as num?)?.toInt() ?? 0,
+      roadDefects: (json['road_defects'] as num?)?.toInt() ?? 0,
+      // Rows from before these columns existed count as processed.
+      processed:
+          !(json.containsKey('aliv_processed') ||
+              json.containsKey('cv_processed')) ||
+          json['aliv_processed'] == true ||
+          json['cv_processed'] == true,
     );
+  }
+
+  /// Parses rows one by one and drops any that are malformed, so a single
+  /// bad trip can't blank out the whole list.
+  static List<Drive> listFromJson(Iterable<Map<String, dynamic>> rows) {
+    final out = <Drive>[];
+    for (final r in rows) {
+      try {
+        out.add(Drive.fromJson(r));
+      } catch (_) {}
+    }
+    return out;
   }
 
   Duration get duration => endTime.difference(startTime);
 
-  Drive copyWith({List<SensorDataPoint>? sensorData, List<DriveEvent>? events}) {
+  Drive copyWith({
+    List<SensorDataPoint>? sensorData,
+    List<DriveEvent>? events,
+  }) {
     return Drive(
       tripId: tripId,
       vehicleId: vehicleId,
@@ -46,6 +87,10 @@ class Drive {
       endTime: endTime,
       distance: distance,
       score: score,
+      liquidEllar: liquidEllar,
+      frozenEllar: frozenEllar,
+      roadDefects: roadDefects,
+      processed: processed,
       sensorData: sensorData ?? this.sensorData,
       events: events ?? this.events,
     );
@@ -82,7 +127,7 @@ class SensorDataPoint {
 
   factory SensorDataPoint.fromJson(Map<String, dynamic> json) {
     return SensorDataPoint(
-      timeSent: DateTime.parse(json['timesent']),
+      timeSent: parseUtc(json['timesent']),
       accelX: (json['accelx'] as num?)?.toDouble() ?? 0.0,
       accelY: (json['accely'] as num?)?.toDouble() ?? 0.0,
       accelZ: (json['accelz'] as num?)?.toDouble() ?? 0.0,

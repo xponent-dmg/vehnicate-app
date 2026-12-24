@@ -1,57 +1,52 @@
 import 'package:flutter/material.dart';
+import 'package:vehnway/core/constants/app_gradients.dart';
 
 class DriveDetailsConstants {
   // Colors
-  static const Color primaryBackground = Color(0xFF01010D);
-  static const Color cardBackground = Color(0xFF2d2d44);
-  static const Color accentPurple = Color(0xFF765FD1);
-  static const Color lightPurple = Color(0xFF9217BB);
-  static const Color darkPurple = Color(0xFF403862);
-  static const Color successGreen = Color(0xFF4CAF50);
-  static const Color warningRed = Color(0xFFF24E1E);
-  static const Color warningOrange = Color(0xFFFF9800);
-  static const Color dividerColor = Color(0x33B0A4AD);
+  static const Color primaryBackground = AppColors.deepBlack;
+  static Color get cardBackground => AppColors.background;
+  static const Color accentTeal = AppColors.mutedTeal;
+  static const Color lightTeal = AppColors.vividTeal;
+  static const Color darkTeal = AppColors.deepTealAccent;
+  static const Color successGreen = AppColors.success;
+  static const Color warningRed = AppColors.danger;
+  static const Color warningOrange = Colors.orange;
+  static Color get dividerColor => AppColors.divider;
 
   // Text Styles
-  static const TextStyle titleStyle = TextStyle(
-    color: Colors.white,
+  static TextStyle get titleStyle => TextStyle(
+    color: AppColors.text,
     fontSize: 20,
-    fontFamily: 'Manrope',
     fontWeight: FontWeight.w700,
   );
 
-  static const TextStyle subtitleStyle = TextStyle(
-    color: Colors.white70,
+  static TextStyle get subtitleStyle => TextStyle(
+    color: AppColors.ink.withValues(alpha: 0.7),
     fontSize: 14,
-    fontFamily: 'Manrope',
     fontWeight: FontWeight.w500,
   );
 
-  static const TextStyle cardTitleStyle = TextStyle(
-    color: Colors.white,
+  static TextStyle get cardTitleStyle => TextStyle(
+    color: AppColors.text,
     fontSize: 16,
-    fontFamily: 'Manrope',
     fontWeight: FontWeight.w600,
   );
 
-  static const TextStyle metricValueStyle = TextStyle(
-    color: Colors.white,
+  static TextStyle get metricValueStyle => TextStyle(
+    color: AppColors.text,
     fontSize: 18,
-    fontFamily: 'Manrope',
     fontWeight: FontWeight.w700,
   );
 
-  static const TextStyle metricLabelStyle = TextStyle(
-    color: Colors.white70,
+  static TextStyle get metricLabelStyle => TextStyle(
+    color: AppColors.ink.withValues(alpha: 0.7),
     fontSize: 12,
-    fontFamily: 'Manrope',
     fontWeight: FontWeight.w500,
   );
 
-  static const TextStyle improvementStyle = TextStyle(
-    color: Colors.white,
+  static TextStyle get improvementStyle => TextStyle(
+    color: AppColors.text,
     fontSize: 20,
-    fontFamily: 'Manrope',
     fontWeight: FontWeight.w700,
   );
 

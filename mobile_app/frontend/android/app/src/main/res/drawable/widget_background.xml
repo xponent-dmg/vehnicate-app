@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Near-black glass with a soft teal light behind the play button. -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item>
+        <shape android:shape="rectangle">
+            <solid android:color="#0C0B10"/>
+            <corners android:radius="28dp"/>
+        </shape>
+    </item>
+    <item>
+        <shape android:shape="rectangle">
+            <gradient
+                android:type="radial"
+                android:centerX="1.0"
+                android:centerY="1.0"
+                android:gradientRadius="190dp"
+                android:startColor="#660A7791"
+                android:endColor="#000A7791"/>
+            <corners android:radius="28dp"/>
+            <stroke android:width="1dp" android:color="#1FFFFFFF"/>
+        </shape>
+    </item>
+</layer-list>

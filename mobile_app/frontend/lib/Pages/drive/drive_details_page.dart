@@ -1,18 +1,33 @@
+import 'package:vehnway/services/supabase/crew_service.dart';
+import 'dart:math' as math;
+
+import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
+import 'package:vehnway/Widgets/star_loader.dart';
 import 'package:flutter_map/flutter_map.dart';
-import 'package:font_awesome_flutter/font_awesome_flutter.dart';
-// import 'package:fl_chart/fl_chart.dart';
+import 'package:h3_flutter/h3_flutter.dart';
+import 'package:intl/intl.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:provider/provider.dart';
-import 'package:vehnicate_frontend/Providers/vehicle_provider.dart';
-import 'package:vehnicate_frontend/models/drive_model.dart';
-import 'package:vehnicate_frontend/Pages/drive/constants/drive_constants.dart';
-import 'package:vehnicate_frontend/services/supabase_service.dart';
-import 'package:vehnicate_frontend/models/event_model.dart';
-import 'package:intl/intl.dart';
-import 'package:vehnicate_frontend/Widgets/glass_lite_container.dart';
+import 'package:vehnway/Pages/dashboard/widgets/home_widgets.dart';
+import 'package:vehnway/Pages/wrapped/wrapped_banner.dart';
+import 'package:vehnway/Pages/wrapped/wrapped_card.dart';
+import 'package:vehnway/Providers/vehicle_provider.dart';
+import 'package:vehnway/Widgets/brand/brand.dart';
+import 'package:vehnway/Widgets/car_avatar.dart';
+import 'package:vehnway/config/config.dart';
+import 'package:vehnway/core/constants/app_gradients.dart';
+import 'package:vehnway/models/drive_model.dart';
+import 'package:vehnway/models/trip_summary.dart';
+import 'package:vehnway/models/vehicle_model.dart';
+import 'package:vehnway/services/supabase/supabase_vehicle_service.dart';
+import 'package:vehnway/services/supabase/trip_service.dart';
+import 'package:vehnway/services/trip_summary_builder.dart';
+import 'package:vehnway/utils/ist_date_time.dart';
 
-// Constants and Theme (consistent with other pages)
+/// One trip, laid out like the web dashboard's journey view: the route on a
+/// map with the H3 cells and road events it passed, then speed, road-event
+/// and IMU charts.
 class DriveDetailsPage extends StatefulWidget {
   final Drive drive;
 
@@ -22,843 +37,1064 @@ class DriveDetailsPage extends StatefulWidget {
   State<DriveDetailsPage> createState() => _DriveDetailsPageState();
 }
 
-class _DriveDetailsPageState extends State<DriveDetailsPage>
-    with TickerProviderStateMixin {
-  final PageController _chartController = PageController();
-  // int _currentChartIndex = 0;
-  bool _isLoading = true;
-  // List<SensorDataPoint> _sensorData = [];
-  List<LatLng> _routePoints = [];
-  List<DriveEvent> _events = [];
-  final MapController _mapController = MapController();
+class _DriveDetailsPageState extends State<DriveDetailsPage> {
+  TripData? _data;
+  TripSummary? _summary;
+  bool _loading = true;
+  Vehicle? _vehicle;
+  final _mapKey = GlobalKey<_TripMapState>();
 
   @override
   void initState() {
     super.initState();
-    _fetchDriveData();
+    _load();
   }
 
-  Future<void> _fetchDriveData() async {
-    try {
-      final s = SupabaseService();
-      // final dataFuture = s.fetchDriveData(
-      //   vehicleId: widget.drive.vehicleId,
-      //   startTime: widget.drive.startTime,
-      //   endTime: widget.drive.endTime,
-      // );
-      final eventsFuture = s.fetchDriveEvents(
-        vehicleId: widget.drive.vehicleId,
-        startTime: widget.drive.startTime,
-        endTime: widget.drive.endTime,
+  Future<void> _load() async {
+    final d = widget.drive;
+    final provider = context.read<VehicleProvider>();
+    _vehicle = provider.vehicles.where((v) => v.id == d.vehicleId).firstOrNull;
+    final vehicleFuture =
+        _vehicle != null
+            ? Future.value(null)
+            : SupabaseVehicleService()
+                .getVehicleDetails(d.vehicleId)
+                .catchError((_) => null);
+    final data = await TripService().load(
+      sessionId: d.tripId,
+      vehicleId: d.vehicleId,
+      start: d.startTime,
+      end: d.endTime,
+    );
+    final vData = await vehicleFuture;
+    if (!mounted) return;
+    setState(() {
+      _data = data;
+      _summary = TripSummaryBuilder.build(
+        gps: data.gps,
+        start: d.startTime.add(data.shift).toIst(),
+        end: d.endTime.add(data.shift).toIst(),
+        savedKm: d.distance,
+        // No events can also mean the trip hasn't been processed yet.
+        roughSpots:
+            data.events.isEmpty
+                ? null
+                : data.events.where((e) => e.severity >= _moderate).length,
+        route: data.route,
       );
-      final routeFuture = s.fetchDriveRoute(
-        vehicleId: widget.drive.vehicleId,
-        startTime: widget.drive.startTime,
-        endTime: widget.drive.endTime,
-      );
-
-      final results = await Future.wait([
-        // dataFuture,
-        eventsFuture,
-        routeFuture,
-      ]);
-      // final data = results[0];
-      final eventsData = results[0];
-      final routeData = results[1];
-
-      // final points = data.map((e) => SensorDataPoint.fromJson(e)).toList();
-
-      // Route points come pre-filtered (lat/long != 0) with lat, lng columns from Supabase
-      final route =
-          routeData
-              .map(
-                (e) => LatLng(
-                  (e['latitude'] as num).toDouble(),
-                  (e['longitude'] as num).toDouble(),
-                ),
-              )
-              .toList();
-
-      final events = eventsData.map((e) => DriveEvent.fromJson(e)).toList();
-
-      if (mounted) {
-        setState(() {
-          // _sensorData = points;
-          _routePoints = route;
-          _events = events;
-          _isLoading = false;
-        });
-      }
-    } catch (e) {
-      if (mounted) {
-        setState(() {
-          _isLoading = false;
-        });
-      }
-    }
+      if (vData != null) _vehicle = Vehicle.fromJson(vData);
+      _loading = false;
+    });
   }
 
-  @override
-  void dispose() {
-    _chartController.dispose();
-    super.dispose();
+  /// The crew this trip scores for: 1 km or more, ended this week (weeks
+  /// start Monday, India time).
+  static String? _countsFor(Drive d) {
+    final crew = CrewService().current.value?.crew;
+    if (crew == null || d.distance < 1) return null;
+    final weekStart = crew.resetsAt.subtract(const Duration(days: 7));
+    return d.endTime.isAfter(weekStart) && d.endTime.isBefore(crew.resetsAt)
+        ? crew.name
+        : null;
   }
 
   @override
   Widget build(BuildContext context) {
-    final vehicleName =
-        Provider.of<VehicleProvider>(context).vehicleModel ?? 'Vehicle';
+    final d = widget.drive;
+    final shift = _data?.shift ?? Duration.zero;
+    final tripStart = d.startTime.add(shift);
+    final start = tripStart.toIst();
+    final end = d.endTime.add(shift).toIst();
+    final bottom = MediaQuery.paddingOf(context).bottom;
+    final hours = d.duration.inMinutes / 60;
+    final avgSpeed = hours > 0 ? d.distance / hours : 0.0;
+    final events = _data?.events ?? const <TripEvent>[];
+    final carName =
+        _vehicle != null ? CarAvatarStore.instance.nameFor(_vehicle!) : null;
 
     return Scaffold(
-      backgroundColor: DriveDetailsConstants.primaryBackground,
+      backgroundColor: AppColors.darkBackground,
       body: SafeArea(
-        child: Column(
+        bottom: false,
+        child: ListView(
+          padding: EdgeInsets.fromLTRB(20, 8, 20, bottom + 32),
           children: [
-            _buildHeader(context, vehicleName),
-            Expanded(
-              child:
-                  _isLoading
-                      ? Center(
-                        child: CircularProgressIndicator(
-                          color: Theme.of(context).primaryColor,
-                        ),
-                      )
-                      : SingleChildScrollView(
-                        padding: EdgeInsets.only(bottom: 24),
-                        child: Column(
-                          children: [
-                            _buildMapSection(),
-                            SizedBox(height: 40),
-                            // _buildChartsSection(),
-                            // SizedBox(height: 40),
-                            _buildMetricsGrid(),
-                          ],
-                        ),
-                      ),
+            Row(
+              children: [
+                _RoundButton(
+                  icon: Icons.arrow_back_rounded,
+                  onTap: () => Navigator.pop(context),
+                ),
+              ],
             ),
+            const SizedBox(height: 18),
+            Text(
+              DateFormat('EEE, d MMM yyyy').format(start),
+              style: BrandText.display(size: 30),
+            ),
+            const SizedBox(height: 6),
+            Text(
+              [
+                '${DateFormat('HH:mm').format(start)} – '
+                    '${DateFormat('HH:mm').format(end)}',
+                if (carName != null) carName,
+                if (_vehicle != null && _vehicle!.registration.isNotEmpty)
+                  _vehicle!.registration,
+              ].join('  ·  '),
+              style: TextStyle(color: AppColors.textMuted, fontSize: 13),
+            ),
+            if (_countsFor(d) case final crew?) ...[
+              const SizedBox(height: 10),
+              Row(
+                children: [
+                  const Icon(
+                    Icons.groups_rounded,
+                    size: 16,
+                    color: AppColors.heroTeal,
+                  ),
+                  const SizedBox(width: 6),
+                  Text(
+                    'Counts for $crew this week',
+                    style: const TextStyle(
+                      color: AppColors.heroTeal,
+                      fontSize: 13,
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+                ],
+              ),
+            ],
+            const SizedBox(height: 20),
+            _TripMapCard(mapKey: _mapKey, data: _data, loading: _loading),
+            const SizedBox(height: 12),
+            GridView.count(
+              crossAxisCount: 2,
+              padding: EdgeInsets.zero,
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              mainAxisSpacing: 12,
+              crossAxisSpacing: 12,
+              childAspectRatio: 1.45,
+              children: [
+                StatTile(
+                  icon: Icons.route_rounded,
+                  label: 'Distance',
+                  value: d.distance.toStringAsFixed(1),
+                  unit: 'km',
+                ),
+                StatTile(
+                  icon: Icons.schedule_rounded,
+                  label: 'Duration',
+                  value: _fmtDuration(d.duration),
+                ),
+                StatTile(
+                  icon: Icons.speed_rounded,
+                  label: 'Avg speed',
+                  value: avgSpeed.toStringAsFixed(0),
+                  unit: 'km/h',
+                ),
+                StatTile(
+                  icon: Icons.warning_amber_rounded,
+                  label: 'Road events',
+                  value: _loading ? '–' : '${events.length}',
+                ),
+                StatTile(
+                  icon: Icons.water_drop_outlined,
+                  label: 'Liquid Ellar',
+                  value: '${d.liquidEllar}',
+                  iconColor: AppColors.heroTeal,
+                ),
+                StatTile(
+                  icon: Icons.ac_unit_rounded,
+                  label: 'Frozen Ellar',
+                  value: '${d.frozenEllar}',
+                  iconColor: AppColors.lightTeal,
+                ),
+              ],
+            ),
+            if (_summary case final summary?) ...[
+              const SizedBox(height: 12),
+              WrappedBanner(
+                card: (p) => WrappedCard(trip: summary, progress: p),
+                subtitle: 'Turn this trip into a card',
+              ),
+            ],
+            if (_loading)
+              const Padding(
+                padding: EdgeInsets.only(top: 40),
+                child: Center(child: StarLoader()),
+              ),
+            if (_data != null) ...[
+              if (_data!.speed.length > 2)
+                _ChartCard(
+                  title: 'Speed',
+                  subtitle: 'km/h',
+                  child: _SeriesChart(
+                    series: _data!.speed,
+                    colors: const [AppColors.heroTeal],
+                    fill: true,
+                    events: events,
+                    start: tripStart,
+                  ),
+                ),
+              if (events.isNotEmpty) ...[
+                _ChartCard(
+                  title: 'Road events',
+                  subtitle: 'How rough each one was, across the trip',
+                  child: _EventStrip(
+                    events: events,
+                    start: tripStart,
+                    duration: d.duration,
+                    onTap: (e) => _openEvent(e),
+                  ),
+                ),
+              ],
+              if (_data!.accel.length > 2)
+                _ChartCard(
+                  title: 'Acceleration',
+                  subtitle: 'm/s²',
+                  legend: const ['X', 'Y', 'Z'],
+                  legendColors: _axisColors,
+                  child: _SeriesChart(
+                    series: _data!.accel,
+                    colors: _axisColors,
+                    events: events,
+                    start: tripStart,
+                  ),
+                ),
+              if (_data!.gyro.length > 2)
+                _ChartCard(
+                  title: 'Rotation',
+                  subtitle: '°/s',
+                  legend: const ['X', 'Y', 'Z'],
+                  legendColors: _gyroColors,
+                  child: _SeriesChart(
+                    series: _data!.gyro,
+                    colors: _gyroColors,
+                    events: events,
+                    start: tripStart,
+                  ),
+                ),
+              if (events.isNotEmpty) ...[
+                const SizedBox(height: 28),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 4),
+                  child: Text(
+                    'Roughest spots',
+                    style: TextStyle(
+                      color: AppColors.text,
+                      fontSize: 16,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 10),
+                GlassCard(
+                  radius: 22,
+                  padding: EdgeInsets.zero,
+                  child: Column(
+                    children: [
+                      for (final (i, e)
+                          in ([...events]..sort(
+                            (a, b) => b.severity.compareTo(a.severity),
+                          )).take(5).indexed) ...[
+                        if (i > 0) Divider(height: 1, color: AppColors.border),
+                        _EventRow(event: e, onTap: () => _openEvent(e)),
+                      ],
+                    ],
+                  ),
+                ),
+              ],
+            ],
           ],
         ),
       ),
     );
   }
 
-  Widget _buildHeader(BuildContext context, String vehicleName) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(
-        horizontal: DriveDetailsConstants.horizontalPadding,
-        vertical: 16,
+  void _openEvent(TripEvent e) {
+    _mapKey.currentState?.focus(e.position);
+    showEventSheet(context, e);
+  }
+}
+
+const _axisColors = [Color(0xFFEF4444), Color(0xFF10B981), Color(0xFF3B82F6)];
+const _gyroColors = [Color(0xFF2DD4BF), Color(0xFFFACC15), Color(0xFFF97316)];
+
+String _fmtDuration(Duration d) {
+  final h = d.inHours, m = d.inMinutes % 60;
+  return h > 0 ? '${h}h ${m}m' : '${d.inMinutes}m';
+}
+
+Color _sev(double p) => Color(severityArgb(p));
+
+/// Road events below this are mild.
+const _moderate = 0.3;
+
+String _sevLabel(double p) =>
+    p < _moderate
+        ? 'Mild'
+        : p < 0.6
+        ? 'Moderate'
+        : 'Rough';
+
+class _RoundButton extends StatelessWidget {
+  const _RoundButton({required this.icon, required this.onTap});
+  final IconData icon;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: AppColors.cardFill,
+      shape: CircleBorder(side: BorderSide(color: AppColors.border)),
+      child: InkWell(
+        customBorder: const CircleBorder(),
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.all(10),
+          child: Icon(icon, size: 20, color: AppColors.text),
+        ),
+      ),
+    );
+  }
+}
+
+// ─── Map ────────────────────────────────────────────────────────────────────
+
+class _TripMapCard extends StatelessWidget {
+  const _TripMapCard({
+    required this.mapKey,
+    required this.data,
+    required this.loading,
+  });
+  final GlobalKey<_TripMapState> mapKey;
+  final TripData? data;
+  final bool loading;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      height: 340,
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(24),
+        border: Border.all(color: AppColors.cardBorder),
+        color: AppColors.cardFill,
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          if (data != null && data!.route.isNotEmpty)
+            TripMap(key: mapKey, data: data!)
+          else
+            Center(
+              child:
+                  loading
+                      ? const StarLoader()
+                      : Text(
+                        'No route recorded for this trip',
+                        style: TextStyle(color: AppColors.textMuted),
+                      ),
+            ),
+          if (data != null && data!.route.isNotEmpty) ...[
+            Positioned(
+              top: 12,
+              right: 12,
+              child: _RoundButton(
+                icon: Icons.open_in_full_rounded,
+                onTap:
+                    () => Navigator.of(context).push(
+                      MaterialPageRoute(
+                        builder: (_) => _FullMapPage(data: data!),
+                      ),
+                    ),
+              ),
+            ),
+            const Positioned(left: 12, bottom: 12, child: _SeverityLegend()),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _FullMapPage extends StatelessWidget {
+  const _FullMapPage({required this.data});
+  final TripData data;
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      body: Stack(
+        fit: StackFit.expand,
+        children: [
+          TripMap(data: data),
+          Positioned(
+            top: 0,
+            left: 0,
+            child: SafeArea(
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: _RoundButton(
+                  icon: Icons.close_rounded,
+                  onTap: () => Navigator.pop(context),
+                ),
+              ),
+            ),
+          ),
+          Positioned(
+            left: 16,
+            bottom: 16 + MediaQuery.paddingOf(context).bottom,
+            child: const _SeverityLegend(),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _SeverityLegend extends StatelessWidget {
+  const _SeverityLegend();
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      decoration: BoxDecoration(
+        color: AppColors.cardFill.withValues(alpha: 0.9),
+        borderRadius: BorderRadius.circular(999),
+        border: Border.all(color: AppColors.cardBorder),
       ),
       child: Row(
+        mainAxisSize: MainAxisSize.min,
         children: [
-          IconButton(
-            onPressed: () => Navigator.pop(context),
-            icon: Icon(Icons.arrow_back_ios_new_rounded, color: Colors.white),
-          ),
-          SizedBox(width: 8),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(vehicleName, style: DriveDetailsConstants.titleStyle),
-                Text(
-                  _formatDate(widget.drive.startTime),
-                  style: DriveDetailsConstants.subtitleStyle,
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildMapSection() {
-    if (_routePoints.isEmpty) {
-      return GlassLiteContainer(
-        height: 200,
-        margin: EdgeInsets.symmetric(
-          horizontal: DriveDetailsConstants.horizontalPadding,
-        ),
-        borderRadius: BorderRadius.circular(DriveDetailsConstants.cardRadius),
-        child: Center(
-          child: Text(
-            "No GPS data available for this trip",
-            style: DriveDetailsConstants.subtitleStyle,
-          ),
-        ),
-      );
-    }
-
-    return GlassLiteContainer(
-      margin: EdgeInsets.symmetric(
-        horizontal: DriveDetailsConstants.horizontalPadding,
-      ),
-      padding: EdgeInsets.all(12),
-      borderRadius: BorderRadius.circular(DriveDetailsConstants.cardRadius),
-      borderColor: Theme.of(context).primaryColor.withOpacity(0.3),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Text(
-                "Route Preview",
-                style: TextStyle(
-                  color: Colors.white,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-              IconButton(
-                onLongPress: _showRouteDebugLogs,
-                onPressed: () {
-                  if (_routePoints.isEmpty) return;
-
-                  LatLng targetCenter;
-                  double targetZoom;
-
-                  if (_routePoints.length > 1) {
-                    final bounds = LatLngBounds.fromPoints(_routePoints);
-                    // constraints used to calculate center/zoom
-                    final fitted = CameraFit.bounds(
-                      bounds: bounds,
-                      padding: const EdgeInsets.all(50.0),
-                    ).fit(_mapController.camera);
-                    targetCenter = fitted.center;
-                    targetZoom = fitted.zoom;
-                  } else {
-                    targetCenter = _routePoints.first;
-                    targetZoom = 15.0;
-                  }
-
-                  _animatedMapMove(targetCenter, targetZoom, 0.0);
-                },
-                icon: Icon(
-                  Icons.fit_screen_rounded,
-                  color: Colors.white54,
-                  size: 20,
-                ),
-              ),
-            ],
-          ),
-          SizedBox(height: 8),
-          Container(
-            height: 300,
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(
-                DriveDetailsConstants.cardRadius,
-              ),
-              border: Border.all(color: Colors.white10),
-            ),
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(
-                DriveDetailsConstants.cardRadius,
-              ),
-              child: _routePreviewWidget(_routePoints),
-            ),
-          ),
-          SizedBox(height: 12),
           Text(
-            "Event Legend",
-            style: TextStyle(
-              color: Colors.white,
-              fontWeight: FontWeight.bold,
-              fontSize: 14,
+            'Smooth',
+            style: TextStyle(color: AppColors.textMuted, fontSize: 11),
+          ),
+          const SizedBox(width: 8),
+          Container(
+            width: 64,
+            height: 6,
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(3),
+              gradient: LinearGradient(
+                colors: [
+                  for (final p in [0.0, 0.25, 0.4, 0.6, 1.0]) _sev(p),
+                ],
+              ),
             ),
           ),
-          SizedBox(height: 8),
-          _buildMapLegend(),
+          const SizedBox(width: 8),
+          Text(
+            'Rough',
+            style: TextStyle(color: AppColors.textMuted, fontSize: 11),
+          ),
         ],
       ),
     );
   }
+}
 
-  /*
-  Widget _buildChartsSection() {
-    if (_sensorData.isEmpty) return SizedBox.shrink();
+class TripMap extends StatefulWidget {
+  const TripMap({super.key, required this.data});
+  final TripData data;
 
-    return Column(
-      children: [
-        // Swipeable charts
-        SizedBox(
-          height: 300,
-          child: PageView(
-            controller: _chartController,
-            onPageChanged: (index) {
-              setState(() {
-                _currentChartIndex = index;
-              });
-            },
-            children: [
-              _buildChartCard(
-                title: 'Acceleration (m/s²)',
-                chart: _buildSensorChart(isAccel: true),
-              ),
-              _buildChartCard(
-                title: 'Gyroscope (rad/s)',
-                chart: _buildSensorChart(isAccel: false),
-              ),
-            ],
-          ),
-        ),
+  @override
+  State<TripMap> createState() => _TripMapState();
+}
 
-        SizedBox(height: 8),
+class _TripMapState extends State<TripMap> {
+  final _controller = MapController();
+  late final List<Polygon> _hexes = _buildHexes();
+  final _hitNotifier = ValueNotifier<LayerHitResult<TripEvent>?>(null);
 
-        // Chart indicators
-        Padding(
-          padding: EdgeInsets.symmetric(
-            horizontal: DriveDetailsConstants.horizontalPadding,
-          ),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: List.generate(2, (index) {
-              return Container(
-                margin: EdgeInsets.symmetric(horizontal: 4),
-                width: 8,
-                height: 8,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color:
-                      _currentChartIndex == index
-                          ? Theme.of(context).primaryColor
-                          : Colors.white30,
-                ),
-              );
-            }),
-          ),
-        ),
-      ],
-    );
-  }
+  static H3? _h3;
 
-
-  Widget _buildChartCard({required String title, required Widget chart}) {
-    return Padding(
-      padding: EdgeInsets.symmetric(
-        horizontal: DriveDetailsConstants.horizontalPadding,
-      ),
-      child: GlassLiteContainer(
-        backgroundColor: Theme.of(context).primaryColor.withOpacity(0.2),
-        borderRadius: BorderRadius.circular(DriveDetailsConstants.cardRadius),
-        hasShadow: true,
-        child: Padding(
-          padding: EdgeInsets.all(16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(title, style: DriveDetailsConstants.cardTitleStyle),
-              SizedBox(height: 16),
-              Expanded(child: chart),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  
-  Widget _buildSensorChart({required bool isAccel}) {
-    // Downsample if too many points to avoid lag
-    // Downsample if too many points to avoid lag
-    List<SensorDataPoint> displayData = _sensorData;
-    // Increase the threshold - 100 is too low for sensors
-    if (_sensorData.length > 1000) {
-      final step = _sensorData.length ~/ 500;
-      displayData = [];
-      for (int i = 0; i < _sensorData.length; i += step) {
-        displayData.add(_sensorData[i]);
-      }
+  List<Polygon> _buildHexes() {
+    try {
+      _h3 ??= const H3Factory().load() as H3;
+    } catch (_) {
+      return [];
     }
-
-    if (displayData.isEmpty) return Center(child: Text("No data"));
-
-    return LineChart(
-      LineChartData(
-        gridData: FlGridData(
-          show: true,
-          drawVerticalLine: false,
-          // drawHorizontalLine: false,
-          horizontalInterval: 5,
-        ),
-        titlesData: FlTitlesData(show: false),
-        borderData: FlBorderData(show: false),
-        rangeAnnotations: RangeAnnotations(
-          verticalRangeAnnotations:
-              _events.map((e) {
-                final startDiff =
-                    e.timestamp
-                        .difference(widget.drive.startTime)
-                        .inSeconds
-                        .toDouble();
-                final endDiff =
-                    e.endTimestamp
-                        .difference(widget.drive.startTime)
-                        .inSeconds
-                        .toDouble();
-                return VerticalRangeAnnotation(
-                  x1: startDiff,
-                  x2: endDiff,
-                  color: _getEventColor(e.type).withOpacity(0.2),
-                );
-              }).toList(),
-        ),
-        lineBarsData: [
-          _buildLine(
-            displayData,
-            (p) => isAccel ? p.accelX : p.gyroX,
-            Colors.red,
+    final out = <Polygon>[];
+    for (final c in widget.data.cells) {
+      try {
+        final idx = BigInt.parse(c, radix: 16);
+        final pts = [
+          for (final g in _h3!.cellToBoundary(idx)) LatLng(g.lat, g.lon),
+        ];
+        out.add(
+          Polygon(
+            points: pts,
+            color: const Color(0xFF3B82F6).withValues(alpha: 0.16),
+            borderColor: const Color(0xFF4A71B0).withValues(alpha: 0.6),
+            borderStrokeWidth: 1.2,
           ),
-          _buildLine(
-            displayData,
-            (p) => isAccel ? p.accelY : p.gyroY,
-            Colors.green,
-          ),
-          _buildLine(
-            displayData,
-            (p) => isAccel ? p.accelZ : p.gyroZ,
-            Colors.blue,
-          ),
-        ],
-      ),
-    );
-  }
-
-  LineChartBarData _buildLine(
-    List<SensorDataPoint> data,
-    double Function(SensorDataPoint) selector,
-    Color color,
-  ) {
-    return LineChartBarData(
-      spots:
-          data.map((d) {
-            // Use relative time in seconds from start
-            final diff =
-                d.timeSent
-                    .difference(widget.drive.startTime)
-                    .inSeconds
-                    .toDouble();
-            return FlSpot(diff, selector(d));
-          }).toList(),
-      isCurved: false, // Fixed: removed curves to reduce messiness
-      color: color,
-      barWidth: 1.2,
-      dotData: FlDotData(show: false),
-    );
-  }
-
-  */
-
-  Widget _buildMetricsGrid() {
-    final duration = widget.drive.endTime.difference(widget.drive.startTime);
-    final avgSpeed =
-        duration.inHours > 0
-            ? widget.drive.distance / duration.inHours
-            : (duration.inMinutes > 0
-                ? widget.drive.distance / (duration.inMinutes / 60)
-                : 0.0);
-
-    return Padding(
-      padding: EdgeInsets.symmetric(
-        horizontal: DriveDetailsConstants.horizontalPadding,
-      ),
-      child: Column(
-        children: [
-          Row(
-            children: [
-              Expanded(
-                child: _buildMetricItem(
-                  icon: FontAwesomeIcons.clock,
-                  label: 'Duration',
-                  value: _formatDuration(duration),
-                ),
-              ),
-              SizedBox(width: 12),
-              Expanded(
-                child: _buildMetricItem(
-                  icon: FontAwesomeIcons.road,
-                  label: 'Distance',
-                  value: '${widget.drive.distance.toStringAsFixed(1)} km',
-                ),
-              ),
-            ],
-          ),
-          SizedBox(height: 12),
-          Row(
-            children: [
-              Expanded(
-                child: _buildMetricItem(
-                  icon: FontAwesomeIcons.tachometerAlt,
-                  label: 'Avg Speed',
-                  value: '${avgSpeed.toStringAsFixed(1)} km/h',
-                ),
-              ),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildMetricItem({
-    required IconData icon,
-    required String label,
-    required String value,
-  }) {
-    return GlassLiteContainer(
-      padding: EdgeInsets.all(12),
-      borderRadius: BorderRadius.circular(8),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Icon(icon, color: Theme.of(context).primaryColor, size: 16),
-              SizedBox(width: 6),
-              Text(label, style: DriveDetailsConstants.metricLabelStyle),
-            ],
-          ),
-          SizedBox(height: 4),
-          Text(value, style: DriveDetailsConstants.metricValueStyle),
-        ],
-      ),
-    );
-  }
-
-  String _formatDate(DateTime date) {
-    return DateFormat('dd MMM yyyy, HH:mm').format(date.toLocal());
-  }
-
-  String _formatDuration(Duration duration) {
-    final hours = duration.inHours;
-    final minutes = duration.inMinutes.remainder(60);
-    if (hours > 0) return '${hours}h ${minutes}m';
-    return '${minutes}m';
-  }
-
-  Widget _routePreviewWidget(List<LatLng> fullPath) {
-    // Remove consecutive duplicates to preserve path relationships while cleaning noise
-    List<LatLng> uniquePath = [];
-    if (fullPath.isNotEmpty) {
-      uniquePath.add(fullPath.first);
-      for (int i = 1; i < fullPath.length; i++) {
-        // Simple equality check for consecutive points
-        if (fullPath[i] != fullPath[i - 1]) {
-          uniquePath.add(fullPath[i]);
-        }
-      }
+        );
+      } catch (_) {}
     }
+    return out;
+  }
 
-    if (uniquePath.isEmpty) return SizedBox();
+  void focus(LatLng p) {
+    try {
+      _controller.move(p, math.max(_controller.camera.zoom, 16));
+    } catch (_) {}
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final route = widget.data.route;
+    final light = AppColors.isLight;
+    final fit =
+        route.length > 1
+            ? CameraFit.coordinates(
+              coordinates: route,
+              padding: const EdgeInsets.fromLTRB(36, 56, 36, 56),
+              maxZoom: 16,
+            )
+            : null;
 
     return FlutterMap(
-      mapController: _mapController,
+      mapController: _controller,
       options: MapOptions(
-        // Use standard center for single point, CameraFit for paths
-        initialCenter:
-            uniquePath.length == 1 ? uniquePath.first : const LatLng(0, 0),
-        initialZoom: uniquePath.length == 1 ? 15.0 : 13.0,
-        initialCameraFit:
-            uniquePath.length > 1
-                ? CameraFit.bounds(
-                  bounds: LatLngBounds.fromPoints(uniquePath),
-                  padding: const EdgeInsets.all(50.0),
-                )
-                : null,
+        initialCenter: route.first,
+        initialZoom: 14,
+        initialCameraFit: fit,
+        backgroundColor:
+            light ? const Color(0xFFF2F2F5) : const Color(0xFF0B0B0E),
+        interactionOptions: const InteractionOptions(
+          flags: InteractiveFlag.all & ~InteractiveFlag.rotate,
+        ),
       ),
       children: [
         TileLayer(
           urlTemplate:
-              'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png',
-          subdomains: ['a', 'b', 'c', 'd'],
-          userAgentPackageName: 'com.vehnicate.app',
+              'https://{s}.basemaps.cartocdn.com/${light ? 'light_all' : 'dark_all'}/{z}/{x}/{y}{r}.png?key=${Config.cartoBasemapsApiKey}',
+          subdomains: const ['a', 'b', 'c', 'd'],
+          retinaMode: RetinaMode.isHighDensity(context),
+          userAgentPackageName: 'com.vehnway.app',
         ),
+        if (_hexes.isNotEmpty) PolygonLayer(polygons: _hexes),
         PolylineLayer(
           polylines: [
-            Polyline(
-              points: uniquePath,
-              strokeWidth: 4.0,
-              color: Theme.of(context).primaryColor,
-            ),
+            for (final part in widget.data.routeParts)
+              Polyline(
+                points: part,
+                strokeWidth: 9,
+                color: const Color(0xFF0A2A35).withValues(alpha: 0.55),
+              ),
+            for (final part in widget.data.routeParts)
+              Polyline(
+                points: part,
+                strokeWidth: 4.5,
+                color: AppColors.brandTealSoft,
+              ),
           ],
         ),
-        MarkerLayer(
-          markers: [
-            Marker(
-              point: uniquePath.first,
-              child: const Icon(Icons.circle, color: Colors.green, size: 15),
-            ),
-            Marker(
-              point: uniquePath.last,
-              child: const Icon(
-                Icons.circle_sharp,
-                color: Colors.orange,
-                size: 17,
+        CircleLayer(
+          circles: [
+            for (final p in widget.data.cellPoints)
+              CircleMarker(
+                point: p.position,
+                radius: 2.5,
+                color: _sev(p.parameter).withValues(alpha: 0.85),
               ),
-            ),
-            // Event Markers
-            ..._events.map(
-              (e) => Marker(
-                point: LatLng(e.latitude, e.longitude),
-                height: 20,
-                width: 20,
-                child: GestureDetector(
-                  onTap: () => _showEventDetails(e),
-                  child: Container(
-                    decoration: BoxDecoration(
-                      color: _getEventColor(e.type),
-                      shape: BoxShape.circle,
-                      border: Border.all(color: Colors.white, width: 2),
-                      boxShadow: [
-                        BoxShadow(color: Colors.black26, blurRadius: 4),
-                      ],
-                    ),
-                  ),
+          ],
+        ),
+        GestureDetector(
+          onTap: () {
+            final hit = _hitNotifier.value;
+            if (hit != null && hit.hitValues.isNotEmpty) {
+              showEventSheet(context, hit.hitValues.first);
+            }
+          },
+          child: CircleLayer<TripEvent>(
+            hitNotifier: _hitNotifier,
+            circles: [
+              for (final e in widget.data.events)
+                CircleMarker<TripEvent>(
+                  point: e.position,
+                  radius: 6,
+                  color: _sev(e.severity),
+                  borderColor: Colors.white,
+                  borderStrokeWidth: 1.5,
+                  hitValue: e,
                 ),
-              ),
-            ),
-          ],
+            ],
+          ),
         ),
+        if (route.length > 1)
+          MarkerLayer(
+            markers: [
+              _pin(route.first, const Color(0xFF22C55E), 'START'),
+              _pin(route.last, const Color(0xFFEF4444), 'END'),
+            ],
+          ),
       ],
     );
   }
 
-  Color _getEventColor(String type) {
-    switch (type.toLowerCase()) {
-      case 'pothole':
-        return Color(0xFFEF4444);
-      case 'road_defect':
-        return Color(0xFFDC2626);
-      case 'unmarked_speedbump':
-        return Color(0xFFF59E0B);
-      case 'marked_speedbump':
-        return Color(0xFF8B5CF6);
-      case 'cracks':
-        return Color(0xFF06B6D4);
-      case 'unpaved_road':
-        return Color(0xFF10B981);
-      case 'harsh_braking':
-        return Color(0xFFFCD34D);
-      case 'harsh_acceleration':
-        return Color(0xFFFDE047);
-      case 'sharp_turn':
-        return Color(0xFFFEF08A);
-      case 'swerving':
-        return Color(0xFFFBBF24);
-      default:
-        return Color(0xFFFBBF24);
-    }
-  }
+  Marker _pin(LatLng p, Color c, String label) => Marker(
+    point: p,
+    width: 56,
+    height: 24,
+    child: Center(
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+        decoration: BoxDecoration(
+          color: c,
+          borderRadius: BorderRadius.circular(99),
+          border: Border.all(color: Colors.white, width: 1.5),
+          boxShadow: const [BoxShadow(color: Colors.black38, blurRadius: 4)],
+        ),
+        child: Text(
+          label,
+          style: const TextStyle(
+            color: Colors.white,
+            fontSize: 9,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+      ),
+    ),
+  );
+}
 
-  void _showEventDetails(DriveEvent event) {
-    showDialog(
-      context: context,
-      builder:
-          (context) => AlertDialog(
-            backgroundColor: DriveDetailsConstants.cardBackground,
-            title: Row(
-              children: [
-                Icon(
-                  Icons.warning_amber_rounded,
-                  color: _getEventColor(event.type),
-                ),
-                SizedBox(width: 8),
-                Text(
-                  event.type.replaceAll('_', ' ').toUpperCase(),
-                  style: TextStyle(color: Colors.white, fontSize: 16),
-                ),
-              ],
-            ),
-            content: Column(
+void showEventSheet(BuildContext context, TripEvent e) {
+  final when = e.start?.toIst();
+  showModalBottomSheet<void>(
+    context: context,
+    backgroundColor: AppColors.cardFill,
+    shape: const RoundedRectangleBorder(
+      borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+    ),
+    builder:
+        (_) => SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(24, 20, 24, 20),
+            child: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  'Source: ${event.source}',
-                  style: DriveDetailsConstants.metricLabelStyle,
+                Row(
+                  children: [
+                    Container(
+                      width: 12,
+                      height: 12,
+                      decoration: BoxDecoration(
+                        color: _sev(e.severity),
+                        shape: BoxShape.circle,
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Text(
+                      '${_sevLabel(e.severity)} bump',
+                      style: BrandText.display(size: 22),
+                    ),
+                  ],
                 ),
-                Text(
-                  'Severity: ${event.severity}',
-                  style: DriveDetailsConstants.metricLabelStyle,
+                const SizedBox(height: 14),
+                _kv(
+                  'Time',
+                  when != null ? DateFormat('HH:mm:ss').format(when) : '–',
                 ),
-                Text(
-                  'Confidence: ${(event.confidence * 100).toInt()}%',
-                  style: DriveDetailsConstants.metricLabelStyle,
-                ),
-                Text(
-                  'Time: ${DateFormat('HH:mm:ss').format(event.timestamp.toLocal())}',
-                  style: DriveDetailsConstants.metricLabelStyle,
+                if (e.speedMps != null)
+                  _kv(
+                    'Speed',
+                    '${(e.speedMps! * 3.6).toStringAsFixed(0)} km/h',
+                  ),
+                _kv('Direction', e.label),
+                _kv('Severity', '${(e.severity * 100).round()} / 100'),
+                for (final m in e.metrics.entries)
+                  if (m.value != null) _kv(m.key, m.value!.toStringAsFixed(2)),
+                _kv(
+                  'Location',
+                  '${e.position.latitude.toStringAsFixed(5)}, '
+                      '${e.position.longitude.toStringAsFixed(5)}',
                 ),
               ],
             ),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.pop(context),
-                child: Text(
-                  'Close',
-                  style: TextStyle(color: DriveDetailsConstants.accentPurple),
-                ),
-              ),
-            ],
           ),
-    );
-  }
+        ),
+  );
+}
 
-  Widget _buildMapLegend() {
-    // Collect unique event types present in data
-    final presentTypes = _events.map((e) => e.type).toSet().toList();
+Widget _kv(String k, String v) => Padding(
+  padding: const EdgeInsets.symmetric(vertical: 5),
+  child: Row(
+    children: [
+      Expanded(child: Text(k, style: TextStyle(color: AppColors.textMuted))),
+      Text(
+        v,
+        style: TextStyle(color: AppColors.text, fontWeight: FontWeight.w500),
+      ),
+    ],
+  ),
+);
 
-    // Always include Start/End
-    final List<MapEntry<String, Color>> legendItems = [
-      MapEntry('Start', Colors.green),
-      MapEntry('End', Colors.red),
-    ];
+// ─── Charts ─────────────────────────────────────────────────────────────────
 
-    // Add event types
-    for (var type in presentTypes) {
-      legendItems.add(
-        MapEntry(type.replaceAll('_', ' ').toUpperCase(), _getEventColor(type)),
-      );
-    }
+class _ChartCard extends StatelessWidget {
+  const _ChartCard({
+    required this.title,
+    required this.child,
+    this.subtitle,
+    this.legend,
+    this.legendColors,
+  });
+  final String title;
+  final String? subtitle;
+  final Widget child;
+  final List<String>? legend;
+  final List<Color>? legendColors;
 
-    if (presentTypes.isEmpty && legendItems.length == 2) {
-      return Text(
-        "No events detected in this drive.",
-        style: TextStyle(color: Colors.white54, fontSize: 12),
-      );
-    }
-
-    return Wrap(
-      spacing: 16,
-      runSpacing: 8,
-      children:
-          legendItems.map((e) {
-            return Row(
-              mainAxisSize: MainAxisSize.min,
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(top: 12),
+      child: GlassCard(
+        radius: 22,
+        padding: const EdgeInsets.fromLTRB(16, 16, 16, 12),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.end,
               children: [
-                Container(
-                  width: 10,
-                  height: 10,
-                  decoration: BoxDecoration(
-                    color: e.value,
-                    shape: BoxShape.circle,
+                Text(
+                  title,
+                  style: TextStyle(
+                    color: AppColors.text,
+                    fontSize: 15,
+                    fontWeight: FontWeight.w600,
                   ),
                 ),
-                SizedBox(width: 6),
-                Text(
-                  e.key,
-                  style: TextStyle(color: Colors.white70, fontSize: 12),
-                ),
+                if (subtitle != null) ...[
+                  const SizedBox(width: 8),
+                  Flexible(
+                    child: Text(
+                      subtitle!,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        color: AppColors.textMuted,
+                        fontSize: 12,
+                      ),
+                    ),
+                  ),
+                ],
+                if (legend != null) ...[
+                  const Spacer(),
+                  for (var i = 0; i < legend!.length; i++) ...[
+                    const SizedBox(width: 10),
+                    Container(
+                      width: 7,
+                      height: 7,
+                      decoration: BoxDecoration(
+                        color: legendColors![i],
+                        shape: BoxShape.circle,
+                      ),
+                    ),
+                    const SizedBox(width: 4),
+                    Text(
+                      legend![i],
+                      style: TextStyle(
+                        color: AppColors.textMuted,
+                        fontSize: 11,
+                      ),
+                    ),
+                  ],
+                ],
               ],
-            );
-          }).toList(),
+            ),
+            const SizedBox(height: 14),
+            SizedBox(height: 170, child: child),
+          ],
+        ),
+      ),
     );
   }
+}
 
-  void _showRouteDebugLogs() {
-    showDialog(
-      context: context,
-      builder:
-          (context) => AlertDialog(
-            backgroundColor: DriveDetailsConstants.cardBackground,
-            title: Text(
-              "Route Data (${_routePoints.length} points)",
-              style: DriveDetailsConstants.titleStyle,
+String _clock(double secs, DateTime start) => DateFormat(
+  'HH:mm',
+).format(start.add(Duration(milliseconds: (secs * 1000).round())).toIst());
+
+class _SeriesChart extends StatelessWidget {
+  const _SeriesChart({
+    required this.series,
+    required this.colors,
+    required this.events,
+    required this.start,
+    this.fill = false,
+  });
+  final List<TripSample> series;
+  final List<Color> colors;
+  final List<TripEvent> events;
+  final DateTime start;
+  final bool fill;
+
+  @override
+  Widget build(BuildContext context) {
+    final minX = series.first.t, maxX = series.last.t;
+    final span = math.max(1.0, maxX - minX);
+    final bands = <VerticalRangeAnnotation>[];
+    // Only the roughest few, or long trips turn into a solid wash.
+    final marked = ([...events]
+      ..sort((a, b) => b.severity.compareTo(a.severity))).take(30);
+    for (final e in marked) {
+      if (e.start == null) continue;
+      final x1 = e.start!.difference(start).inMilliseconds / 1000;
+      final x2 =
+          e.end != null
+              ? e.end!.difference(start).inMilliseconds / 1000
+              : x1 + 1;
+      if (x2 < minX || x1 > maxX) continue;
+      // Keep very short events visible.
+      final w = math.max(x2 - x1, span / 250);
+      bands.add(
+        VerticalRangeAnnotation(
+          x1: x1,
+          x2: x1 + w,
+          color: _sev(e.severity).withValues(alpha: 0.28),
+        ),
+      );
+    }
+
+    return LineChart(
+      LineChartData(
+        minX: minX,
+        maxX: maxX,
+        clipData: const FlClipData.all(),
+        rangeAnnotations: RangeAnnotations(verticalRangeAnnotations: bands),
+        gridData: FlGridData(
+          drawVerticalLine: false,
+          getDrawingHorizontalLine:
+              (_) => FlLine(color: AppColors.border, strokeWidth: 1),
+        ),
+        borderData: FlBorderData(show: false),
+        titlesData: FlTitlesData(
+          topTitles: const AxisTitles(),
+          rightTitles: const AxisTitles(),
+          leftTitles: AxisTitles(
+            sideTitles: SideTitles(
+              showTitles: true,
+              reservedSize: 34,
+              getTitlesWidget:
+                  (v, meta) =>
+                      v == meta.max || v == meta.min
+                          ? const SizedBox.shrink()
+                          : Text(
+                            v.abs() >= 10
+                                ? v.toStringAsFixed(0)
+                                : v.toStringAsFixed(1),
+                            style: TextStyle(
+                              color: AppColors.textMuted,
+                              fontSize: 10,
+                            ),
+                          ),
             ),
-            content: Container(
-              width: double.maxFinite,
-              height: 400,
-              child: ListView.builder(
-                padding: EdgeInsets.all(16),
-                itemCount: _routePoints.length,
-                itemBuilder: (context, index) {
-                  final p = _routePoints[index];
-                  return Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 2.0),
-                    child: Row(
-                      children: [
-                        Text(
-                          "${index + 1}. ",
-                          style: TextStyle(
-                            color: DriveDetailsConstants.accentPurple,
-                            fontFamily: 'monospace',
-                            fontSize: 12,
-                            fontWeight: FontWeight.bold,
+          ),
+          bottomTitles: AxisTitles(
+            sideTitles: SideTitles(
+              showTitles: true,
+              reservedSize: 22,
+              interval: span / 3,
+              getTitlesWidget:
+                  (v, meta) =>
+                      v == meta.max
+                          ? const SizedBox.shrink()
+                          : Padding(
+                            padding: const EdgeInsets.only(top: 6),
+                            child: Text(
+                              _clock(v, start),
+                              style: TextStyle(
+                                color: AppColors.textMuted,
+                                fontSize: 10,
+                              ),
+                            ),
                           ),
-                        ),
-                        Text(
-                          "[${p.latitude.toStringAsFixed(6)}, ${p.longitude.toStringAsFixed(6)}]",
-                          style: TextStyle(
-                            color: Colors.white70,
-                            fontFamily: 'monospace',
-                            fontSize: 12,
-                          ),
-                        ),
-                      ],
+            ),
+          ),
+        ),
+        lineTouchData: LineTouchData(
+          touchTooltipData: LineTouchTooltipData(
+            getTooltipColor: (_) => AppColors.cardFill,
+            getTooltipItems:
+                (spots) => [
+                  for (final s in spots)
+                    LineTooltipItem(
+                      s.barIndex == 0
+                          ? '${_clock(s.x, start)}  ${s.y.toStringAsFixed(1)}'
+                          : s.y.toStringAsFixed(1),
+                      TextStyle(color: colors[s.barIndex], fontSize: 11),
                     ),
-                  );
-                },
+                ],
+          ),
+        ),
+        lineBarsData: [
+          for (var i = 0; i < colors.length; i++)
+            LineChartBarData(
+              spots: [for (final s in series) FlSpot(s.t, s.values[i])],
+              color: colors[i],
+              barWidth: fill ? 2 : 1.4,
+              isCurved: true,
+              curveSmoothness: 0.15,
+              preventCurveOverShooting: true,
+              dotData: const FlDotData(show: false),
+              belowBarData: BarAreaData(
+                show: fill,
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [
+                    colors[i].withValues(alpha: 0.35),
+                    colors[i].withValues(alpha: 0.0),
+                  ],
+                ),
               ),
             ),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.pop(context),
-                child: Text(
-                  "Close",
-                  style: TextStyle(color: DriveDetailsConstants.accentPurple),
+        ],
+      ),
+    );
+  }
+}
+
+/// Each road event as a bar placed at its time in the trip; height and
+/// colour show how rough it was.
+class _EventStrip extends StatelessWidget {
+  const _EventStrip({
+    required this.events,
+    required this.start,
+    required this.duration,
+    required this.onTap,
+  });
+  final List<TripEvent> events;
+  final DateTime start;
+  final Duration duration;
+  final ValueChanged<TripEvent> onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final total = math.max(1, duration.inMilliseconds);
+    return LayoutBuilder(
+      builder: (context, c) {
+        final w = c.maxWidth, h = c.maxHeight - 22;
+        double xOf(TripEvent e) {
+          final ms = e.start?.difference(start).inMilliseconds ?? 0;
+          return (ms / total).clamp(0.0, 1.0) * (w - 6);
+        }
+
+        return GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTapUp: (d) {
+            TripEvent? best;
+            var bestD = double.infinity;
+            for (final e in events) {
+              final dx = (xOf(e) - d.localPosition.dx).abs();
+              if (dx < bestD) {
+                bestD = dx;
+                best = e;
+              }
+            }
+            if (best != null && bestD < 24) onTap(best);
+          },
+          child: Stack(
+            children: [
+              Positioned(
+                left: 0,
+                right: 0,
+                top: h,
+                child: Container(height: 1, color: AppColors.border),
+              ),
+              for (final e in events)
+                Positioned(
+                  left: xOf(e),
+                  top: h - (0.15 + 0.85 * e.severity) * h,
+                  child: Container(
+                    width: 4,
+                    height: (0.15 + 0.85 * e.severity) * h,
+                    decoration: BoxDecoration(
+                      color: _sev(e.severity),
+                      borderRadius: BorderRadius.circular(2),
+                    ),
+                  ),
+                ),
+              Positioned(
+                left: 0,
+                right: 0,
+                bottom: 0,
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    for (var i = 0; i < 4; i++)
+                      Text(
+                        DateFormat('HH:mm').format(
+                          start
+                              .add(
+                                Duration(milliseconds: (total * i / 3).round()),
+                              )
+                              .toIst(),
+                        ),
+                        style: TextStyle(
+                          color: AppColors.textMuted,
+                          fontSize: 10,
+                        ),
+                      ),
+                  ],
                 ),
               ),
             ],
           ),
+        );
+      },
     );
   }
+}
 
-  void _animatedMapMove(
-    LatLng destLocation,
-    double destZoom,
-    double destRotation,
-  ) {
-    // Create some variables to hold the current state
-    final latTween = Tween<double>(
-      begin: _mapController.camera.center.latitude,
-      end: destLocation.latitude,
-    );
-    final lngTween = Tween<double>(
-      begin: _mapController.camera.center.longitude,
-      end: destLocation.longitude,
-    );
-    final zoomTween = Tween<double>(
-      begin: _mapController.camera.zoom,
-      end: destZoom,
-    );
-    final rotateTween = Tween<double>(
-      begin: _mapController.camera.rotation,
-      end: destRotation,
-    );
+class _EventRow extends StatelessWidget {
+  const _EventRow({required this.event, required this.onTap});
+  final TripEvent event;
+  final VoidCallback onTap;
 
-    final controller = AnimationController(
-      duration: const Duration(milliseconds: 1000),
-      vsync: this,
+  @override
+  Widget build(BuildContext context) {
+    final when = event.start?.toIst();
+    final c = _sev(event.severity);
+    return InkWell(
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+        child: Row(
+          children: [
+            Container(
+              width: 10,
+              height: 10,
+              decoration: BoxDecoration(color: c, shape: BoxShape.circle),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Text(
+                '${_sevLabel(event.severity)} bump'
+                '${event.speedMps != null ? ' at ${(event.speedMps! * 3.6).toStringAsFixed(0)} km/h' : ''}',
+                style: TextStyle(color: AppColors.text, fontSize: 14),
+              ),
+            ),
+            Text(
+              when != null ? DateFormat('HH:mm').format(when) : '',
+              style: TextStyle(color: AppColors.textMuted, fontSize: 12),
+            ),
+            const SizedBox(width: 6),
+            Icon(
+              Icons.chevron_right_rounded,
+              color: AppColors.textMuted,
+              size: 18,
+            ),
+          ],
+        ),
+      ),
     );
-    final Animation<double> animation = CurvedAnimation(
-      parent: controller,
-      curve: Curves.easeInOutCubic,
-    );
-
-    controller.addListener(() {
-      _mapController.move(
-        LatLng(latTween.evaluate(animation), lngTween.evaluate(animation)),
-        zoomTween.evaluate(animation),
-      );
-      _mapController.rotate(rotateTween.evaluate(animation));
-    });
-
-    animation.addStatusListener((status) {
-      if (status == AnimationStatus.completed ||
-          status == AnimationStatus.dismissed) {
-        controller.dispose();
-      }
-    });
-
-    controller.forward();
   }
 }
