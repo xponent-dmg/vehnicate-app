@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@android:id/background"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/widget_background"
+    android:contentDescription="@string/widget_start_drive"
+    android:gravity="center_vertical"
+    android:orientation="horizontal"
+    android:paddingStart="20dp"
+    android:paddingEnd="18dp">
+
+    <TextView
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
+        android:lineSpacingMultiplier="0.95"
+        android:fontFamily="serif"
+        android:importantForAccessibility="no"
+        android:includeFontPadding="false"
+        android:maxLines="2"
+        android:text="@string/widget_start_drive_stacked"
+        android:textColor="#FFFFFF"
+        android:textSize="22dp"/>
+
+    <ImageView
+        android:layout_width="52dp"
+        android:layout_height="52dp"
+        android:background="@drawable/widget_play_circle"
+        android:importantForAccessibility="no"
+        android:padding="11dp"
+        android:src="@drawable/widget_play"/>
+</LinearLayout>

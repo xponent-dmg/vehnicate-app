@@ -1,11 +1,11 @@
 {
-    "name": "vehnicate_frontend",
-    "short_name": "vehnicate_frontend",
+    "name": "vehnWay",
+    "short_name": "vehnWay",
     "start_url": ".",
     "display": "standalone",
     "background_color": "#0175C2",
     "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
+    "description": "vehnWay app",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [

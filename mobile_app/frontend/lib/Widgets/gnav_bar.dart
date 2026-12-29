@@ -1,42 +1,118 @@
-import 'package:flutter/material.dart';
-import 'package:google_nav_bar/google_nav_bar.dart';
-import 'package:vehnicate_frontend/Pages/profile/constants/profile_constants.dart';
+import 'dart:ui';
 
+import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
+import 'package:google_nav_bar/google_nav_bar.dart';
+import 'package:vehnway/core/constants/app_gradients.dart';
+
+/// Floating pill navigation with an optional round action button beside it.
 class GnavBar extends StatelessWidget {
-  GnavBar({super.key, required this.selectedIndex, required this.onTabChange});
+  const GnavBar({
+    super.key,
+    required this.selectedIndex,
+    required this.onTabChange,
+    this.action,
+  });
   final int selectedIndex;
   final Function(int) onTabChange;
-  // final List<Color> colors = [
-  //   Colors.purple,
-  //   Colors.pink,
-  //   Colors.amber[600]!,
-  //   Colors.teal,
-  // ];
+  final Widget? action;
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 17),
-      margin: const EdgeInsets.symmetric(horizontal: 15, vertical: 20),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(22.47),
-        color: ProfileConstants.cardBackground,
+    return SafeArea(
+      top: false,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 0, 16, 14),
+        child: Row(
+          children: [
+            Expanded(child: _pill()),
+            if (action != null) ...[const SizedBox(width: 12), action!],
+          ],
+        ),
       ),
-      child: GNav(
-        gap: 8,
-        color: Colors.grey[800],
-        activeColor: Theme.of(context).primaryColor,
-        iconSize: 24,
-        tabBackgroundColor: Theme.of(context).primaryColor.withAlpha(30),
-        padding: EdgeInsets.symmetric(horizontal: 15, vertical: 14),
-        tabs: [
-          GButton(icon: Icons.home, text: 'Home'),
-          GButton(icon: Icons.analytics, text: 'Analytics'),
-          GButton(icon: Icons.directions_car, text: 'Garage'),
-          GButton(icon: Icons.map_rounded, text: 'Map'),
+    );
+  }
+
+  Widget _pill() {
+    final radius = BorderRadius.circular(999);
+    return Container(
+      decoration: BoxDecoration(
+        borderRadius: radius,
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.5),
+            blurRadius: 30,
+            offset: const Offset(0, 12),
+          ),
         ],
-        selectedIndex: selectedIndex,
-        onTabChange: onTabChange,
+      ),
+      child: ClipRRect(
+        borderRadius: radius,
+        child: BackdropFilter(
+          filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
+          child: Container(
+            padding: const EdgeInsets.all(6),
+            decoration: BoxDecoration(
+              borderRadius: radius,
+              color: (AppColors.isLight
+                      ? Colors.white
+                      : const Color(0xFF1C1C21))
+                  .withValues(alpha: 0.94),
+              border: Border.all(color: AppColors.cardBorder),
+            ),
+            child: LayoutBuilder(
+              builder: (context, box) {
+                // Four tabs: share out what's left after the icons and one
+                // label. Where that's too little, show icons only.
+                final label = MediaQuery.textScalerOf(context).scale(76);
+                final room = (box.maxWidth - 4 * 22 - label) / 8;
+                final labels = room >= 5;
+                return GNav(
+                  gap: labels ? 6 : 0,
+                  color: AppColors.textMuted,
+                  activeColor: Colors.white,
+                  iconSize: 22,
+                  tabBorderRadius: 999,
+                  tabBackgroundGradient: AppGradients.cta,
+                  textStyle: GoogleFonts.inter(
+                    color: Colors.white,
+                    fontWeight: FontWeight.w600,
+                    fontSize: 14,
+                  ),
+                  padding: EdgeInsets.symmetric(
+                    horizontal: (labels ? room : (box.maxWidth - 4 * 22) / 8)
+                        .clamp(5, 12),
+                    vertical: 14,
+                  ),
+                  tabs: [
+                    GButton(
+                      icon: Icons.home_rounded,
+                      text: labels ? 'Home' : '',
+                      semanticLabel: "Home",
+                    ),
+                    GButton(
+                      icon: Icons.insights_rounded,
+                      text: labels ? 'Drives' : '',
+                      semanticLabel: "Drives",
+                    ),
+                    GButton(
+                      icon: Icons.directions_car_rounded,
+                      text: labels ? 'Garage' : '',
+                      semanticLabel: "Garage",
+                    ),
+                    GButton(
+                      icon: Icons.diversity_3_rounded,
+                      text: labels ? 'Club' : '',
+                      semanticLabel: "Club",
+                    ),
+                  ],
+                  selectedIndex: selectedIndex,
+                  onTabChange: onTabChange,
+                );
+              },
+            ),
+          ),
+        ),
       ),
     );
   }

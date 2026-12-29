@@ -1,8 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:vehnway/Widgets/custom_snackbar.dart';
+import 'package:vehnway/Widgets/star_loader.dart';
 import 'package:provider/provider.dart';
-import 'package:vehnicate_frontend/Providers/user_provider.dart';
+import 'package:vehnway/Providers/user_provider.dart';
 
-import 'package:vehnicate_frontend/services/supabase_service.dart';
+import 'package:vehnway/core/constants/app_gradients.dart';
+import 'package:vehnway/services/supabase/supabase_user_service.dart';
 
 class UserDetailsPage extends StatefulWidget {
   final String userId;
@@ -36,7 +39,9 @@ class _UserDetailsPageState extends State<UserDetailsPage> {
     setState(() => _isVerifyingUsername = true);
 
     try {
-      final isAvailable = await SupabaseService().isUsernameAvailable(username);
+      final isAvailable = await SupabaseUserService().isUsernameAvailable(
+        username,
+      );
       if (mounted) {
         setState(() {
           _isUsernameAvailable = isAvailable;
@@ -44,12 +49,7 @@ class _UserDetailsPageState extends State<UserDetailsPage> {
       }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Verification failed: $e'),
-            backgroundColor: Colors.red,
-          ),
-        );
+        CustomSnackBar.showError(context, 'Verification failed: $e');
       }
     } finally {
       if (mounted) setState(() => _isVerifyingUsername = false);
@@ -68,10 +68,10 @@ class _UserDetailsPageState extends State<UserDetailsPage> {
     setState(() => _isLoading = true);
 
     try {
+      if (!mounted) return;
       final userProvider = context.read<UserProvider>();
 
-      await SupabaseService().updateUserProfile(
-        userId: widget.userId, // Pass the Firebase UID
+      await SupabaseUserService().updateUserProfile(
         fullName: _fullNameController.text.trim(),
         username: _usernameController.text.trim(),
       );
@@ -79,12 +79,17 @@ class _UserDetailsPageState extends State<UserDetailsPage> {
       await userProvider.refresh();
 
       if (mounted) {
-        Navigator.pushNamedAndRemoveUntil(context, "/home", (route) => false);
+        Navigator.pushNamedAndRemoveUntil(
+          context,
+          "/permissions",
+          (route) => false,
+        );
       }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(e.toString()), backgroundColor: Colors.red),
+        CustomSnackBar.showError(
+          context,
+          e.toString().replaceFirst('Exception: ', ''),
         );
       }
     } finally {
@@ -98,11 +103,15 @@ class _UserDetailsPageState extends State<UserDetailsPage> {
       body: Container(
         width: double.infinity,
         height: double.infinity,
-        decoration: const BoxDecoration(
+        decoration: BoxDecoration(
           gradient: LinearGradient(
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
-            colors: [Color(0xFF1a1a2e), Color(0xFF16213e), Color(0xFF0f3460)],
+            colors: [
+              AppColors.deepBlueBackground,
+              Color(0xFF03080B),
+              Color(0xFF06202A),
+            ],
           ),
         ),
         child: SafeArea(
@@ -115,12 +124,12 @@ class _UserDetailsPageState extends State<UserDetailsPage> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     const SizedBox(height: 40),
-                    const Text(
+                    Text(
                       'Complete Your Profile',
                       style: TextStyle(
                         fontSize: 28,
                         fontWeight: FontWeight.bold,
-                        color: Colors.white,
+                        color: AppColors.text,
                       ),
                     ),
                     const SizedBox(height: 8),
@@ -128,7 +137,7 @@ class _UserDetailsPageState extends State<UserDetailsPage> {
                       'Tell us more about yourself',
                       style: TextStyle(
                         fontSize: 16,
-                        color: Colors.white.withOpacity(0.7),
+                        color: AppColors.ink.withOpacity(0.7),
                       ),
                     ),
                     const SizedBox(height: 40),
@@ -167,20 +176,14 @@ class _UserDetailsPageState extends State<UserDetailsPage> {
                           onPressed:
                               _isVerifyingUsername ? null : _verifyUsername,
                           style: TextButton.styleFrom(
-                            foregroundColor: const Color(0xFF8E44AD),
+                            foregroundColor: AppColors.buttonBlue,
                             textStyle: const TextStyle(
                               fontWeight: FontWeight.bold,
                             ),
                           ),
                           child:
                               _isVerifyingUsername
-                                  ? const SizedBox(
-                                    width: 16,
-                                    height: 16,
-                                    child: CircularProgressIndicator(
-                                      strokeWidth: 2,
-                                    ),
-                                  )
+                                  ? const StarLoader.small(size: 16)
                                   : const Text('Verify'),
                         ),
                       ),
@@ -223,8 +226,8 @@ class _UserDetailsPageState extends State<UserDetailsPage> {
                       child: ElevatedButton(
                         onPressed: _isLoading ? null : _saveUserDetails,
                         style: ElevatedButton.styleFrom(
-                          backgroundColor: const Color(0xFF8E44AD),
-                          foregroundColor: Colors.white,
+                          backgroundColor: AppColors.buttonBlue,
+                          foregroundColor: AppColors.text,
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(25),
                           ),
@@ -232,16 +235,7 @@ class _UserDetailsPageState extends State<UserDetailsPage> {
                         ),
                         child:
                             _isLoading
-                                ? const SizedBox(
-                                  height: 20,
-                                  width: 20,
-                                  child: CircularProgressIndicator(
-                                    strokeWidth: 2,
-                                    valueColor: AlwaysStoppedAnimation<Color>(
-                                      Colors.white,
-                                    ),
-                                  ),
-                                )
+                                ? StarLoader.small(color: AppColors.text)
                                 : const Text(
                                   'Continue',
                                   style: TextStyle(
@@ -261,14 +255,14 @@ class _UserDetailsPageState extends State<UserDetailsPage> {
                                 : () {
                                   Navigator.pushNamedAndRemoveUntil(
                                     context,
-                                    "/home",
+                                    "/permissions",
                                     (route) => false,
                                   );
                                 },
                         child: Text(
                           'Skip for now',
                           style: TextStyle(
-                            color: Colors.white.withOpacity(0.7),
+                            color: AppColors.ink.withOpacity(0.7),
                             fontSize: 16,
                           ),
                         ),
@@ -297,18 +291,18 @@ class _UserDetailsPageState extends State<UserDetailsPage> {
     return Container(
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(25),
-        color: Colors.white.withOpacity(0.1),
+        color: AppColors.ink.withOpacity(0.1),
       ),
       child: TextFormField(
         controller: controller,
         keyboardType: keyboardType ?? TextInputType.text,
         textInputAction: textInputAction,
         onChanged: onChanged,
-        style: const TextStyle(color: Colors.white),
+        style: TextStyle(color: AppColors.text),
         decoration: InputDecoration(
           labelText: label,
-          labelStyle: TextStyle(color: Colors.white.withOpacity(0.7)),
-          prefixIcon: Icon(icon, color: Colors.white.withOpacity(0.7)),
+          labelStyle: TextStyle(color: AppColors.ink.withOpacity(0.7)),
+          prefixIcon: Icon(icon, color: AppColors.ink.withOpacity(0.7)),
           suffixIcon: suffixIcon,
           border: OutlineInputBorder(
             borderRadius: BorderRadius.circular(25),

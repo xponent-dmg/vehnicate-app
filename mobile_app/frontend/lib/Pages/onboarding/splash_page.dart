@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter_native_splash/flutter_native_splash.dart';
-import 'package:vehnicate_frontend/Pages/profile/constants/profile_constants.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:google_fonts/google_fonts.dart';
+import 'package:vehnway/services/start_drive_widget.dart';
 
 class SplashPage extends StatefulWidget {
   const SplashPage({super.key});
@@ -11,39 +13,70 @@ class SplashPage extends StatefulWidget {
 
 class _SplashPageState extends State<SplashPage>
     with SingleTickerProviderStateMixin {
-  late AnimationController _controller;
-  late Animation<double> _animation;
-  bool _showFinalText = false;
+  static const String _prefsOnboardingSeenKey = 'onboarding_seen';
+  late final AnimationController _controller;
   bool _navigated = false;
+  bool _animationCompleted = false;
+
   @override
   void initState() {
     super.initState();
-    FlutterNativeSplash.remove();
     _controller = AnimationController(
-      duration: Duration(milliseconds: 1500),
+      duration: const Duration(milliseconds: 3600),
       vsync: this,
-    );
-    _animation = Tween<double>(begin: 0, end: 1).animate(
-      CurvedAnimation(parent: _controller, curve: Curves.easeInOut),
     )..addStatusListener((status) {
       if (status == AnimationStatus.completed) {
-        setState(() {
-          _showFinalText = true;
-        });
-        Future.delayed(Duration(milliseconds: 500), () {
-          if (_navigated) return;
-          final user = FirebaseAuth.instance.currentUser;
-          if (user != null) {
-            _navigated = true;
-            Navigator.pushReplacementNamed(context, '/home');
-          } else {
-            _navigated = true;
-            Navigator.pushReplacementNamed(context, '/login');
-          }
-        });
+        _animationCompleted = true;
+        _tryNavigate();
       }
     });
-    _controller.forward();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      FlutterNativeSplash.remove();
+      // Opened from the home screen widget: go straight to the drive.
+      if (StartDriveWidget.requested.value) {
+        _decideNextRoute(wait: Duration.zero);
+        return;
+      }
+      // Make sure the serif face is ready so the first frame isn't a fallback.
+      GoogleFonts.pendingFonts([GoogleFonts.tinos()])
+          .timeout(const Duration(seconds: 2), onTimeout: () => const [])
+          .catchError((_) => const <void>[])
+          .whenComplete(() {
+            if (mounted) _controller.forward();
+          });
+    });
+  }
+
+  /// Value of [_controller] remapped to [begin]..[end] with [curve].
+  double _phase(double begin, double end, [Curve curve = Curves.easeInOut]) {
+    final t = ((_controller.value - begin) / (end - begin)).clamp(0.0, 1.0);
+    return curve.transform(t);
+  }
+
+  void _tryNavigate() {
+    if (!_animationCompleted) return;
+    _decideNextRoute();
+  }
+
+  Future<void> _decideNextRoute({
+    Duration wait = const Duration(milliseconds: 500),
+  }) async {
+    await Future.delayed(wait);
+    if (!mounted || _navigated) return;
+
+    final prefs = await SharedPreferences.getInstance();
+    if (!mounted) return;
+    final hasSeenOnboarding = prefs.getBool(_prefsOnboardingSeenKey) ?? false;
+
+    if (!hasSeenOnboarding) {
+      _navigated = true;
+      Navigator.pushReplacementNamed(context, '/onboarding');
+      return;
+    }
+
+    final user = FirebaseAuth.instance.currentUser;
+    _navigated = true;
+    Navigator.pushReplacementNamed(context, user != null ? '/home' : '/login');
   }
 
   @override
@@ -55,55 +88,61 @@ class _SplashPageState extends State<SplashPage>
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: Container(
-        decoration: BoxDecoration(
-          // gradient: LinearGradient(
-          //   colors: [const Color(0xFF000000), const Color(0xFF32055C), const Color(0xFFBE326C)],
-          //   begin: Alignment.topCenter,
-          //   end: Alignment.bottomCenter,
-          // ),
-          gradient: ProfileConstants.gradient,
-        ),
-        child: Center(
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center, // center vertically
-            children: [
-              Image.asset(
-                'assets/images/vehnicate_logo.png',
-                width: 150,
-                height: 150,
-                fit: BoxFit.contain,
-              ),
-              SizedBox(height: 20), // spacing between image and text
-              AnimatedBuilder(
-                animation: _animation,
-                builder: (context, child) {
-                  return Text(
-                    _showFinalText ? "vehnicate" : "vehicles+communicate",
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontSize: 24,
-                      fontWeight: FontWeight.bold,
-                      letterSpacing:
-                          Tween<double>(
-                            begin: 0,
-                            end: -1,
-                          ).animate(_animation).value,
-                    ),
-                  );
-                },
-              ),
-              Transform.translate(
-                offset: Offset(0, MediaQuery.of(context).size.height / 3),
-                child: Text(
-                  "vehnicate@2025",
-                  style: TextStyle(
-                    color: const Color.fromARGB(255, 255, 255, 255),
-                    fontSize: 14,
+      backgroundColor: Colors.black,
+      body: Center(
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 28),
+          child: AnimatedBuilder(
+            animation: _controller,
+            builder: (context, _) {
+              // 0–1.0s full words, 1.0–2.2s pieces collapse, then the
+              // merged word settles in (same timing as the web intro).
+              final collapse = _phase(0.28, 0.61, Curves.easeInOutCubic);
+              final fade = _phase(0.28, 0.58, Curves.easeOut);
+              final settle = _phase(0.61, 0.80, Curves.easeOutCubic);
+              // Tinos is metric-compatible with Times New Roman (web intro).
+              final style = GoogleFonts.tinos(
+                fontSize: 32,
+                height: 1,
+                color: Colors.white,
+              );
+
+              Widget piece(String text) => ClipRect(
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  widthFactor: 1 - collapse,
+                  child: Opacity(
+                    opacity: 1 - fade,
+                    child: Text(text, style: style),
                   ),
                 ),
-              ),
-            ],
+              );
+
+              if (settle > 0) {
+                return Opacity(
+                  opacity: settle,
+                  child: Transform.scale(
+                    scale: 0.96 + 0.04 * settle,
+                    child: Text('vehnicate', style: style),
+                  ),
+                );
+              }
+              return FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.baseline,
+                  textBaseline: TextBaseline.alphabetic,
+                  children: [
+                    Text('veh', style: style),
+                    piece('icles'),
+                    piece(' + '),
+                    piece('commu'),
+                    Text('nicate', style: style),
+                  ],
+                ),
+              );
+            },
           ),
         ),
       ),

@@ -1,9 +1,11 @@
 import 'dart:async';
 import 'package:firebase_auth/firebase_auth.dart' as firebase;
 import 'package:flutter/material.dart';
-import 'package:vehnicate_frontend/services/supabase_service.dart';
-import 'package:vehnicate_frontend/models/drive_model.dart';
-import 'package:vehnicate_frontend/models/vehicle_model.dart';
+import 'package:vehnway/services/cache_service.dart';
+import 'package:vehnway/models/drive_model.dart';
+import 'package:vehnway/models/vehicle_model.dart';
+import 'package:vehnway/services/supabase/supabase_vehicle_service.dart';
+import 'package:vehnway/services/supabase/supabase_drive_service.dart';
 
 class VehicleProvider extends ChangeNotifier {
   List<Vehicle> _vehicles = [];
@@ -14,15 +16,21 @@ class VehicleProvider extends ChangeNotifier {
   List<Drive> _drives = [];
   List<Drive> get drives => _drives;
 
+  Drive? _latestDrive;
+  Drive? get latestDrive => _latestDrive;
+
+  DateTime? _lastSeenTime;
+  DateTime? get lastSeenTime => _lastSeenTime;
+
   List<Vehicle> get vehicles => _vehicles;
   Vehicle? get selectedVehicle => _selectedVehicle;
 
   int? get vehicleId => _selectedVehicle?.id;
-  String? get vehicleName => _selectedVehicle?.name;
   String? get vehicleModel => _selectedVehicle?.model;
   String? get vehicleInsurance => _selectedVehicle?.insurance;
   String? get vehicleRegistration => _selectedVehicle?.registration;
   String? get vehiclePUC => _selectedVehicle?.puc;
+  double? get vehicleDistance => _selectedVehicle?.distance;
 
   bool get isLoading => _isLoading;
   Object? get error => _error;
@@ -42,6 +50,9 @@ class VehicleProvider extends ChangeNotifier {
         _vehicles = [];
         _selectedVehicle = null;
         _drives = [];
+        _latestDrive = null;
+        _lastSeenTime = null;
+        CacheService().clearAuthCache();
         return;
       }
       await loadVehicleByUserId(user.uid);
@@ -58,6 +69,8 @@ class VehicleProvider extends ChangeNotifier {
       _vehicles = [];
       _selectedVehicle = null;
       _drives = [];
+      _latestDrive = null;
+      _lastSeenTime = null;
       return;
     }
     await loadVehicleByUserId(uid);
@@ -80,8 +93,20 @@ class VehicleProvider extends ChangeNotifier {
       return;
     }
 
+    // 1. Try Cache First
+    final cachedData = CacheService().getVehicles(firebaseUuid);
+    if (cachedData.isNotEmpty) {
+      _vehicles = cachedData.map((json) => Vehicle.fromJson(json)).toList();
+      if (_selectedVehicle == null ||
+          !_vehicles.any((v) => v.id == _selectedVehicle!.id)) {
+        _selectedVehicle = _vehicles.first;
+      }
+    }
+
+    notifyListeners();
+
     try {
-      final data = await SupabaseService().getVehiclesByUserId(firebaseUuid);
+      final data = await SupabaseVehicleService().getVehiclesByUserId();
       _vehicles = data.map((json) => Vehicle.fromJson(json)).toList();
 
       if (_vehicles.isNotEmpty) {
@@ -89,6 +114,8 @@ class VehicleProvider extends ChangeNotifier {
             !_vehicles.any((v) => v.id == _selectedVehicle!.id)) {
           _selectedVehicle = _vehicles.first;
         }
+        // 2. Save to Cache
+        await CacheService().setVehicles(firebaseUuid, data);
       } else {
         _selectedVehicle = null;
       }
@@ -106,21 +133,71 @@ class VehicleProvider extends ChangeNotifier {
     if (_selectedVehicle?.id != vehicle.id) {
       _selectedVehicle = vehicle;
       notifyListeners();
-      loadDrives(); 
+      loadDrives();
     }
   }
+
+  static const int _userTripsCacheKey = -1;
 
   Future<void> loadDrives() async {
     if (_selectedVehicle == null) return;
 
     _isLoading = true;
+
+    // 1. Try Cache First
+    final cachedData = CacheService().getTrips(_userTripsCacheKey);
+    if (cachedData.isNotEmpty) {
+      final allCached = Drive.listFromJson(cachedData);
+      _drives =
+          allCached.where((drive) => drive.duration.inSeconds > 120).toList();
+      if (_drives.isNotEmpty) {
+        _latestDrive = _drives.first;
+        final latest = _drives.first;
+        final lastTime =
+            latest.endTime.isAfter(latest.startTime)
+                ? latest.endTime
+                : latest.startTime;
+        _lastSeenTime = lastTime.toUtc();
+      } else {
+        _latestDrive = null;
+        _lastSeenTime = null;
+      }
+    }
+
     notifyListeners();
 
     try {
-      final drivesData = await SupabaseService().fetchDrives(
-        _selectedVehicle!.id,
-      );
-      _drives = drivesData.map((data) => Drive.fromJson(data)).toList();
+      // Trips are keyed by the user (as on the web dashboard), so drives
+      // recorded under older vehicle ids still show up.
+      final drivesData = await SupabaseDriveService().fetchUserDrives();
+      final allDrives = Drive.listFromJson(drivesData);
+      _drives =
+          allDrives.where((drive) => drive.duration.inSeconds > 120).toList();
+
+      // 2. Save to Cache (only saving trips > 2 minutes)
+      final filteredDrivesData =
+          drivesData.where((data) {
+            final startStr = data['start_time'] as String?;
+            final endStr = data['end_time'] as String?;
+            if (startStr == null || endStr == null) return false;
+            final start = DateTime.tryParse(startStr);
+            final end = DateTime.tryParse(endStr);
+            if (start == null || end == null) return false;
+            return end.difference(start).inSeconds > 120;
+          }).toList();
+      await CacheService().setTrips(_userTripsCacheKey, filteredDrivesData);
+
+      if (_drives.isNotEmpty) {
+        _latestDrive = _drives.first;
+        final parsedTime =
+            _latestDrive!.endTime.isAfter(_latestDrive!.startTime)
+                ? _latestDrive!.endTime
+                : _latestDrive!.startTime;
+        _lastSeenTime = parsedTime.toUtc();
+      } else {
+        _latestDrive = null;
+        _lastSeenTime = null;
+      }
     } catch (e) {
       _error = e;
     } finally {
@@ -129,12 +206,51 @@ class VehicleProvider extends ChangeNotifier {
     }
   }
 
-  Future<void> deleteVehicle(int vehicleId) async {
+  Future<void> addVehicle({
+    required String model,
+    required String registration,
+    required String vehicleType,
+    required String? fuelType,
+    required double? averageMileage,
+    String? insurance,
+    String? puc,
+  }) async {
+    final uid = firebase.FirebaseAuth.instance.currentUser?.uid;
+    if (uid == null) throw Exception('User not logged in');
+
     _isLoading = true;
+    _error = null;
     notifyListeners();
 
     try {
-      await SupabaseService().deleteVehicle(vehicleId);
+      await SupabaseVehicleService().createVehicle(
+        model: model,
+        registration: registration,
+        vehicleType: vehicleType,
+        fuelType: fuelType,
+        averageMileage: averageMileage,
+        insurance: insurance,
+        puc: puc,
+      );
+
+      // Refresh the list to include the new vehicle
+      await loadVehicleByUserId(uid);
+    } catch (e) {
+      _error = e;
+      rethrow;
+    } finally {
+      _isLoading = false;
+      notifyListeners();
+    }
+  }
+
+  Future<void> deleteVehicle(int vehicleId) async {
+    _isLoading = true;
+    _error = null; // Also reset error here
+    notifyListeners();
+
+    try {
+      await SupabaseVehicleService().deleteVehicle(vehicleId);
 
       _vehicles.removeWhere((v) => v.id == vehicleId);
 
@@ -144,6 +260,8 @@ class VehicleProvider extends ChangeNotifier {
           await loadDrives();
         } else {
           _drives = [];
+          _latestDrive = null;
+          _lastSeenTime = null;
         }
       }
 

@@ -18,12 +18,15 @@ class CameraService {
 
   // Throttle state
   Timer? _captureTimer;
-  static const Duration _captureInterval = Duration(milliseconds: 500); // ~2 fps
+  static const Duration _captureInterval = Duration(
+    milliseconds: 500,
+  ); // ~2 fps
 
   // Cache/batching state
   late Directory _cacheDir;
   late Directory _framesDir;
-  final List<_FrameRecord> _pendingFrames = <_FrameRecord>[]; // FIFO of cached frames
+  final List<_FrameRecord> _pendingFrames =
+      <_FrameRecord>[]; // FIFO of cached frames
   Timer? _batchTimer;
 
   // Config
@@ -38,7 +41,7 @@ class CameraService {
   // Current session config
   String? _vehicleId;
   String? _deviceId;
-  String? _imuBatchId;
+  String? _sessionId;
 
   // Stats
   int _processedCount = 0;
@@ -69,16 +72,21 @@ class CameraService {
       await _framesDir.create(recursive: true);
     }
     // On startup, load any leftover frames for retry.
-    final entries = _framesDir.listSync().whereType<File>().toList()..sort((a, b) => a.path.compareTo(b.path));
+    final entries =
+        _framesDir.listSync().whereType<File>().toList()
+          ..sort((a, b) => a.path.compareTo(b.path));
     for (final file in entries) {
-      final timestamp = _extractTimestampFromFilename(file.path) ?? DateTime.now().toLocal().millisecondsSinceEpoch;
-      final deviceId = _extractDeviceIdFromFilename(file.path) ?? 'unknown_device';
+      final timestamp =
+          _extractTimestampFromFilename(file.path) ??
+          DateTime.now().toLocal().millisecondsSinceEpoch;
+      final deviceId =
+          _extractDeviceIdFromFilename(file.path) ?? 'unknown_device';
 
       _pendingFrames.add(
         _FrameRecord(
           filePath: file.path,
           timestampMs: timestamp,
-          imuBatchId: 'restored_batch',
+          sessionId: 'restored_batch',
           deviceId: deviceId,
           vehicleId: 'unknown_vehicle',
         ),
@@ -94,7 +102,8 @@ class CameraService {
     final CameraDescription cam = cameras.first;
     _controller = CameraController(
       cam,
-      ResolutionPreset.medium, // Use medium to avoid massive files if high isn't needed
+      ResolutionPreset
+          .medium, // Use medium to avoid massive files if high isn't needed
       enableAudio: false,
       imageFormatGroup: ImageFormatGroup.jpeg, // We want JPEGs from takePicture
     );
@@ -103,7 +112,11 @@ class CameraService {
     _isReady = true;
   }
 
-  Future<void> startStreaming({required String vehicleId, required String deviceId, required String imuBatchId}) async {
+  Future<void> startStreaming({
+    required String vehicleId,
+    required String deviceId,
+    required String sessionId,
+  }) async {
     if (!_isReady || _controller == null) {
       return;
     }
@@ -111,7 +124,7 @@ class CameraService {
 
     _vehicleId = vehicleId;
     _deviceId = deviceId;
-    _imuBatchId = imuBatchId;
+    _sessionId = sessionId;
 
     _processedCount = 0;
     _uploadedCount = 0;
@@ -148,13 +161,18 @@ class CameraService {
 
   void _startBatchTimer() {
     _batchTimer?.cancel();
-    _batchTimer = Timer.periodic(const Duration(seconds: _batchIntervalSeconds), (_) async {
-      await uploadBatch();
-    });
+    _batchTimer = Timer.periodic(
+      const Duration(seconds: _batchIntervalSeconds),
+      (_) async {
+        await uploadBatch();
+      },
+    );
   }
 
   Future<void> _captureFrame() async {
-    if (_controller == null || !_controller!.value.isInitialized || _controller!.value.isTakingPicture) {
+    if (_controller == null ||
+        !_controller!.value.isInitialized ||
+        _controller!.value.isTakingPicture) {
       return;
     }
 
@@ -189,7 +207,7 @@ class CameraService {
         _FrameRecord(
           filePath: newPath,
           timestampMs: now,
-          imuBatchId: _imuBatchId ?? 'unknown_batch',
+          sessionId: _sessionId ?? 'unknown_batch',
           deviceId: _deviceId ?? 'unknown_device',
           vehicleId: _vehicleId ?? 'unknown_vehicle',
         ),
@@ -201,7 +219,9 @@ class CameraService {
       if (_pendingFrames.length >= _batchSize) {
         uploadBatch();
       }
-    } catch (e) {}
+    } catch (e) {
+      debugPrint('Error in _captureFrame: $e');
+    }
   }
 
   Future<String> _saveLocally(Uint8List bytes, int timestampMs) async {
@@ -243,15 +263,21 @@ class CameraService {
 
         final String storagePath = _buildStoragePath(rec);
 
-        await _supabase.storage.from(_bucketName).upload(storagePath, f, fileOptions: const FileOptions(upsert: true));
-        final String publicUrl = _supabase.storage.from(_bucketName).getPublicUrl(storagePath);
+        await _supabase.storage
+            .from(_bucketName)
+            .upload(
+              storagePath,
+              f,
+              fileOptions: const FileOptions(upsert: true),
+            );
+        final String publicUrl = _supabase.storage
+            .from(_bucketName)
+            .getPublicUrl(storagePath);
 
         rows.add({
-          'timestamp': DateTime.fromMillisecondsSinceEpoch(rec.timestampMs).toLocal().toIso8601String(),
-          'file_url': publicUrl,
-          'vehicle_id': finalVehicleId,
-          // 'device_id': rec.deviceId, // Removed from schema
-          'imu_batch_id': rec.imuBatchId,
+          'session_id': rec.sessionId,
+          'timestamp_ms': rec.timestampMs,
+          'image_path': publicUrl,
         });
         recordsForInsert.add(rec);
       }
@@ -305,12 +331,16 @@ class CameraService {
           await file.delete();
         }
       }
-    } catch (e) {}
+    } catch (e) {
+      debugPrint('Error in clearCache: $e');
+    }
   }
 
   String _buildStoragePath(_FrameRecord rec) {
-    final DateTime dt = DateTime.fromMillisecondsSinceEpoch(rec.timestampMs).toLocal();
-    final String dateDir = '${dt.year}-${dt.month.toString().padLeft(2, '0')}-${dt.day.toString().padLeft(2, '0')}';
+    final DateTime dt =
+        DateTime.fromMillisecondsSinceEpoch(rec.timestampMs).toLocal();
+    final String dateDir =
+        '${dt.year}-${dt.month.toString().padLeft(2, '0')}-${dt.day.toString().padLeft(2, '0')}';
     final String name = 'frame_${rec.timestampMs}_${rec.deviceId}.jpg';
     return '$dateDir/$name';
   }
@@ -343,13 +373,13 @@ class CameraService {
 class _FrameRecord {
   final String filePath;
   final int timestampMs;
-  final String imuBatchId;
+  final String sessionId;
   final String deviceId;
   final String vehicleId;
   _FrameRecord({
     required this.filePath,
     required this.timestampMs,
-    required this.imuBatchId,
+    required this.sessionId,
     required this.deviceId,
     required this.vehicleId,
   });

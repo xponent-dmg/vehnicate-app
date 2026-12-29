@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
-import 'package:vehnicate_frontend/core/constants/app_gradients.dart';
+import 'package:vehnway/core/constants/app_gradients.dart';
 import '../../Widgets/animations/rising_particles.dart';
-import '../../Widgets/animations/step_rotating_shape.dart';
+import '../../Widgets/star_loader.dart';
 
 class LoadingPage extends StatefulWidget {
   final Duration duration;
@@ -31,12 +31,13 @@ class _LoadingPageState extends State<LoadingPage> {
       }
     });
   }
+
   @override
   Widget build(BuildContext context) {
     // Determine background color based on theme
     // final isDark = Theme.of(context).brightness == Brightness.dark;
     final bgColor = Colors.transparent;
-    final textColor = Colors.white70;
+    final textColor = AppColors.ink.withValues(alpha: 0.7);
 
     return Scaffold(
       backgroundColor: bgColor,
@@ -47,24 +48,13 @@ class _LoadingPageState extends State<LoadingPage> {
             alignment: Alignment.center,
             children: [
               // Rising Particles Background
-              Positioned.fill(
-                child: RisingParticles(),
-              ),
+              Positioned.fill(child: RisingParticles()),
 
               // Central Loading Indicator
               Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  SizedBox(
-                    width: 40,
-                    height: 40,
-                    child: StepRotatingShape(
-                      size: 25,
-                      rotationDuration: const Duration(milliseconds: 600),
-                      pauseDuration: const Duration(milliseconds: 300),
-                      color: Theme.of(context).primaryColor,
-                    ),
-                  ),
+                  const StarLoader(),
                   const SizedBox(height: 16),
                   Text(
                     'Calibrating the engine...',
