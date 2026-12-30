@@ -312,7 +312,7 @@
 //                     ),
 //                     child: const Icon(
 //                       Icons.my_location,
-//                       color: Colors.white,
+//                       color: AppColors.text,
 //                       size: 12,
 //                     ),
 //                   ),
@@ -416,7 +416,7 @@
 //       //   },
 //       //   backgroundColor: AppColors.surface,
 //       //   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-//       //   child: const Icon(Icons.my_location, color: Colors.white),
+//       //   child: const Icon(Icons.my_location, color: AppColors.text),
 //       // ),
 //     );
 //   }
@@ -440,7 +440,7 @@
 //                 onPressed: () => Navigator.pop(context),
 //                 icon: const Icon(
 //                   Icons.arrow_back_ios_new_rounded,
-//                   color: Colors.white,
+//                   color: AppColors.text,
 //                 ),
 //               ),
 //               const Expanded(
@@ -448,7 +448,7 @@
 //                   'Navigation',
 //                   textAlign: TextAlign.center,
 //                   style: TextStyle(
-//                     color: Colors.white,
+//                     color: AppColors.text,
 //                     fontSize: 20,
 //                     fontWeight: FontWeight.bold,
 //                   ),
@@ -458,7 +458,7 @@
 //               //   onPressed: _isTrackingLocation ? stopLiveTracking : startLiveTracking,
 //               //   icon: Icon(
 //               //     _isTrackingLocation ? Icons.gps_fixed : Icons.gps_not_fixed,
-//               //     color: _isTrackingLocation ? Colors.green : Colors.white,
+//               //     color: _isTrackingLocation ? Colors.green : AppColors.text,
 //               //   ),
 //               // ),
 //             ],
@@ -469,7 +469,7 @@
 //             focusNode: _fromFocusNode,
 //             hintText: "From",
 //             prefixIcon: FontAwesomeIcons.locationCrosshairs,
-//             color: AppColors.vibrantPurple,
+//             color: AppColors.vibrantTeal,
 //             onChanged: (value) => _searchAutocomplete(value, true),
 //             onSubmitted: (value) => _searchAndSetLocation(value, true),
 //             isFromFieldActive: true,
@@ -480,7 +480,7 @@
 //             focusNode: _toFocusNode,
 //             hintText: "Where to? (e.g., London, Paris, Tokyo)",
 //             prefixIcon: FontAwesomeIcons.locationDot,
-//             color: Colors.white54,
+//             color: AppColors.ink.withValues(alpha: 0.54),
 //             onChanged: (value) => _searchAutocomplete(value, false),
 //             onSubmitted: (value) => _searchAndSetLocation(value, false),
 //             isFromFieldActive: false,
@@ -492,7 +492,7 @@
 //                 color: AppColors.deepBlueBackground,
 //                 borderRadius: BorderRadius.circular(12),
 //                 border: Border.all(
-//                   color: AppColors.vibrantPurple.withOpacity(0.3),
+//                   color: AppColors.vibrantTeal.withOpacity(0.3),
 //                 ),
 //               ),
 //               constraints: const BoxConstraints(maxHeight: 200),
@@ -507,12 +507,12 @@
 //                   final confidence = suggestion['confidence'] ?? 0.0;
 
 //                   IconData icon = Icons.location_on;
-//                   Color iconColor = Colors.white54;
+//                   Color iconColor = AppColors.ink.withValues(alpha: 0.54);
 
 //                   switch (layer) {
 //                     case 'venue':
 //                       icon = Icons.place;
-//                       iconColor = AppColors.vibrantPurple;
+//                       iconColor = AppColors.vibrantTeal;
 //                       break;
 //                     case 'address':
 //                       icon = Icons.home;
@@ -539,7 +539,7 @@
 //                     title: Text(
 //                       name,
 //                       style: const TextStyle(
-//                         color: Colors.white,
+//                         color: AppColors.text,
 //                         fontSize: 14,
 //                         fontWeight: FontWeight.w500,
 //                       ),
@@ -551,7 +551,7 @@
 //                             ? Text(
 //                               label,
 //                               style: const TextStyle(
-//                                 color: Colors.white54,
+//                                 color: AppColors.ink.withValues(alpha: 0.54),
 //                                 fontSize: 12,
 //                               ),
 //                               maxLines: 1,
@@ -613,13 +613,13 @@
 //                             height: 16,
 //                             child: CircularProgressIndicator(
 //                               strokeWidth: 2,
-//                               color: Colors.white,
+//                               color: AppColors.text,
 //                             ),
 //                           )
-//                           : const Icon(Icons.directions, color: Colors.white),
+//                           : const Icon(Icons.directions, color: AppColors.text),
 //                   label: Text(_isLoading ? 'Loading...' : 'Get Route'),
 //                   style: ElevatedButton.styleFrom(
-//                     backgroundColor: AppColors.vibrantPurple,
+//                     backgroundColor: AppColors.vibrantTeal,
 //                     shape: RoundedRectangleBorder(
 //                       borderRadius: BorderRadius.circular(12),
 //                     ),
@@ -629,7 +629,7 @@
 //               const SizedBox(width: 12),
 //               ElevatedButton.icon(
 //                 onPressed: _clearRoute,
-//                 icon: const Icon(Icons.clear, color: Colors.white),
+//                 icon: const Icon(Icons.clear, color: AppColors.text),
 //                 label: const Text('Clear'),
 //                 style: ElevatedButton.styleFrom(
 //                   backgroundColor: AppColors.surface,
@@ -645,9 +645,9 @@
 //             Container(
 //               padding: const EdgeInsets.all(12),
 //               decoration: BoxDecoration(
-//                 color: AppColors.vibrantPurple.withOpacity(0.2),
+//                 color: AppColors.vibrantTeal.withOpacity(0.2),
 //                 borderRadius: BorderRadius.circular(12),
-//                 border: Border.all(color: AppColors.vibrantPurple),
+//                 border: Border.all(color: AppColors.vibrantTeal),
 //               ),
 //               child: Row(
 //                 mainAxisAlignment: MainAxisAlignment.spaceAround,
@@ -656,13 +656,13 @@
 //                     children: [
 //                       const Icon(
 //                         Icons.straighten,
-//                         color: AppColors.vibrantPurple,
+//                         color: AppColors.vibrantTeal,
 //                         size: 16,
 //                       ),
 //                       Text(
 //                         '${_totalDistance.toStringAsFixed(1)} km',
 //                         style: const TextStyle(
-//                           color: Colors.white,
+//                           color: AppColors.text,
 //                           fontSize: 12,
 //                         ),
 //                       ),
@@ -672,13 +672,13 @@
 //                     children: [
 //                       const Icon(
 //                         Icons.access_time,
-//                         color: AppColors.vibrantPurple,
+//                         color: AppColors.vibrantTeal,
 //                         size: 16,
 //                       ),
 //                       Text(
 //                         _estimatedTime,
 //                         style: const TextStyle(
-//                           color: Colors.white,
+//                           color: AppColors.text,
 //                           fontSize: 12,
 //                         ),
 //                       ),
@@ -716,7 +716,7 @@
 //               Polyline(
 //                 points: _routePoints,
 //                 strokeWidth: 5.0,
-//                 color: AppColors.vibrantPurple,
+//                 color: AppColors.vibrantTeal,
 //                 pattern: const StrokePattern.solid(),
 //               ),
 //             ],
@@ -746,7 +746,7 @@
 //                       : _startDataCollection,
 //               icon: Icon(
 //                 _isCollectingData ? Icons.stop : Icons.sensors,
-//                 color: Colors.white,
+//                 color: AppColors.text,
 //               ),
 //               label: Text(
 //                 _isCollectingData
@@ -755,7 +755,7 @@
 //               ),
 //               style: ElevatedButton.styleFrom(
 //                 backgroundColor:
-//                     _isCollectingData ? Colors.red : AppColors.vibrantPurple,
+//                     _isCollectingData ? Colors.red : AppColors.vibrantTeal,
 //                 shape: RoundedRectangleBorder(
 //                   borderRadius: BorderRadius.circular(12),
 //                 ),
@@ -775,7 +775,7 @@
 //               ),
 //               padding: const EdgeInsets.all(12),
 //             ),
-//             child: const Icon(Icons.my_location, color: Colors.white),
+//             child: const Icon(Icons.my_location, color: AppColors.text),
 //           ),
 //         ],
 //       ),
@@ -804,7 +804,7 @@
 //             isFromFieldActive ? TextInputAction.next : TextInputAction.search,
 //         decoration: InputDecoration(
 //           hintText: hintText,
-//           hintStyle: TextStyle(color: Colors.white54),
+//           hintStyle: TextStyle(color: AppColors.ink.withValues(alpha: 0.54)),
 //           border: OutlineInputBorder(
 //             borderRadius: BorderRadius.all(Radius.circular(12)),
 //             borderSide: BorderSide.none,
@@ -812,7 +812,7 @@
 //           prefixIcon: Icon(prefixIcon, color: color, size: 16),
 //           contentPadding: EdgeInsets.symmetric(horizontal: 16, vertical: 14),
 //         ),
-//         style: const TextStyle(color: Colors.white),
+//         style: const TextStyle(color: AppColors.text),
 //         onChanged: (value) => onChanged(value),
 //         onSubmitted: (value) => onSubmitted(value),
 //         onTap: () {

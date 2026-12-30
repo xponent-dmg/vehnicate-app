@@ -182,11 +182,12 @@ class SupabaseUserService {
           return response;
         } on PostgrestException catch (insertError, insertStack) {
           if (insertError.code == '23505') {
-            final existingAfterConflict = await client
-                .from(AppConfig.tableUserDetails)
-                .select()
-                .eq('firebaseuid', uid)
-                .maybeSingle();
+            final existingAfterConflict =
+                await client
+                    .from(AppConfig.tableUserDetails)
+                    .select()
+                    .eq('firebaseuid', uid)
+                    .maybeSingle();
 
             if (existingAfterConflict != null) {
               AppLogger.info(
@@ -206,11 +207,12 @@ class SupabaseUserService {
         }
       }
 
-      final existingAfterRetries = await client
-          .from(AppConfig.tableUserDetails)
-          .select()
-          .eq('firebaseuid', uid)
-          .maybeSingle();
+      final existingAfterRetries =
+          await client
+              .from(AppConfig.tableUserDetails)
+              .select()
+              .eq('firebaseuid', uid)
+              .maybeSingle();
       if (existingAfterRetries != null) {
         return existingAfterRetries;
       }

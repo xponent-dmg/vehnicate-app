@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:vehnway/Widgets/star_loader.dart';
+import 'package:vehnway/Widgets/car_avatar.dart';
 import 'package:vehnway/Widgets/glass_lite_container.dart';
 import 'package:provider/provider.dart';
 import 'package:vehnway/Providers/vehicle_provider.dart';
@@ -79,41 +81,47 @@ class _VehicleDetailsPageState extends State<VehicleDetailsPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFF0F1115),
+      backgroundColor: AppColors.darkBackground,
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         elevation: 0,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back, color: Colors.white),
+          icon: Icon(Icons.arrow_back, color: AppColors.text),
           onPressed: () => Navigator.pop(context),
         ),
       ),
       body: SingleChildScrollView(
-        padding: const EdgeInsets.symmetric(horizontal: 20),
+        padding: EdgeInsets.fromLTRB(
+          20,
+          0,
+          20,
+          MediaQuery.paddingOf(context).bottom + 24,
+        ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.center,
           children: [
             Hero(
               tag: 'vehicle_image_${widget.vehicle.id}',
-              child: Container(
-                height: 200,
-                decoration: const BoxDecoration(
-                  image: DecorationImage(
-                    image: AssetImage("assets/images/vehicle_def.png"),
-                    fit: BoxFit.contain,
-                  ),
+              child: GestureDetector(
+                onTap: () => showCarAvatarPicker(context, widget.vehicle),
+                child: SizedBox(
+                  height: 200,
+                  child: CarAvatar(vehicle: widget.vehicle),
                 ),
               ),
             ),
             const SizedBox(height: 20),
-            Text(
-              widget.vehicle.model,
-              style: const TextStyle(
-                color: Colors.white,
-                fontSize: 24,
-                fontWeight: FontWeight.bold,
+            GestureDetector(
+              onTap: () => showRenameVehicle(context, widget.vehicle),
+              child: VehicleName(
+                widget.vehicle,
+                style: TextStyle(
+                  color: AppColors.text,
+                  fontSize: 24,
+                  fontWeight: FontWeight.bold,
+                ),
+                textAlign: TextAlign.center,
               ),
-              textAlign: TextAlign.center,
             ),
             const SizedBox(height: 8),
             Text(
@@ -143,7 +151,7 @@ class _VehicleDetailsPageState extends State<VehicleDetailsPage> {
               child: Text(
                 "Document Center",
                 style: TextStyle(
-                  color: Colors.grey[400],
+                  color: AppColors.textMuted,
                   fontSize: 14,
                   fontWeight: FontWeight.w500,
                 ),
@@ -151,9 +159,7 @@ class _VehicleDetailsPageState extends State<VehicleDetailsPage> {
             ),
             const SizedBox(height: 15),
             if (_isLoadingDocs)
-              const Center(
-                child: CircularProgressIndicator(color: AppColors.buttonBlue),
-              )
+              const Center(child: StarLoader())
             else
               GridView.count(
                 shrinkWrap: true,
@@ -184,7 +190,6 @@ class _VehicleDetailsPageState extends State<VehicleDetailsPage> {
                     icon: Icons.cloud_queue,
                     hasEdit: true,
                   ),
-                  _buildCallActionCard(context),
                 ],
               ),
             const SizedBox(height: 30),
@@ -193,7 +198,7 @@ class _VehicleDetailsPageState extends State<VehicleDetailsPage> {
               child: Text(
                 "Last seen",
                 style: TextStyle(
-                  color: Colors.grey[400],
+                  color: AppColors.textMuted,
                   fontSize: 14,
                   fontWeight: FontWeight.w500,
                 ),
@@ -203,7 +208,7 @@ class _VehicleDetailsPageState extends State<VehicleDetailsPage> {
             GlassLiteContainer(
               height: 150,
               width: double.infinity,
-              backgroundColor: AppColors.darkGreyBackground,
+              backgroundColor: AppColors.cardFill,
               borderRadius: BorderRadius.circular(20),
               child: Stack(
                 children: [
@@ -220,8 +225,8 @@ class _VehicleDetailsPageState extends State<VehicleDetailsPage> {
                         VehicleLocationText(
                           vehicleId: widget.vehicle.id,
                           prefix: 'Parked near ',
-                          style: const TextStyle(
-                            color: Colors.white70,
+                          style: TextStyle(
+                            color: AppColors.ink.withValues(alpha: 0.7),
                             fontSize: 14,
                           ),
                         ),
@@ -230,7 +235,7 @@ class _VehicleDetailsPageState extends State<VehicleDetailsPage> {
                             return Text(
                               _formatRelativeTime(provider.lastSeenTime),
                               style: TextStyle(
-                                color: Colors.grey[500],
+                                color: AppColors.textMuted,
                                 fontSize: 12,
                               ),
                             );
@@ -316,9 +321,9 @@ class _VehicleDetailsPageState extends State<VehicleDetailsPage> {
       backgroundColor:
           isHighlighted
               ? AppColors.buttonBlue.withOpacity(0.2)
-              : AppColors.darkGreyBackground,
+              : AppColors.cardFill,
       borderColor:
-          isHighlighted ? AppColors.buttonBlue : Colors.white.withOpacity(0.1),
+          isHighlighted ? AppColors.buttonBlue : AppColors.ink.withOpacity(0.1),
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
         child: Column(
@@ -327,7 +332,7 @@ class _VehicleDetailsPageState extends State<VehicleDetailsPage> {
           children: [
             Row(
               children: [
-                Icon(icon, color: Colors.grey[400], size: 18),
+                Icon(icon, color: AppColors.textMuted, size: 18),
                 const SizedBox(width: 8),
               ],
             ),
@@ -336,15 +341,15 @@ class _VehicleDetailsPageState extends State<VehicleDetailsPage> {
               children: [
                 Text(
                   value,
-                  style: const TextStyle(
-                    color: Colors.white,
+                  style: TextStyle(
+                    color: AppColors.text,
                     fontSize: 20,
                     fontWeight: FontWeight.bold,
                   ),
                 ),
                 Text(
                   label,
-                  style: TextStyle(color: Colors.grey[400], fontSize: 12),
+                  style: TextStyle(color: AppColors.textMuted, fontSize: 12),
                 ),
               ],
             ),
@@ -373,7 +378,7 @@ class _VehicleDetailsPageState extends State<VehicleDetailsPage> {
         }
       },
       child: GlassLiteContainer(
-        backgroundColor: AppColors.darkGreyBackground,
+        backgroundColor: AppColors.cardFill,
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
           child: Column(
@@ -386,8 +391,8 @@ class _VehicleDetailsPageState extends State<VehicleDetailsPage> {
                   Expanded(
                     child: Text(
                       title,
-                      style: const TextStyle(
-                        color: Colors.white,
+                      style: TextStyle(
+                        color: AppColors.text,
                         fontSize: 12,
                         fontWeight: FontWeight.w600,
                       ),
@@ -398,7 +403,7 @@ class _VehicleDetailsPageState extends State<VehicleDetailsPage> {
                   if (hasEdit)
                     Icon(
                       Icons.chevron_right,
-                      color: Colors.grey[600],
+                      color: AppColors.textMuted,
                       size: 16,
                     ),
                 ],
@@ -448,74 +453,6 @@ class _VehicleDetailsPageState extends State<VehicleDetailsPage> {
     );
   }
 
-  Widget _buildCallActionCard(BuildContext context) {
-    return GlassLiteContainer(
-      backgroundColor: AppColors.darkGreyBackground,
-      child: Padding(
-        padding: const EdgeInsets.all(12),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Row(
-              children: [
-                Icon(Icons.two_wheeler, color: Colors.grey[500], size: 18),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const Text(
-                        "Roadside Assist",
-                        style: TextStyle(
-                          color: Colors.white,
-                          fontSize: 13,
-                          fontWeight: FontWeight.bold,
-                        ),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                      Text(
-                        "Premium Plan",
-                        style: TextStyle(color: Colors.grey[500], fontSize: 10),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-            GestureDetector(
-              onTap: () {
-                CustomSnackBar.showInfo(context, "Feature not implemented yet");
-              },
-              child: GlassLiteContainer(
-                width: double.infinity,
-                padding: const EdgeInsets.symmetric(vertical: 8),
-                backgroundColor: AppColors.buttonBlue,
-                borderRadius: BorderRadius.circular(12),
-                child: const Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Icon(Icons.call, color: Colors.white, size: 14),
-                    SizedBox(width: 6),
-                    Text(
-                      "Tap to Call",
-                      style: TextStyle(
-                        color: Colors.white,
-                        fontSize: 12,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
   void _showUploadOptionsSheet(
     BuildContext context,
     String title,
@@ -528,15 +465,18 @@ class _VehicleDetailsPageState extends State<VehicleDetailsPage> {
       backgroundColor: Colors.transparent,
       isScrollControlled: true,
       builder: (context) {
-        return UploadDocumentSheet(
-          vehicle: widget.vehicle,
-          documentType: dbType,
-          typeName: title,
-          existingDocumentId: existingDocumentId,
-          oldFilePath: oldFilePath,
-          onUploadSuccess: () {
-            _fetchDocuments();
-          },
+        return SafeArea(
+          top: false,
+          child: UploadDocumentSheet(
+            vehicle: widget.vehicle,
+            documentType: dbType,
+            typeName: title,
+            existingDocumentId: existingDocumentId,
+            oldFilePath: oldFilePath,
+            onUploadSuccess: () {
+              _fetchDocuments();
+            },
+          ),
         );
       },
     );
@@ -561,106 +501,117 @@ class _VehicleDetailsPageState extends State<VehicleDetailsPage> {
       context: context,
       backgroundColor: Colors.transparent,
       builder: (context) {
-        return GlassLiteContainer(
-          borderRadius: const BorderRadius.only(
-            topLeft: Radius.circular(24),
-            topRight: Radius.circular(24),
-          ),
-          backgroundColor: AppColors.darkGreyBackground,
-          padding: const EdgeInsets.symmetric(vertical: 24, horizontal: 20),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Center(
-                child: Container(
-                  width: 40,
-                  height: 4,
-                  margin: const EdgeInsets.only(bottom: 20),
-                  decoration: BoxDecoration(
-                    color: Colors.white24,
-                    borderRadius: BorderRadius.circular(2),
+        return SafeArea(
+          top: false,
+          child: GlassLiteContainer(
+            borderRadius: const BorderRadius.only(
+              topLeft: Radius.circular(24),
+              topRight: Radius.circular(24),
+            ),
+            backgroundColor: AppColors.cardFill,
+            padding: const EdgeInsets.symmetric(vertical: 24, horizontal: 20),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Center(
+                  child: Container(
+                    width: 40,
+                    height: 4,
+                    margin: const EdgeInsets.only(bottom: 20),
+                    decoration: BoxDecoration(
+                      color: AppColors.ink.withValues(alpha: 0.24),
+                      borderRadius: BorderRadius.circular(2),
+                    ),
                   ),
                 ),
-              ),
-              Text(
-                title,
-                style: const TextStyle(
-                  color: Colors.white,
-                  fontSize: 20,
-                  fontWeight: FontWeight.bold,
+                Text(
+                  title,
+                  style: TextStyle(
+                    color: AppColors.text,
+                    fontSize: 20,
+                    fontWeight: FontWeight.bold,
+                  ),
+                  textAlign: TextAlign.center,
                 ),
-                textAlign: TextAlign.center,
-              ),
-              const SizedBox(height: 6),
-              Text(
-                originalFileName,
-                style: const TextStyle(color: Colors.white54, fontSize: 12),
-                textAlign: TextAlign.center,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-              ),
-              const SizedBox(height: 24),
-              ElevatedButton.icon(
-                onPressed: () {
-                  Navigator.pop(context);
-                  _viewDocument(title, publicUrl, mimeType);
-                },
-                icon: const Icon(Icons.visibility),
-                label: const Text('View Document'),
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: AppColors.buttonBlue,
-                  foregroundColor: Colors.white,
-                  padding: const EdgeInsets.symmetric(vertical: 14),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
+                const SizedBox(height: 6),
+                Text(
+                  originalFileName,
+                  style: TextStyle(
+                    color: AppColors.ink.withValues(alpha: 0.54),
+                    fontSize: 12,
+                  ),
+                  textAlign: TextAlign.center,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                const SizedBox(height: 24),
+                ElevatedButton.icon(
+                  onPressed: () {
+                    Navigator.pop(context);
+                    _viewDocument(title, publicUrl, mimeType);
+                  },
+                  icon: const Icon(Icons.visibility),
+                  label: const Text('View Document'),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: AppColors.buttonBlue,
+                    foregroundColor: AppColors.text,
+                    padding: const EdgeInsets.symmetric(vertical: 14),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
                   ),
                 ),
-              ),
-              const SizedBox(height: 12),
-              OutlinedButton.icon(
-                onPressed: () async {
-                  Navigator.pop(context);
-                  _showUploadOptionsSheet(
-                    context,
-                    title,
-                    dbType,
-                    existingDocumentId: documentId,
-                    oldFilePath: filePath,
-                  );
-                },
-                icon: const Icon(Icons.edit_document),
-                label: const Text('Replace / Edit File'),
-                style: OutlinedButton.styleFrom(
-                  foregroundColor: Colors.white,
-                  side: const BorderSide(color: Colors.white30),
-                  padding: const EdgeInsets.symmetric(vertical: 14),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
+                const SizedBox(height: 12),
+                OutlinedButton.icon(
+                  onPressed: () async {
+                    Navigator.pop(context);
+                    _showUploadOptionsSheet(
+                      context,
+                      title,
+                      dbType,
+                      existingDocumentId: documentId,
+                      oldFilePath: filePath,
+                    );
+                  },
+                  icon: const Icon(Icons.edit_document),
+                  label: const Text('Replace / Edit File'),
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: AppColors.text,
+                    side: BorderSide(
+                      color: AppColors.ink.withValues(alpha: 0.3),
+                    ),
+                    padding: const EdgeInsets.symmetric(vertical: 14),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
                   ),
                 ),
-              ),
-              const SizedBox(height: 12),
-              OutlinedButton.icon(
-                onPressed: () {
-                  Navigator.pop(context);
-                  _confirmDeleteDocument(title, documentId, filePath);
-                },
-                icon: const Icon(Icons.delete_forever, color: Colors.redAccent),
-                label: const Text(
-                  'Delete Document',
-                  style: TextStyle(color: Colors.redAccent),
-                ),
-                style: OutlinedButton.styleFrom(
-                  foregroundColor: Colors.redAccent,
-                  side: BorderSide(color: Colors.redAccent.withOpacity(0.3)),
-                  padding: const EdgeInsets.symmetric(vertical: 14),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
+                const SizedBox(height: 12),
+                OutlinedButton.icon(
+                  onPressed: () {
+                    Navigator.pop(context);
+                    _confirmDeleteDocument(title, documentId, filePath);
+                  },
+                  icon: const Icon(
+                    Icons.delete_forever,
+                    color: Colors.redAccent,
+                  ),
+                  label: const Text(
+                    'Delete Document',
+                    style: TextStyle(color: Colors.redAccent),
+                  ),
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: Colors.redAccent,
+                    side: BorderSide(color: Colors.redAccent.withOpacity(0.3)),
+                    padding: const EdgeInsets.symmetric(vertical: 14),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
                   ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         );
       },
@@ -697,17 +648,13 @@ class _VehicleDetailsPageState extends State<VehicleDetailsPage> {
                       url,
                       loadingBuilder: (context, child, loadingProgress) {
                         if (loadingProgress == null) return child;
-                        return const Center(
-                          child: CircularProgressIndicator(
-                            color: AppColors.buttonBlue,
-                          ),
-                        );
+                        return const Center(child: StarLoader());
                       },
                       errorBuilder: (context, error, stackTrace) {
                         return Container(
                           padding: const EdgeInsets.all(20),
-                          color: AppColors.darkGreyBackground,
-                          child: const Column(
+                          color: AppColors.cardFill,
+                          child: Column(
                             mainAxisSize: MainAxisSize.min,
                             children: [
                               Icon(
@@ -718,7 +665,7 @@ class _VehicleDetailsPageState extends State<VehicleDetailsPage> {
                               SizedBox(height: 8),
                               Text(
                                 'Error loading image',
-                                style: TextStyle(color: Colors.white),
+                                style: TextStyle(color: AppColors.text),
                               ),
                             ],
                           ),
@@ -731,11 +678,7 @@ class _VehicleDetailsPageState extends State<VehicleDetailsPage> {
                   top: 20,
                   right: 20,
                   child: IconButton(
-                    icon: const Icon(
-                      Icons.close,
-                      color: Colors.white,
-                      size: 30,
-                    ),
+                    icon: Icon(Icons.close, color: AppColors.text, size: 30),
                     onPressed: () => Navigator.pop(context),
                   ),
                 ),
@@ -749,7 +692,7 @@ class _VehicleDetailsPageState extends State<VehicleDetailsPage> {
         context: context,
         builder: (context) {
           return Dialog(
-            backgroundColor: const Color(0xFF13151A),
+            backgroundColor: AppColors.background,
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(20),
             ),
@@ -766,16 +709,19 @@ class _VehicleDetailsPageState extends State<VehicleDetailsPage> {
                   const SizedBox(height: 16),
                   Text(
                     title,
-                    style: const TextStyle(
-                      color: Colors.white,
+                    style: TextStyle(
+                      color: AppColors.text,
                       fontSize: 18,
                       fontWeight: FontWeight.bold,
                     ),
                   ),
                   const SizedBox(height: 8),
-                  const Text(
+                  Text(
                     'This is a PDF/Non-Image document. Would you like to view it inside a web browser?',
-                    style: TextStyle(color: Colors.white60, fontSize: 13),
+                    style: TextStyle(
+                      color: AppColors.ink.withValues(alpha: 0.6),
+                      fontSize: 13,
+                    ),
                     textAlign: TextAlign.center,
                   ),
                   const SizedBox(height: 24),
@@ -784,9 +730,11 @@ class _VehicleDetailsPageState extends State<VehicleDetailsPage> {
                       Expanded(
                         child: TextButton(
                           onPressed: () => Navigator.pop(context),
-                          child: const Text(
+                          child: Text(
                             'Cancel',
-                            style: TextStyle(color: Colors.white60),
+                            style: TextStyle(
+                              color: AppColors.ink.withValues(alpha: 0.6),
+                            ),
                           ),
                         ),
                       ),
@@ -884,7 +832,7 @@ class _PdfWebViewPageState extends State<_PdfWebViewPage> {
     _controller =
         WebViewController()
           ..setJavaScriptMode(JavaScriptMode.unrestricted)
-          ..setBackgroundColor(const Color(0xFF0F1115))
+          ..setBackgroundColor(AppColors.darkBackground)
           ..setNavigationDelegate(
             NavigationDelegate(
               onPageStarted: (String url) {
@@ -905,29 +853,25 @@ class _PdfWebViewPageState extends State<_PdfWebViewPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFF0F1115),
+      backgroundColor: AppColors.darkBackground,
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         elevation: 0,
         title: Text(
           widget.title,
-          style: const TextStyle(color: Colors.white, fontSize: 18),
+          style: TextStyle(color: AppColors.text, fontSize: 18),
         ),
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back, color: Colors.white),
+          icon: Icon(Icons.arrow_back, color: AppColors.text),
           onPressed: () => Navigator.pop(context),
         ),
       ),
       body: Stack(
         children: [
           WebViewWidget(controller: _controller),
-          if (_isLoading)
-            const Center(
-              child: CircularProgressIndicator(color: AppColors.buttonBlue),
-            ),
+          if (_isLoading) const Center(child: StarLoader()),
         ],
       ),
     );
   }
 }
-

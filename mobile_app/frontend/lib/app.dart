@@ -1,4 +1,10 @@
+import 'package:vehnway/Pages/insights/leaderboard_section.dart';
+import 'package:vehnway/Pages/bazaar/bazaar_page.dart';
+import 'package:vehnway/Widgets/brand/sub_page.dart';
+import 'package:vehnway/Pages/crews/crew_page.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:vehnway/core/theme/theme_controller.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:vehnway/core/constants/app_gradients.dart';
 import 'package:vehnway/Pages/onboarding/onboarding_page.dart';
@@ -17,6 +23,8 @@ import 'package:vehnway/Pages/onboarding/offline_page.dart';
 import 'package:vehnway/Pages/auth/signup_page.dart';
 import 'package:vehnway/Pages/auth/email_verification_page.dart';
 import 'package:vehnway/Pages/drive/imu_collector_screen.dart';
+import 'package:vehnway/Pages/drive/trip_pip_view.dart';
+import 'package:vehnway/services/pip_service.dart';
 import 'package:vehnway/Pages/auth/user_details_page.dart';
 import 'package:vehnway/Pages/vehicle/vehicle_details.dart';
 import 'package:vehnway/Providers/connectivity_provider.dart';
@@ -30,38 +38,36 @@ class App extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    return ValueListenableBuilder<bool>(
+      valueListenable: ThemeController.light,
+      builder: (context, _, __) => _app(),
+    );
+  }
+
+  Widget _app() {
     return MaterialApp(
       title: 'vehnWay',
       debugShowCheckedModeBanner: false,
-      theme: ThemeData(
-        primarySwatch: Colors.deepPurple,
-        primaryColor: AppColors.primary,
-
-        // primaryColor: Colors.deepPurple,
-        useMaterial3: true,
-        textTheme: GoogleFonts.outfitTextTheme(),
-        colorScheme: ColorScheme.fromSeed(
-          seedColor: AppColors.primary,
-          brightness: Brightness.light,
-          background: AppColors.background,
-        ),
-        cardTheme: CardThemeData(
-          elevation: 2,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(12),
-          ),
-        ),
-        elevatedButtonTheme: ElevatedButtonThemeData(
-          style: ElevatedButton.styleFrom(
-            backgroundColor: Colors.deepPurple[600],
-            foregroundColor: Colors.white,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(8),
+      theme: _buildTheme(),
+      builder:
+          (context, child) => AnnotatedRegion<SystemUiOverlayStyle>(
+            value:
+                AppColors.isLight
+                    ? SystemUiOverlayStyle.dark
+                    : SystemUiOverlayStyle.light,
+            child: ValueListenableBuilder<bool>(
+              valueListenable: PipService.inPip,
+              // The app stays underneath, untouched, while the window shows.
+              builder:
+                  (context, inPip, app) => Stack(
+                    children: [
+                      Offstage(offstage: inPip, child: app),
+                      if (inPip) const Positioned.fill(child: TripPipView()),
+                    ],
+                  ),
+              child: ConnectivityWrapper(child: child!),
             ),
           ),
-        ),
-      ),
-      builder: (context, child) => ConnectivityWrapper(child: child!),
       onGenerateRoute: (settings) {
         switch (settings.name) {
           case "/splash":
@@ -87,6 +93,16 @@ class App extends StatelessWidget {
             return PageTransitions.slideFromBottom(
               ImuCollector(useCamera: useCamera),
             );
+          case "/bazaar":
+            return PageTransitions.slideFromRight(
+              const SubPage(title: 'Bazaar', child: BazaarPage()),
+            );
+          case "/leaderboard":
+            return PageTransitions.slideFromRight(
+              const SubPage(title: 'Leaderboard', child: LeaderboardSection()),
+            );
+          case "/crew":
+            return PageTransitions.slideFromRight(const CrewPage());
           case "/garage":
             return PageTransitions.scaleFade(GaragePage());
           case "/vehicle-details":
@@ -129,6 +145,139 @@ class App extends StatelessWidget {
       initialRoute: "/splash",
     );
   }
+}
+
+TextTheme _textTheme(TextTheme base) {
+  // Body copy in Inter; headings in Ledger, matching vehnicate.com.
+  final body = GoogleFonts.interTextTheme(
+    base,
+  ).apply(bodyColor: AppColors.textBody, displayColor: AppColors.text);
+  final head = GoogleFonts.ledgerTextTheme(
+    base,
+  ).apply(bodyColor: AppColors.text, displayColor: AppColors.text);
+  return body.copyWith(
+    displayLarge: head.displayLarge,
+    displayMedium: head.displayMedium,
+    displaySmall: head.displaySmall,
+    headlineLarge: head.headlineLarge,
+    headlineMedium: head.headlineMedium,
+    headlineSmall: head.headlineSmall,
+    titleLarge: head.titleLarge,
+  );
+}
+
+ThemeData _buildTheme() {
+  final light = AppColors.isLight;
+  final base = ThemeData(
+    brightness: light ? Brightness.light : Brightness.dark,
+    useMaterial3: true,
+  );
+  final pill = RoundedRectangleBorder(borderRadius: BorderRadius.circular(999));
+  OutlineInputBorder field(Color c) => OutlineInputBorder(
+    borderRadius: BorderRadius.circular(14),
+    borderSide: BorderSide(color: c),
+  );
+  return base.copyWith(
+    primaryColor: AppColors.primary,
+    scaffoldBackgroundColor: AppColors.darkBackground,
+    canvasColor: AppColors.darkBackground,
+    textTheme: _textTheme(base.textTheme),
+    colorScheme: (light ? ColorScheme.light : ColorScheme.dark)(
+      primary: AppColors.heroTeal,
+      onPrimary: Colors.white,
+      secondary: AppColors.heroBlue,
+      onSecondary: Colors.white,
+      surface: AppColors.background,
+      onSurface: AppColors.text,
+      error: AppColors.error,
+    ),
+    appBarTheme: AppBarTheme(
+      systemOverlayStyle:
+          light ? SystemUiOverlayStyle.dark : SystemUiOverlayStyle.light,
+      foregroundColor: AppColors.text,
+    ),
+    dividerColor: AppColors.border,
+    dividerTheme: DividerThemeData(color: AppColors.border, thickness: 1),
+    cardTheme: CardThemeData(
+      color: AppColors.cardFill,
+      elevation: 0,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(18),
+        side: BorderSide(color: AppColors.cardBorder),
+      ),
+    ),
+    dialogTheme: DialogThemeData(
+      backgroundColor: AppColors.background,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(20),
+        side: BorderSide(color: AppColors.border),
+      ),
+    ),
+    bottomSheetTheme: BottomSheetThemeData(
+      backgroundColor: AppColors.background,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+    ),
+    elevatedButtonTheme: ElevatedButtonThemeData(
+      style: ElevatedButton.styleFrom(
+        backgroundColor: AppColors.brandTeal,
+        foregroundColor: Colors.white,
+        elevation: 0,
+        shape: pill,
+        textStyle: GoogleFonts.inter(fontWeight: FontWeight.w600),
+      ),
+    ),
+    filledButtonTheme: FilledButtonThemeData(
+      style: FilledButton.styleFrom(
+        backgroundColor: AppColors.brandTeal,
+        foregroundColor: Colors.white,
+        shape: pill,
+      ),
+    ),
+    outlinedButtonTheme: OutlinedButtonThemeData(
+      style: OutlinedButton.styleFrom(
+        foregroundColor: AppColors.text,
+        side: BorderSide(color: AppColors.borderStrong),
+        shape: pill,
+      ),
+    ),
+    textButtonTheme: TextButtonThemeData(
+      style: TextButton.styleFrom(foregroundColor: AppColors.heroTeal),
+    ),
+    floatingActionButtonTheme: const FloatingActionButtonThemeData(
+      backgroundColor: AppColors.brandTeal,
+      foregroundColor: Colors.white,
+      shape: StadiumBorder(),
+    ),
+    inputDecorationTheme: InputDecorationTheme(
+      filled: true,
+      fillColor: AppColors.cardFill,
+      hintStyle: TextStyle(color: AppColors.textMuted),
+      labelStyle: TextStyle(color: AppColors.textMuted),
+      border: field(AppColors.border),
+      enabledBorder: field(AppColors.border),
+      focusedBorder: field(AppColors.brandTealSoft),
+      errorBorder: field(AppColors.error),
+    ),
+    progressIndicatorTheme: const ProgressIndicatorThemeData(
+      color: AppColors.heroTeal,
+    ),
+    snackBarTheme: SnackBarThemeData(
+      backgroundColor: AppColors.background,
+      contentTextStyle: GoogleFonts.inter(color: AppColors.text),
+      behavior: SnackBarBehavior.floating,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(14),
+        side: BorderSide(color: AppColors.border),
+      ),
+    ),
+    textSelectionTheme: const TextSelectionThemeData(
+      cursorColor: AppColors.brandTealSoft,
+      selectionColor: Color(0x660A7791),
+      selectionHandleColor: AppColors.brandTealSoft,
+    ),
+  );
 }
 
 // ─── Connectivity Wrapper ─────────────────────────────────────────────────────

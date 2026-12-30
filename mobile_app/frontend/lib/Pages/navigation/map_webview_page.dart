@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:vehnway/Widgets/star_loader.dart';
+import 'package:vehnway/core/constants/app_gradients.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 
 class MapWebviewScreen extends StatefulWidget {
@@ -51,15 +53,15 @@ class _MapWebviewScreenState extends State<MapWebviewScreen> {
         child: Stack(
           children: [
             WebViewWidget(controller: _controller),
-            if (_isLoading) const Center(child: CircularProgressIndicator()),
+            if (_isLoading) const Center(child: StarLoader()),
             // Custom back button to handle both webview history and flutter navigation
             Positioned(
               top: 10,
               left: 10,
               child: IconButton(
-                icon: const Icon(
+                icon: Icon(
                   Icons.arrow_back_ios_new_rounded,
-                  color: Colors.white,
+                  color: AppColors.text,
                 ),
                 onPressed: () async {
                   if (await _controller.canGoBack()) {

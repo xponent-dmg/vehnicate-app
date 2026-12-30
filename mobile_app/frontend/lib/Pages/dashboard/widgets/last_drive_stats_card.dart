@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:vehnway/Widgets/star_loader.dart';
 import 'package:provider/provider.dart';
 import 'package:intl/intl.dart';
 import 'package:vehnway/utils/ist_date_time.dart';
 import 'package:vehnway/Providers/vehicle_provider.dart';
 import 'package:vehnway/Widgets/glass_lite_container.dart';
+import 'package:vehnway/Widgets/brand/brand.dart';
 import 'package:vehnway/core/constants/app_gradients.dart';
 
 class LastDriveStatsCard extends StatelessWidget {
@@ -19,10 +21,7 @@ class LastDriveStatsCard extends StatelessWidget {
         hasBorder: false,
         backgroundColor: AppColors.background,
         padding: const EdgeInsets.all(20),
-        child: const SizedBox(
-          height: 120,
-          child: Center(child: CircularProgressIndicator(color: Colors.white)),
-        ),
+        child: const SizedBox(height: 120, child: Center(child: StarLoader())),
       );
     }
 
@@ -31,17 +30,24 @@ class LastDriveStatsCard extends StatelessWidget {
         hasBorder: false,
         backgroundColor: AppColors.background,
         padding: const EdgeInsets.all(20),
-        child: const SizedBox(
+        child: SizedBox(
           height: 120,
           child: Center(
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                Icon(Icons.route_rounded, color: Colors.white54, size: 30),
+                Icon(
+                  Icons.route_rounded,
+                  color: AppColors.ink.withValues(alpha: 0.54),
+                  size: 30,
+                ),
                 SizedBox(height: 10),
                 Text(
                   "Start a drive to see your analytics",
-                  style: TextStyle(color: Colors.white70, fontSize: 14),
+                  style: TextStyle(
+                    color: AppColors.ink.withValues(alpha: 0.7),
+                    fontSize: 14,
+                  ),
                   textAlign: TextAlign.center,
                 ),
               ],
@@ -75,41 +81,32 @@ class LastDriveStatsCard extends StatelessWidget {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              const Text(
-                "Last Drive",
-                style: TextStyle(
-                  color: Colors.white,
-                  fontSize: 18,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
+              Text("Last drive", style: BrandText.display(size: 20)),
               Container(
                 padding: const EdgeInsets.symmetric(
                   horizontal: 10,
                   vertical: 4,
                 ),
                 decoration: BoxDecoration(
-                  color: Theme.of(context).primaryColor.withOpacity(0.15),
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(
-                    color: Theme.of(context).primaryColor.withOpacity(0.3),
-                  ),
+                  color: AppColors.brandTeal.withValues(alpha: 0.14),
+                  borderRadius: BorderRadius.circular(999),
+                  border: Border.all(color: AppColors.cardBorder),
                 ),
                 child: Text(
                   formattedDuration,
-                  style: TextStyle(
-                    color: Theme.of(context).primaryColor,
-                    fontWeight: FontWeight.bold,
+                  style: const TextStyle(
+                    color: AppColors.heroMist,
                     fontSize: 12,
+                    fontWeight: FontWeight.w600,
                   ),
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 6),
+          const SizedBox(height: 10),
           Text(
             formattedDate,
-            style: const TextStyle(color: Colors.white54, fontSize: 12),
+            style: TextStyle(color: AppColors.textMuted, fontSize: 13),
           ),
           const SizedBox(height: 18),
           Row(
@@ -119,7 +116,7 @@ class LastDriveStatsCard extends StatelessWidget {
                   label: "Liq Ellar",
                   value: liquidEllar.toString(),
                   icon: Icons.water_drop,
-                  iconColor: const Color(0xFF38BDF8),
+                  iconColor: const Color(0xFF6FBBCD),
                 ),
               ),
               const SizedBox(width: 12),
@@ -128,7 +125,7 @@ class LastDriveStatsCard extends StatelessWidget {
                   label: "Frozen Ellar",
                   value: frozenEllar.toString(),
                   icon: Icons.ac_unit,
-                  iconColor: const Color(0xFFFFB0B0),
+                  iconColor: const Color(0xFF3FB0C9),
                 ),
               ),
             ],
@@ -150,7 +147,7 @@ class LastDriveStatsCard extends StatelessWidget {
                   label: "Distance",
                   value: "${distance.toStringAsFixed(1)} km",
                   icon: Icons.directions_run_rounded,
-                  iconColor: const Color(0xFF34D399),
+                  iconColor: const Color(0xFF74DDA6),
                 ),
               ),
             ],
@@ -179,17 +176,17 @@ class _NewStatItem extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
       decoration: BoxDecoration(
-        color: Colors.white.withOpacity(0.04),
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: Colors.white.withOpacity(0.08)),
+        color: Colors.black.withValues(alpha: 0.35),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: AppColors.border),
       ),
       child: Row(
         children: [
           Container(
             padding: const EdgeInsets.all(8),
             decoration: BoxDecoration(
-              color: iconColor.withOpacity(0.12),
-              shape: BoxShape.circle,
+              color: iconColor.withValues(alpha: 0.16),
+              borderRadius: BorderRadius.circular(10),
             ),
             child: Icon(icon, color: iconColor, size: 20),
           ),
@@ -200,18 +197,14 @@ class _NewStatItem extends StatelessWidget {
               children: [
                 Text(
                   label,
-                  style: const TextStyle(color: Colors.white54, fontSize: 12),
+                  style: TextStyle(color: AppColors.textMuted, fontSize: 12),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                 ),
                 const SizedBox(height: 4),
                 Text(
                   value,
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontSize: 16,
-                    fontWeight: FontWeight.bold,
-                  ),
+                  style: BrandText.metric(size: 20),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                 ),

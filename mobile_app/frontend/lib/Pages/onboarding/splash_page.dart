@@ -2,7 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter_native_splash/flutter_native_splash.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:vehnway/Pages/profile/constants/profile_constants.dart';
+import 'package:google_fonts/google_fonts.dart';
+import 'package:vehnway/services/start_drive_widget.dart';
 
 class SplashPage extends StatefulWidget {
   const SplashPage({super.key});
@@ -13,68 +14,43 @@ class SplashPage extends StatefulWidget {
 class _SplashPageState extends State<SplashPage>
     with SingleTickerProviderStateMixin {
   static const String _prefsOnboardingSeenKey = 'onboarding_seen';
-  late AnimationController _controller;
-  late Animation<double> _animation;
-  late Animation<double> _logoScale;
-  late Animation<double> _logoOpacity;
-  late Animation<Offset> _textOffset;
-  late Animation<double> _textOpacity;
-  bool _showFinalText = false;
+  late final AnimationController _controller;
   bool _navigated = false;
   bool _animationCompleted = false;
+
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      FlutterNativeSplash.remove();
-      Future<void>.delayed(const Duration(milliseconds: 100), () {
-        if (mounted) {
-          _controller.forward();
-        }
-      });
-    });
     _controller = AnimationController(
-      duration: Duration(milliseconds: 1500),
+      duration: const Duration(milliseconds: 3600),
       vsync: this,
-    );
-    _animation = Tween<double>(begin: 0, end: 1).animate(
-      CurvedAnimation(parent: _controller, curve: Curves.easeInOut),
     )..addStatusListener((status) {
       if (status == AnimationStatus.completed) {
-        setState(() {
-          _showFinalText = true;
-        });
         _animationCompleted = true;
         _tryNavigate();
       }
     });
-    _logoScale = Tween<double>(begin: 0.78, end: 1).animate(
-      CurvedAnimation(
-        parent: _controller,
-        curve: const Interval(0, 0.6, curve: Curves.easeOutBack),
-      ),
-    );
-    _logoOpacity = Tween<double>(begin: 0, end: 1).animate(
-      CurvedAnimation(
-        parent: _controller,
-        curve: const Interval(0, 0.35, curve: Curves.easeOut),
-      ),
-    );
-    _textOffset = Tween<Offset>(
-      begin: const Offset(0, 0.35),
-      end: Offset.zero,
-    ).animate(
-      CurvedAnimation(
-        parent: _controller,
-        curve: const Interval(0.25, 0.75, curve: Curves.easeOut),
-      ),
-    );
-    _textOpacity = Tween<double>(begin: 0, end: 1).animate(
-      CurvedAnimation(
-        parent: _controller,
-        curve: const Interval(0.25, 0.55, curve: Curves.easeOut),
-      ),
-    );
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      FlutterNativeSplash.remove();
+      // Opened from the home screen widget: go straight to the drive.
+      if (StartDriveWidget.requested.value) {
+        _decideNextRoute(wait: Duration.zero);
+        return;
+      }
+      // Make sure the serif face is ready so the first frame isn't a fallback.
+      GoogleFonts.pendingFonts([GoogleFonts.tinos()])
+          .timeout(const Duration(seconds: 2), onTimeout: () => const [])
+          .catchError((_) => const <void>[])
+          .whenComplete(() {
+            if (mounted) _controller.forward();
+          });
+    });
+  }
+
+  /// Value of [_controller] remapped to [begin]..[end] with [curve].
+  double _phase(double begin, double end, [Curve curve = Curves.easeInOut]) {
+    final t = ((_controller.value - begin) / (end - begin)).clamp(0.0, 1.0);
+    return curve.transform(t);
   }
 
   void _tryNavigate() {
@@ -82,8 +58,10 @@ class _SplashPageState extends State<SplashPage>
     _decideNextRoute();
   }
 
-  Future<void> _decideNextRoute() async {
-    await Future.delayed(const Duration(milliseconds: 500));
+  Future<void> _decideNextRoute({
+    Duration wait = const Duration(milliseconds: 500),
+  }) async {
+    await Future.delayed(wait);
     if (!mounted || _navigated) return;
 
     final prefs = await SharedPreferences.getInstance();
@@ -110,67 +88,61 @@ class _SplashPageState extends State<SplashPage>
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: Container(
-        decoration: BoxDecoration(
-          // gradient: LinearGradient(
-          //   colors: [const Color(0xFF000000), const Color(0xFF32055C), const Color(0xFFBE326C)],
-          //   begin: Alignment.topCenter,
-          //   end: Alignment.bottomCenter,
-          // ),
-          gradient: ProfileConstants.gradient,
-        ),
-        child: Center(
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center, // center vertically
-            children: [
-              FadeTransition(
-                opacity: _logoOpacity,
-                child: ScaleTransition(
-                  scale: _logoScale,
-                  child: Image.asset(
-                    'assets/images/vehnway_logo.png',
-                    width: 150,
-                    height: 150,
-                    fit: BoxFit.contain,
+      backgroundColor: Colors.black,
+      body: Center(
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 28),
+          child: AnimatedBuilder(
+            animation: _controller,
+            builder: (context, _) {
+              // 0–1.0s full words, 1.0–2.2s pieces collapse, then the
+              // merged word settles in (same timing as the web intro).
+              final collapse = _phase(0.28, 0.61, Curves.easeInOutCubic);
+              final fade = _phase(0.28, 0.58, Curves.easeOut);
+              final settle = _phase(0.61, 0.80, Curves.easeOutCubic);
+              // Tinos is metric-compatible with Times New Roman (web intro).
+              final style = GoogleFonts.tinos(
+                fontSize: 32,
+                height: 1,
+                color: Colors.white,
+              );
+
+              Widget piece(String text) => ClipRect(
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  widthFactor: 1 - collapse,
+                  child: Opacity(
+                    opacity: 1 - fade,
+                    child: Text(text, style: style),
                   ),
                 ),
-              ),
-              SizedBox(height: 20), // spacing between image and text
-              FadeTransition(
-                opacity: _textOpacity,
-                child: SlideTransition(
-                  position: _textOffset,
-                  child: AnimatedBuilder(
-                    animation: _animation,
-                    builder: (context, child) {
-                      return Text(
-                        _showFinalText ? "vehnicate" : "vehicles+communicate",
-                        style: TextStyle(
-                          color: Colors.white,
-                          fontSize: 24,
-                          fontWeight: FontWeight.bold,
-                          letterSpacing:
-                              Tween<double>(
-                                begin: 0,
-                                end: -1,
-                              ).animate(_animation).value,
-                        ),
-                      );
-                    },
+              );
+
+              if (settle > 0) {
+                return Opacity(
+                  opacity: settle,
+                  child: Transform.scale(
+                    scale: 0.96 + 0.04 * settle,
+                    child: Text('vehnicate', style: style),
                   ),
+                );
+              }
+              return FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.baseline,
+                  textBaseline: TextBaseline.alphabetic,
+                  children: [
+                    Text('veh', style: style),
+                    piece('icles'),
+                    piece(' + '),
+                    piece('commu'),
+                    Text('nicate', style: style),
+                  ],
                 ),
-              ),
-              Transform.translate(
-                offset: Offset(0, MediaQuery.of(context).size.height / 3),
-                child: Text(
-                  "vehnicate@2026",
-                  style: TextStyle(
-                    color: const Color.fromARGB(255, 255, 255, 255),
-                    fontSize: 14,
-                  ),
-                ),
-              ),
-            ],
+              );
+            },
           ),
         ),
       ),

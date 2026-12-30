@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:vehnway/Widgets/star_loader.dart';
 import 'glass_lite_container.dart';
 import 'package:vehnway/core/constants/app_gradients.dart';
 
@@ -87,7 +88,7 @@ class FormOverlay {
                               Text(
                                 title,
                                 style: TextStyle(
-                                  color: Colors.white,
+                                  color: AppColors.text,
                                   fontSize: 24,
                                   fontWeight: FontWeight.bold,
                                 ),
@@ -96,7 +97,7 @@ class FormOverlay {
                                 IconButton(
                                   icon: Icon(
                                     Icons.close,
-                                    color: Colors.white70,
+                                    color: AppColors.ink.withValues(alpha: 0.7),
                                   ),
                                   onPressed:
                                       () => Navigator.of(buildContext).pop(),
@@ -205,21 +206,11 @@ class FormOverlay {
                               ),
                               child:
                                   isSubmitting
-                                      ? SizedBox(
-                                        height: 20,
-                                        width: 20,
-                                        child: CircularProgressIndicator(
-                                          strokeWidth: 2,
-                                          valueColor:
-                                              AlwaysStoppedAnimation<Color>(
-                                                Colors.white,
-                                              ),
-                                        ),
-                                      )
+                                      ? StarLoader.small(color: AppColors.text)
                                       : Text(
                                         submitButtonText,
                                         style: TextStyle(
-                                          color: Colors.white,
+                                          color: AppColors.text,
                                           fontSize: 16,
                                           fontWeight: FontWeight.bold,
                                         ),
@@ -280,7 +271,7 @@ class FormOverlay {
         Text(
           label + (isRequired ? ' *' : ''),
           style: TextStyle(
-            color: Colors.white70,
+            color: AppColors.ink.withValues(alpha: 0.7),
             fontSize: 14,
             fontWeight: FontWeight.w500,
           ),
@@ -290,10 +281,10 @@ class FormOverlay {
           controller: controller,
           obscureText: obscureText,
           textInputAction: textInputAction,
-          style: TextStyle(color: Colors.white),
+          style: TextStyle(color: AppColors.text),
           decoration: InputDecoration(
             hintText: hint,
-            hintStyle: TextStyle(color: Colors.white38),
+            hintStyle: TextStyle(color: AppColors.ink.withValues(alpha: 0.38)),
             prefixIcon: Icon(
               icon,
               color: Theme.of(context).primaryColor,
@@ -306,7 +297,7 @@ class FormOverlay {
                         obscureText
                             ? Icons.visibility
                             : Icons.visibility_off_rounded,
-                        color: Colors.white70,
+                        color: AppColors.ink.withValues(alpha: 0.7),
                       ),
                       onPressed: onTogglePassword,
                     )
@@ -369,7 +360,7 @@ class FormOverlay {
         Text(
           label + (isRequired ? ' *' : ''),
           style: TextStyle(
-            color: Colors.white70,
+            color: AppColors.ink.withValues(alpha: 0.7),
             fontSize: 14,
             fontWeight: FontWeight.w500,
           ),
@@ -377,10 +368,10 @@ class FormOverlay {
         SizedBox(height: 8),
         TextFormField(
           controller: controller,
-          style: TextStyle(color: Colors.white),
+          style: TextStyle(color: AppColors.text),
           decoration: InputDecoration(
             hintText: hint,
-            hintStyle: TextStyle(color: Colors.white38),
+            hintStyle: TextStyle(color: AppColors.ink.withValues(alpha: 0.38)),
             prefixIcon: Icon(
               icon,
               color: Theme.of(context).primaryColor,

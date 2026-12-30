@@ -1,4 +1,9 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart' show appFlavor;
+import 'package:flutter_foreground_task/flutter_foreground_task.dart';
+import 'package:vehnway/Widgets/custom_snackbar.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:vehnway/Widgets/glass_lite_container.dart';
 import 'package:vehnway/core/constants/app_gradients.dart';
@@ -12,14 +17,14 @@ class PermissionsPage extends StatelessWidget {
       body: Container(
         width: double.infinity,
         height: double.infinity,
-        decoration: const BoxDecoration(
+        decoration: BoxDecoration(
           gradient: LinearGradient(
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
             colors: [
               AppColors.deepBlueBackground,
-              Color(0xFF16213e),
-              Color(0xFF0f3460),
+              Color(0xFF03080B),
+              Color(0xFF06202A),
             ],
           ),
         ),
@@ -35,7 +40,14 @@ class PermissionsPage extends StatelessWidget {
 }
 
 class PermissionsWidget extends StatefulWidget {
-  const PermissionsWidget({super.key, this.compact = false});
+  const PermissionsWidget({
+    super.key,
+    this.compact = false,
+    this.hideWhenGranted = false,
+  });
+
+  /// Home: show nothing once every permission is granted.
+  final bool hideWhenGranted;
 
   final bool compact;
 
@@ -43,14 +55,29 @@ class PermissionsWidget extends StatefulWidget {
   State<PermissionsWidget> createState() => _PermissionsWidgetState();
 }
 
-class _PermissionsWidgetState extends State<PermissionsWidget> {
+class _PermissionsWidgetState extends State<PermissionsWidget>
+    with WidgetsBindingObserver {
   late final List<_PermissionTileData> _permissions;
+  bool _checked = false;
 
   @override
   void initState() {
     super.initState();
     _permissions = _buildPermissionList();
     _refreshStatuses();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  // Coming back from the phone's settings: show what changed there.
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) _refreshStatuses();
   }
 
   List<_PermissionTileData> _buildPermissionList() {
@@ -67,6 +94,27 @@ class _PermissionsWidgetState extends State<PermissionsWidget> {
         icon: Icons.camera_alt_outlined,
         permission: Permission.camera,
       ),
+      if (Platform.isAndroid)
+        _PermissionTileData(
+          title: 'Run in the background',
+          subtitle:
+              'Stops the phone from pausing a trip to save battery. Tap Allow '
+              'when asked.',
+          icon: Icons.battery_charging_full_rounded,
+          permission: Permission.ignoreBatteryOptimizations,
+          request: () async {
+            if (appFlavor == 'prod') {
+              // Play limits the one-tap prompt's permission, so the store
+              // build opens the battery settings list.
+              await FlutterForegroundTask.openIgnoreBatteryOptimizationSettings();
+            } else {
+              // Android's own "Allow vehnWay to always run in the
+              // background?" popup: one tap, nothing to find in a list.
+              await FlutterForegroundTask.requestIgnoreBatteryOptimization();
+            }
+            return Permission.ignoreBatteryOptimizations.status;
+          },
+        ),
     ];
     return items;
   }
@@ -75,6 +123,7 @@ class _PermissionsWidgetState extends State<PermissionsWidget> {
     for (final item in _permissions) {
       item.status = await item.permission.status;
     }
+    _checked = true;
 
     if (mounted) {
       setState(() {});
@@ -82,23 +131,17 @@ class _PermissionsWidgetState extends State<PermissionsWidget> {
   }
 
   Future<void> _requestOne(_PermissionTileData item) async {
-    final status = await item.permission.request();
+    final status = await (item.request?.call() ?? item.permission.request());
     item.status = status;
 
     if (mounted) {
       setState(() {});
       if (status.isPermanentlyDenied || status.isRestricted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              '"${item.title}" is blocked. Please enable it in app settings.',
-            ),
-            action: SnackBarAction(
-              label: 'Open Settings',
-              onPressed: openAppSettings,
-            ),
-          ),
+        CustomSnackBar.showWarning(
+          context,
+          '"${item.title}" is blocked. Turn it on in your phone settings.',
         );
+        openAppSettings();
       }
     }
   }
@@ -119,11 +162,14 @@ class _PermissionsWidgetState extends State<PermissionsWidget> {
         _permissions
             .where((p) => p.status.isGranted || p.status.isLimited)
             .length;
+    if (widget.hideWhenGranted &&
+        (!_checked || grantedCount == _permissions.length)) {
+      return const SizedBox.shrink();
+    }
 
     return GlassLiteContainer(
       hasBorder: false,
       backgroundColor: AppColors.background,
-      height: widget.compact ? 160 : null,
       padding:
           widget.compact
               ? const EdgeInsets.symmetric(horizontal: 12, vertical: 10)
@@ -132,19 +178,19 @@ class _PermissionsWidgetState extends State<PermissionsWidget> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           if (!widget.compact) ...[
-            const Text(
+            Text(
               'Choose App Permissions',
               style: TextStyle(
                 fontSize: 20,
                 fontWeight: FontWeight.w800,
-                color: Colors.white,
+                color: AppColors.text,
               ),
             ),
             const SizedBox(height: 14),
             Text(
               '$grantedCount of ${_permissions.length} granted',
               style: TextStyle(
-                color: Colors.white.withValues(alpha: 0.75),
+                color: AppColors.ink.withValues(alpha: 0.75),
                 fontWeight: FontWeight.w600,
               ),
             ),
@@ -152,13 +198,13 @@ class _PermissionsWidgetState extends State<PermissionsWidget> {
           ] else ...[
             Row(
               children: [
-                const Expanded(
+                Expanded(
                   child: Text(
                     'Permissions',
                     style: TextStyle(
                       fontSize: 15,
                       fontWeight: FontWeight.w800,
-                      color: Colors.white,
+                      color: AppColors.text,
                     ),
                   ),
                 ),
@@ -171,9 +217,9 @@ class _PermissionsWidgetState extends State<PermissionsWidget> {
                     width: 24,
                     height: 24,
                   ),
-                  icon: const Icon(
+                  icon: Icon(
                     Icons.settings_rounded,
-                    color: Colors.white70,
+                    color: AppColors.ink.withValues(alpha: 0.7),
                     size: 16,
                   ),
                 ),
@@ -181,7 +227,10 @@ class _PermissionsWidgetState extends State<PermissionsWidget> {
             ),
             const SizedBox(height: 6),
           ],
+          // The card grows with its items: a fixed height cut the third one
+          // off, and the list inside doesn't scroll.
           ListView.separated(
+            padding: EdgeInsets.zero,
             itemCount: _permissions.length,
             shrinkWrap: true,
             physics: const NeverScrollableScrollPhysics(),
@@ -206,8 +255,8 @@ class _PermissionsWidgetState extends State<PermissionsWidget> {
               child: OutlinedButton(
                 onPressed: _requestAll,
                 style: OutlinedButton.styleFrom(
-                  foregroundColor: Colors.white,
-                  side: BorderSide(color: Colors.white.withValues(alpha: 0.5)),
+                  foregroundColor: AppColors.text,
+                  side: BorderSide(color: AppColors.ink.withValues(alpha: 0.5)),
                   padding: const EdgeInsets.symmetric(vertical: 14),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(14),
@@ -226,7 +275,7 @@ class _PermissionsWidgetState extends State<PermissionsWidget> {
                 onPressed: _continueToApp,
                 style: ElevatedButton.styleFrom(
                   backgroundColor: AppColors.primary,
-                  foregroundColor: Colors.white,
+                  foregroundColor: AppColors.text,
                   padding: const EdgeInsets.symmetric(vertical: 14),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(14),
@@ -242,9 +291,9 @@ class _PermissionsWidgetState extends State<PermissionsWidget> {
             Center(
               child: TextButton(
                 onPressed: openAppSettings,
-                child: const Text(
+                child: Text(
                   'Manage in system settings',
-                  style: TextStyle(color: Colors.white70),
+                  style: TextStyle(color: AppColors.ink.withValues(alpha: 0.7)),
                 ),
               ),
             ),
@@ -273,7 +322,7 @@ class _CompactPermissionTile extends StatelessWidget {
       statusColor = const Color(0xFFFF6B6B); // red
       statusIcon = Icons.error_rounded;
     } else {
-      statusColor = Colors.white.withValues(alpha: 0.3); // grey
+      statusColor = AppColors.ink.withValues(alpha: 0.3); // grey
       statusIcon = Icons.radio_button_unchecked_rounded;
     }
 
@@ -283,9 +332,9 @@ class _CompactPermissionTile extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
         decoration: BoxDecoration(
-          color: Colors.white.withValues(alpha: 0.05),
+          color: AppColors.ink.withValues(alpha: 0.05),
           borderRadius: BorderRadius.circular(10),
-          border: Border.all(color: Colors.white.withValues(alpha: 0.08)),
+          border: Border.all(color: AppColors.ink.withValues(alpha: 0.08)),
         ),
         child: Row(
           children: [
@@ -294,16 +343,16 @@ class _CompactPermissionTile extends StatelessWidget {
               height: 28,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                color: Colors.white.withValues(alpha: 0.08),
+                color: AppColors.ink.withValues(alpha: 0.08),
               ),
-              child: Icon(item.icon, color: Colors.white, size: 16),
+              child: Icon(item.icon, color: AppColors.text, size: 16),
             ),
             const SizedBox(width: 8),
             Expanded(
               child: Text(
                 item.title,
-                style: const TextStyle(
-                  color: Colors.white,
+                style: TextStyle(
+                  color: AppColors.text,
                   fontWeight: FontWeight.w700,
                   fontSize: 13,
                 ),
@@ -332,9 +381,9 @@ class _PermissionCard extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.08),
+        color: AppColors.ink.withValues(alpha: 0.08),
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: Colors.white.withValues(alpha: 0.16)),
+        border: Border.all(color: AppColors.ink.withValues(alpha: 0.16)),
       ),
       child: Row(
         children: [
@@ -343,9 +392,9 @@ class _PermissionCard extends StatelessWidget {
             height: 44,
             decoration: BoxDecoration(
               shape: BoxShape.circle,
-              color: Colors.white.withValues(alpha: 0.12),
+              color: AppColors.ink.withValues(alpha: 0.12),
             ),
-            child: Icon(item.icon, color: Colors.white),
+            child: Icon(item.icon, color: AppColors.text),
           ),
           const SizedBox(width: 12),
           Expanded(
@@ -354,8 +403,8 @@ class _PermissionCard extends StatelessWidget {
               children: [
                 Text(
                   item.title,
-                  style: const TextStyle(
-                    color: Colors.white,
+                  style: TextStyle(
+                    color: AppColors.text,
                     fontWeight: FontWeight.w700,
                     fontSize: 16,
                   ),
@@ -363,7 +412,9 @@ class _PermissionCard extends StatelessWidget {
                 const SizedBox(height: 3),
                 Text(
                   item.subtitle,
-                  style: TextStyle(color: Colors.white.withValues(alpha: 0.78)),
+                  style: TextStyle(
+                    color: AppColors.ink.withValues(alpha: 0.78),
+                  ),
                 ),
                 const SizedBox(height: 6),
                 Text(
@@ -385,7 +436,7 @@ class _PermissionCard extends StatelessWidget {
             style: ElevatedButton.styleFrom(
               backgroundColor:
                   isGranted ? const Color(0xFF2E7D32) : AppColors.primary,
-              foregroundColor: Colors.white,
+              foregroundColor: AppColors.text,
             ),
             child: Text(isGranted ? 'Granted' : 'Allow'),
           ),
@@ -411,6 +462,7 @@ class _PermissionTileData {
     required this.subtitle,
     required this.icon,
     required this.permission,
+    this.request,
     // ignore: unused_element_parameter
     this.status = PermissionStatus.denied,
   });
@@ -419,5 +471,8 @@ class _PermissionTileData {
   final String subtitle;
   final IconData icon;
   final Permission permission;
+
+  /// Asks for it some other way than [Permission.request].
+  final Future<PermissionStatus> Function()? request;
   PermissionStatus status;
 }

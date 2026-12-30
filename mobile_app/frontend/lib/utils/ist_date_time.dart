@@ -44,7 +44,10 @@ extension NullableIstDateTime on DateTime? {
   DateTime? toIst() => this?.toIst();
 
   /// Formats to IST string if not null, otherwise returns [fallback].
-  String formatIst({String pattern = 'dd MMM yyyy, HH:mm', String fallback = '--'}) {
+  String formatIst({
+    String pattern = 'dd MMM yyyy, HH:mm',
+    String fallback = '--',
+  }) {
     if (this == null) return fallback;
     return this!.formatIst(pattern);
   }

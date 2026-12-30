@@ -1,0 +1,7 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Lets the test builds show Android's one-tap "Allow" popup for
+         running in the background. Not in the Play Store build: Play only
+         allows this permission for some kinds of apps, so that build opens
+         the battery settings list instead. -->
+    <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS"/>
+</manifest>

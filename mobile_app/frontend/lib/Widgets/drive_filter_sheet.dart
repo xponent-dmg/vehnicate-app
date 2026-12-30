@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:vehnway/Widgets/car_avatar.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 import 'package:vehnway/Providers/vehicle_provider.dart';
@@ -7,13 +8,13 @@ import 'package:vehnway/core/constants/app_gradients.dart';
 
 // Use local constants for the filter sheet to maintain modularity
 class _FilterSheetConstants {
-  static const titleStyle = TextStyle(
-    color: Colors.white,
+  static TextStyle get titleStyle => TextStyle(
+    color: AppColors.text,
     fontSize: 24,
     fontWeight: FontWeight.bold,
   );
-  static const subtitleStyle = TextStyle(
-    color: Colors.white70,
+  static TextStyle get subtitleStyle => TextStyle(
+    color: AppColors.ink.withValues(alpha: 0.7),
     fontSize: 16,
     fontWeight: FontWeight.w600,
   );
@@ -84,7 +85,10 @@ class _DriveFilterSheetState extends State<DriveFilterSheet> {
         left: 24,
         right: 24,
         top: 24,
-        bottom: 24 + MediaQuery.of(context).viewInsets.bottom,
+        bottom:
+            24 +
+            MediaQuery.of(context).viewInsets.bottom +
+            MediaQuery.paddingOf(context).bottom,
       ),
       backgroundColor: AppColors.darkBackground,
       hasBorder: true,
@@ -99,7 +103,7 @@ class _DriveFilterSheetState extends State<DriveFilterSheet> {
               height: 5,
               margin: const EdgeInsets.only(bottom: 20),
               decoration: BoxDecoration(
-                color: Colors.white24,
+                color: AppColors.ink.withValues(alpha: 0.24),
                 borderRadius: BorderRadius.circular(2.5),
               ),
             ),
@@ -114,10 +118,7 @@ class _DriveFilterSheetState extends State<DriveFilterSheet> {
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      const Text(
-                        "Filters",
-                        style: _FilterSheetConstants.titleStyle,
-                      ),
+                      Text("Filters", style: _FilterSheetConstants.titleStyle),
                       TextButton(
                         onPressed: () {
                           setState(() {
@@ -139,7 +140,7 @@ class _DriveFilterSheetState extends State<DriveFilterSheet> {
                     ],
                   ),
                   const SizedBox(height: 16),
-                  const Text(
+                  Text(
                     "Select Vehicle",
                     style: _FilterSheetConstants.subtitleStyle,
                   ),
@@ -151,7 +152,9 @@ class _DriveFilterSheetState extends State<DriveFilterSheet> {
                         vehicles.map((vehicle) {
                           final isSelected = _tempVehicleId == vehicle.id;
                           return FilterChip(
-                            label: Text(vehicle.model),
+                            label: Text(
+                              CarAvatarStore.instance.nameFor(vehicle),
+                            ),
                             selected: isSelected,
                             onSelected: (selected) {
                               setState(() {
@@ -166,7 +169,7 @@ class _DriveFilterSheetState extends State<DriveFilterSheet> {
                               color:
                                   isSelected
                                       ? Theme.of(context).primaryColor
-                                      : Colors.white70,
+                                      : AppColors.ink.withValues(alpha: 0.7),
                               fontWeight:
                                   isSelected
                                       ? FontWeight.bold
@@ -189,7 +192,7 @@ class _DriveFilterSheetState extends State<DriveFilterSheet> {
                   // Date
                   ListTile(
                     contentPadding: EdgeInsets.zero,
-                    title: const Text(
+                    title: Text(
                       "Date",
                       style: _FilterSheetConstants.subtitleStyle,
                     ),
@@ -197,11 +200,11 @@ class _DriveFilterSheetState extends State<DriveFilterSheet> {
                       _tempDate != null
                           ? DateFormat('dd MMM yyyy').format(_tempDate!)
                           : "Any date",
-                      style: const TextStyle(color: Colors.white),
+                      style: TextStyle(color: AppColors.text),
                     ),
-                    trailing: const Icon(
+                    trailing: Icon(
                       Icons.date_range,
-                      color: Colors.white70,
+                      color: AppColors.ink.withValues(alpha: 0.7),
                     ),
                     onTap: () async {
                       final date = await showDatePicker(
@@ -213,9 +216,9 @@ class _DriveFilterSheetState extends State<DriveFilterSheet> {
                       if (date != null) setState(() => _tempDate = date);
                     },
                   ),
-                  const Divider(color: Colors.white24),
+                  Divider(color: AppColors.ink.withValues(alpha: 0.24)),
                   // Duration Range
-                  const Text(
+                  Text(
                     "Duration (mins)",
                     style: _FilterSheetConstants.subtitleStyle,
                   ),
@@ -276,9 +279,12 @@ class _DriveFilterSheetState extends State<DriveFilterSheet> {
                           ),
                         ],
                       ),
-                      const Text(
+                      Text(
                         "to",
-                        style: TextStyle(color: Colors.white38, fontSize: 12),
+                        style: TextStyle(
+                          color: AppColors.ink.withValues(alpha: 0.38),
+                          fontSize: 12,
+                        ),
                       ),
                       Row(
                         mainAxisSize: MainAxisSize.min,
@@ -345,9 +351,9 @@ class _DriveFilterSheetState extends State<DriveFilterSheet> {
                       setState(() => _tempDuration = values);
                     },
                   ),
-                  const Divider(color: Colors.white24),
+                  Divider(color: AppColors.ink.withValues(alpha: 0.24)),
                   // Distance Range
-                  const Text(
+                  Text(
                     "Distance (km)",
                     style: _FilterSheetConstants.subtitleStyle,
                   ),
@@ -408,9 +414,12 @@ class _DriveFilterSheetState extends State<DriveFilterSheet> {
                           ),
                         ],
                       ),
-                      const Text(
+                      Text(
                         "to",
-                        style: TextStyle(color: Colors.white38, fontSize: 12),
+                        style: TextStyle(
+                          color: AppColors.ink.withValues(alpha: 0.38),
+                          fontSize: 12,
+                        ),
                       ),
                       Row(
                         mainAxisSize: MainAxisSize.min,
@@ -477,7 +486,7 @@ class _DriveFilterSheetState extends State<DriveFilterSheet> {
                       setState(() => _tempDistance = values);
                     },
                   ),
-                  const Divider(color: Colors.white24),
+                  Divider(color: AppColors.ink.withValues(alpha: 0.24)),
                   // Time filter
                   Row(
                     children: [
@@ -494,7 +503,7 @@ class _DriveFilterSheetState extends State<DriveFilterSheet> {
                             _tempStartTime != null
                                 ? _tempStartTime!.format(context)
                                 : "Any",
-                            style: const TextStyle(color: Colors.white),
+                            style: TextStyle(color: AppColors.text),
                           ),
                           onTap: () async {
                             final time = await showTimePicker(
@@ -520,7 +529,7 @@ class _DriveFilterSheetState extends State<DriveFilterSheet> {
                             _tempEndTime != null
                                 ? _tempEndTime!.format(context)
                                 : "Any",
-                            style: const TextStyle(color: Colors.white),
+                            style: TextStyle(color: AppColors.text),
                           ),
                           onTap: () async {
                             final time = await showTimePicker(
@@ -561,10 +570,10 @@ class _DriveFilterSheetState extends State<DriveFilterSheet> {
                 );
                 Navigator.pop(context);
               },
-              child: const Text(
+              child: Text(
                 "Apply Filters",
                 style: TextStyle(
-                  color: Colors.white,
+                  color: AppColors.text,
                   fontSize: 16,
                   fontWeight: FontWeight.bold,
                 ),
@@ -587,10 +596,14 @@ class _DriveFilterSheetState extends State<DriveFilterSheet> {
         height: 24,
         margin: const EdgeInsets.symmetric(horizontal: 2),
         decoration: BoxDecoration(
-          color: Colors.white.withOpacity(0.06),
+          color: AppColors.ink.withOpacity(0.06),
           shape: BoxShape.circle,
         ),
-        child: Icon(icon, size: 14, color: Colors.white70),
+        child: Icon(
+          icon,
+          size: 14,
+          color: AppColors.ink.withValues(alpha: 0.7),
+        ),
       ),
     );
   }
@@ -665,9 +678,8 @@ class _PrecisionTextFieldState extends State<_PrecisionTextField> {
       height: 28,
       margin: const EdgeInsets.symmetric(horizontal: 4),
       decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(6),
-        border: Border.all(color: Colors.white.withOpacity(0.08)),
+        color: AppColors.ink.withOpacity(0.06),
+        borderRadius: BorderRadius.circular(8),
       ),
       child: Center(
         child: TextField(
@@ -675,14 +687,17 @@ class _PrecisionTextFieldState extends State<_PrecisionTextField> {
           focusNode: _focusNode,
           keyboardType: TextInputType.number,
           textAlign: TextAlign.center,
-          style: const TextStyle(
-            color: Colors.white,
+          style: TextStyle(
+            color: AppColors.text,
             fontSize: 12,
             fontWeight: FontWeight.bold,
           ),
           decoration: const InputDecoration(
             contentPadding: EdgeInsets.zero,
             border: InputBorder.none,
+            enabledBorder: InputBorder.none,
+            focusedBorder: InputBorder.none,
+            filled: false,
             isDense: true,
           ),
           onSubmitted: (_) => _submitValue(),

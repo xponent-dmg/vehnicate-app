@@ -2,112 +2,71 @@
 
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:vehnway/Widgets/brand/brand.dart';
 import 'package:flutter/services.dart';
-import 'package:firebase_auth/firebase_auth.dart';
 import 'package:provider/provider.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:camera/camera.dart';
+import 'package:vehnway/Providers/imu_collection_controller.dart';
 import 'package:vehnway/Providers/vehicle_provider.dart';
+import 'package:vehnway/Widgets/car_avatar.dart';
 import 'package:vehnway/Widgets/custom_snackbar.dart';
 import 'package:vehnway/services/camera_service_rgb.dart';
 import 'package:vehnway/services/device_id_service.dart';
-import 'package:vehnway/services/sensor_service.dart';
 import 'package:location/location.dart' as loc;
 import 'package:vehnway/core/constants/app_gradients.dart';
-import 'package:vehnway/core/constants/app_config.dart';
 import 'package:vehnway/utils/app_logger.dart';
 import 'package:wakelock_plus/wakelock_plus.dart';
-import 'package:uuid/uuid.dart';
-import 'package:flutter_foreground_task/flutter_foreground_task.dart';
-
-@pragma('vm:entry-point')
-void startCallback() {
-  FlutterForegroundTask.setTaskHandler(MyTaskHandler());
-}
-
-class MyTaskHandler extends TaskHandler {
-  @override
-  Future<void> onStart(DateTime timestamp, TaskStarter starter) async {}
-
-  @override
-  void onRepeatEvent(DateTime timestamp) {}
-
-  @override
-  Future<void> onDestroy(DateTime timestamp, bool isBackground) async {}
-
-  @override
-  void onNotificationPressed() {
-    FlutterForegroundTask.launchApp();
-  }
-
-  @override
-  void onNotificationButtonPressed(String id) {
-    if (id == 'stop_collection') {
-      FlutterForegroundTask.sendDataToMain({'action': 'stop_collection'});
-    }
-  }
-
-  @override
-  void onNotificationDismissed() {
-    FlutterForegroundTask.updateService(
-      notificationTitle: 'vehnWay',
-      notificationText: 'IMU data collection is active',
-      notificationButtons: const [
-        NotificationButton(id: 'stop_collection', text: 'Stop'),
-      ],
-    );
-  }
-}
 
 class ImuCollector extends StatefulWidget {
   const ImuCollector({super.key, this.useCamera = true});
 
   final bool useCamera;
 
+  /// Whether a drive screen is currently on the navigation stack.
+  static bool get isOpen => _open > 0;
+  static int _open = 0;
+
   @override
   State<ImuCollector> createState() => _ImuCollectorState();
 }
 
 class _ImuCollectorState extends State<ImuCollector>
-    with WidgetsBindingObserver {
-  final SensorService _sensorService = SensorService();
+    with WidgetsBindingObserver, SingleTickerProviderStateMixin {
   final CameraServiceRGB _cameraService = CameraServiceRGB();
   final DeviceIdService _deviceIdService = DeviceIdService();
-  final supabase = Supabase.instance.client;
+  late final ImuCollectionController _trip;
 
-  // Collection state
-  bool isCollecting = false;
-  bool isStopping = false;
+  bool _isStarting = false;
+  bool _wasCollecting = false;
 
-  // Data collection state
-  int _imuDataCount = 0;
-  int _uploadedImuCount = 0;
+  /// The slow glow around the ring while a trip records.
+  late final AnimationController _pulse = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 2400),
+  );
 
-  // Time tracking
-  DateTime? _driveStartTime;
-  DateTime? _driveEndTime;
-
-  // Config
+  /// Ticks the driving-time clock once a second.
+  Timer? _clock;
   String _deviceId = 'pending...';
-  String _sessionId = '';
+
+  bool get isCollecting => _trip.isCollecting;
+  bool get isStopping => _trip.isStopping;
 
   @override
   void initState() {
     super.initState();
+    ImuCollector._open++;
     WidgetsBinding.instance.addObserver(this);
     SystemChrome.setPreferredOrientations(
       widget.useCamera
           ? [DeviceOrientation.landscapeLeft, DeviceOrientation.landscapeRight]
           : [DeviceOrientation.portraitUp, DeviceOrientation.portraitDown],
     );
-    AppLogger.info('ImuCollector initialized');
-    isCollecting = _sensorService.isCollecting;
-    _imuDataCount = _sensorService.processedCount;
-    _uploadedImuCount = _sensorService.uploadedCount;
-    _sensorService.setDataCountCallback(_updateDataCounts);
-    _initForegroundTask();
-    FlutterForegroundTask.addTaskDataCallback(_onTaskData);
+    _trip = context.read<ImuCollectionController>();
+    _wasCollecting = _trip.isCollecting;
+    _trip.addListener(_onTripChanged);
+    _syncMotion();
     _initAll();
 
     // Listen to camera service stats updates
@@ -116,48 +75,42 @@ class _ImuCollectorState extends State<ImuCollector>
     };
   }
 
-  void _onTaskData(Object data) {
-    if (data is Map && data['action'] == 'stop_collection' && isCollecting) {
-      stopCollection();
+  /// The trip can also end from the notification or by itself.
+  void _onTripChanged() {
+    if (!mounted) return;
+    if (_wasCollecting && !_trip.isCollecting && widget.useCamera) {
+      unawaited(
+        _cameraService.stopStreaming().catchError((Object e, StackTrace st) {
+          AppLogger.error('Failed to stop camera', e, st);
+        }),
+      );
+      unawaited(WakelockPlus.disable());
     }
+    _wasCollecting = _trip.isCollecting;
+    _syncMotion();
+    setState(() {});
   }
 
-  void _updateDataCounts(int processed, int uploaded) {
-    if (mounted) {
-      setState(() {
-        _imuDataCount = processed;
-        _uploadedImuCount = uploaded;
+  /// Runs the glow and the clock only while a trip records.
+  void _syncMotion() {
+    if (isCollecting) {
+      if (!_pulse.isAnimating) _pulse.repeat();
+      _clock ??= Timer.periodic(const Duration(seconds: 1), (_) {
+        if (mounted) setState(() {});
       });
+    } else {
+      _pulse.stop();
+      _pulse.value = 0;
+      _clock?.cancel();
+      _clock = null;
     }
-  }
-
-  void _initForegroundTask() {
-    FlutterForegroundTask.init(
-      androidNotificationOptions: AndroidNotificationOptions(
-        channelId: 'vehnicate_background',
-        channelName: 'Vehnicate Data Collection',
-        channelDescription: 'Keeps data collection running in the background',
-        channelImportance: NotificationChannelImportance.LOW,
-        priority: NotificationPriority.LOW,
-      ),
-      iosNotificationOptions: const IOSNotificationOptions(
-        showNotification: true,
-        playSound: false,
-      ),
-      foregroundTaskOptions: ForegroundTaskOptions(
-        eventAction: ForegroundTaskEventAction.repeat(5000),
-        autoRunOnBoot: false,
-        allowWakeLock: false,
-        allowWifiLock: false,
-      ),
-    );
   }
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.paused ||
         state == AppLifecycleState.inactive) {
-      if (widget.useCamera && isCollecting) {
+      if (widget.useCamera && isCollecting && !isStopping) {
         CustomSnackBar.showWarning(
           context,
           'Camera recording stopped because app was put in background.',
@@ -215,16 +168,14 @@ class _ImuCollectorState extends State<ImuCollector>
     }
   }
 
-  void startCollection() async {
-    if (isCollecting) return;
-
-    // 1. Request Location Service (Gated)
-    // Use location package to trigger the native Google Play Services popup
-    final loc.Location location = loc.Location();
-    bool serviceEnabled = await location.serviceEnabled();
-    if (!serviceEnabled) {
-      serviceEnabled = await location.requestService();
-      if (!serviceEnabled) {
+  Future<void> startCollection() async {
+    if (isCollecting || _isStarting) return;
+    setState(() => _isStarting = true);
+    try {
+      // Triggers the Google Play Services prompt when location is off.
+      final location = loc.Location();
+      if (!await location.serviceEnabled() &&
+          !await location.requestService()) {
         if (mounted) {
           CustomSnackBar.showError(
             context,
@@ -233,178 +184,63 @@ class _ImuCollectorState extends State<ImuCollector>
         }
         return;
       }
-    }
+      if (!mounted) return;
 
-    // 2. Enable Wakelock
-    if (widget.useCamera) {
-      await WakelockPlus.enable();
-    }
-
-    if (!mounted) return;
-    final vehicleId = context.read<VehicleProvider>().vehicleId;
-    if (vehicleId == null) {
-      if (mounted) {
+      final vehicleId = context.read<VehicleProvider>().vehicleId;
+      if (vehicleId == null) {
         CustomSnackBar.showError(
           context,
           'Error: No vehicle selected. Please go to Garage and select a vehicle.',
         );
-      }
-      if (widget.useCamera) await WakelockPlus.disable();
-      return;
-    }
-
-    try {
-      final currentUser = FirebaseAuth.instance.currentUser;
-      if (currentUser == null) {
-        throw Exception('User not logged in');
-      }
-
-      // Capture start time
-      _driveStartTime = DateTime.now().toUtc();
-
-      // Generate session UUID
-      _sessionId = const Uuid().v4();
-
-      // Create session in database first (so frames can reference it)
-      await supabase.from(AppConfig.tableSessions).insert({
-        'session_id': _sessionId,
-        'user_id': currentUser.uid,
-        'vehicle_id': vehicleId,
-        'start_time': _driveStartTime!.toIso8601String(),
-        'status': 'active',
-        'distance': 0.0,
-        'imu_only': !widget.useCamera,
-      });
-
-      // Start Sensor collection
-      if (!mounted) return;
-      await _sensorService.start(
-        context: context,
-        sessionId: _sessionId,
-        onDataCountUpdate: _updateDataCounts,
-      );
-
-      if (widget.useCamera) {
-        await _cameraService.startStreaming(
-          vehicleId: vehicleId.toString(),
-          deviceId: _deviceId,
-          sessionId: _sessionId,
-        );
-      }
-
-      setState(() => isCollecting = true);
-
-      if (!widget.useCamera) {
-        if (await FlutterForegroundTask.isRunningService == false) {
-          final result = await FlutterForegroundTask.startService(
-            notificationTitle: 'vehnWay',
-            notificationText: 'IMU data collection is active',
-            notificationButtons: const [
-              NotificationButton(id: 'stop_collection', text: 'Stop'),
-            ],
-            callback: startCallback,
-          );
-          if (result is ServiceRequestFailure) {
-            throw Exception(result.error);
-          }
-        }
-      }
-      // CustomSnackBar.showSuccess(context, 'Data collection started!');
-    } catch (e, st) {
-      AppLogger.error('Failed to start collection', e, st);
-      if (mounted) {
-        CustomSnackBar.showError(context, 'Failed to start collection: $e');
-      }
-      _driveStartTime = null; // Reset if failed
-      // CustomSnackBar.showError(context, 'Failed to start collection: $e');
-      if (widget.useCamera) await WakelockPlus.disable();
-    }
-  }
-
-  void stopCollection() async {
-    if (isStopping) return;
-
-    setState(() {
-      isStopping = true;
-    });
-
-    try {
-      // Capture end time
-      _driveEndTime = DateTime.now().toUtc();
-
-      // Stop Sensor collection and Camera streaming in parallel
-      final stopTasks = <Future<void>>[_sensorService.stop(context)];
-      if (widget.useCamera) {
-        stopTasks.add(_cameraService.stopStreaming());
-      }
-      await Future.wait(stopTasks);
-
-      // Send start and end times to backend
-      if (_driveStartTime != null && _driveEndTime != null) {
-        await _saveDriveSession();
-      }
-
-      if (mounted) {
-        setState(() {
-          isCollecting = false;
-          isStopping = false;
-        });
-      }
-
-      if (widget.useCamera) await WakelockPlus.disable();
-
-      if (!widget.useCamera) {
-        await FlutterForegroundTask.stopService();
-        FlutterForegroundTask.removeTaskDataCallback(_onTaskData);
-      }
-
-      // CustomSnackBar.showSuccess(context, 'Data collection stopped!');
-    } catch (e, st) {
-      AppLogger.error('Error stopping collection', e, st);
-      if (mounted) {
-        setState(() {
-          isStopping = false;
-        });
-      }
-      if (widget.useCamera) await WakelockPlus.disable();
-      if (!widget.useCamera) {
-        await FlutterForegroundTask.stopService();
-        FlutterForegroundTask.removeTaskDataCallback(_onTaskData);
-      }
-    }
-  }
-
-  Future<void> _saveDriveSession() async {
-    try {
-      if (_driveStartTime == null || _driveEndTime == null) {
         return;
       }
 
-      // Update existing session
-      await supabase
-          .from(AppConfig.tableSessions)
-          .update({
-            'end_time': _driveEndTime!.toIso8601String(),
-            'status': 'completed',
-          })
-          .eq('session_id', _sessionId);
-    } catch (e, st) {
-      AppLogger.error('Failed to save drive session times', e, st);
-      if (mounted) {
-        CustomSnackBar.showWarning(
-          context,
-          'Warning: Failed to save drive session times',
+      if (widget.useCamera) await WakelockPlus.enable();
+      await _trip.start(
+        vehicleId: vehicleId.toString(),
+        useCamera: widget.useCamera,
+      );
+      if (widget.useCamera && mounted && _trip.isCollecting) {
+        await _cameraService.startStreaming(
+          vehicleId: vehicleId.toString(),
+          deviceId: _deviceId,
+          sessionId: _trip.sessionId,
         );
       }
+    } catch (e, st) {
+      AppLogger.error('Failed to start collection', e, st);
+      if (widget.useCamera && !_trip.isCollecting) {
+        await WakelockPlus.disable();
+      }
+      if (mounted) {
+        CustomSnackBar.showError(context, 'Failed to start collection: $e');
+      }
+    } finally {
+      if (mounted) setState(() => _isStarting = false);
+    }
+  }
+
+  Future<void> stopCollection() async {
+    if (!isCollecting || isStopping) return;
+    final saved = await _trip.stop();
+    if (!mounted) return;
+    if (saved) {
+      CustomSnackBar.showSuccess(context, 'Trip saved');
+    } else {
+      CustomSnackBar.showWarning(
+        context,
+        "No connection. The trip's end time is kept and will be saved later.",
+      );
     }
   }
 
   @override
   void dispose() {
+    ImuCollector._open--;
     WidgetsBinding.instance.removeObserver(this);
-    if (!isCollecting) {
-      FlutterForegroundTask.removeTaskDataCallback(_onTaskData);
-    }
+    _trip.removeListener(_onTripChanged);
+    _clock?.cancel();
+    _pulse.dispose();
     if (widget.useCamera) WakelockPlus.disable();
     _cameraService.dispose();
     SystemChrome.setPreferredOrientations([
@@ -422,77 +258,77 @@ class _ImuCollectorState extends State<ImuCollector>
       canPop: true,
       child: Scaffold(
         resizeToAvoidBottomInset: false,
-        backgroundColor: Colors.transparent,
-        body: Container(
-          decoration: const BoxDecoration(
-            gradient: AppGradients.mainBackground,
-          ),
+        backgroundColor: AppColors.darkBackground,
+        body: BrandBackground(
           child: SafeArea(
-            child: Stack(
-              children: [
-                OrientationBuilder(
-                  builder: (context, orientation) {
-                    if (!widget.useCamera) {
-                      return _buildImuOnlyLayout();
-                    }
-
-                    if (orientation == Orientation.landscape) {
-                      return _buildLandscapeLayout();
-                    } else {
-                      return _buildPortraitLayout();
-                    }
-                  },
-                ),
-                Positioned(
-                  top: 8,
-                  left: 8,
-                  child: IconButton(
-                    icon: const Icon(
-                      Icons.arrow_back_ios_new_rounded,
-                      color: Colors.white,
-                    ),
-                    onPressed: () {
-                      Navigator.maybePop(context);
-                    },
-                  ),
-                ),
-              ],
+            child: OrientationBuilder(
+              builder: (context, orientation) {
+                if (!widget.useCamera) return _buildImuOnlyLayout();
+                return orientation == Orientation.landscape
+                    ? _buildLandscapeLayout()
+                    : _buildPortraitLayout();
+              },
             ),
           ),
         ),
-      ), // Close Scaffold
-    ); // Close PopScope
+      ),
+    );
+  }
+
+  Widget _buildTopBar() {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(12, 8, 16, 8),
+      child: Row(
+        children: [
+          Material(
+            color: AppColors.cardFill,
+            shape: CircleBorder(side: BorderSide(color: AppColors.cardBorder)),
+            child: InkWell(
+              customBorder: const CircleBorder(),
+              onTap: () => Navigator.maybePop(context),
+              child: Padding(
+                padding: EdgeInsets.all(10),
+                child: Icon(
+                  Icons.arrow_back_rounded,
+                  color: AppColors.text,
+                  size: 22,
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(child: Text('Drive', style: BrandText.display(size: 26))),
+          _buildStatusIndicator(),
+        ],
+      ),
+    );
   }
 
   Widget _buildImuOnlyLayout() {
     return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        SizedBox(height: MediaQuery.of(context).size.height * 0.09),
+        _buildTopBar(),
+        const Spacer(),
+        _buildHero(),
+        const Spacer(),
+        _buildHint(),
         _buildStatisticsCard(),
         _buildControlButtons(),
-        const Spacer(),
-        _buildStatusIndicator(),
+        const SizedBox(height: 16),
       ],
     );
   }
 
   Widget _buildPortraitLayout() {
     return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        SizedBox(height: MediaQuery.of(context).size.height * 0.09),
-        // Camera Preview
-        _buildCameraPreview(height: 400, isLandscape: false),
-
-        // Statistics Display
+        _buildTopBar(),
+        Expanded(child: _buildCameraPreview()),
         _buildStatisticsCard(),
-
-        // Control Buttons
         _buildControlButtons(),
-
-        const Spacer(),
-
-        // Status Indicator
-        _buildStatusIndicator(),
+        const SizedBox(height: 16),
       ],
     );
   }
@@ -500,27 +336,16 @@ class _ImuCollectorState extends State<ImuCollector>
   Widget _buildLandscapeLayout() {
     return Row(
       children: [
-        // Left side: Camera Preview
-        Expanded(
-          flex: 3,
-          child: Column(
-            children: [
-              Expanded(child: _buildCameraPreview(isLandscape: true)),
-              _buildStatusIndicator(),
-            ],
-          ),
-        ),
-
-        // Right side: Statistics and Controls
+        Expanded(flex: 3, child: _buildCameraPreview(isLandscape: true)),
         Expanded(
           flex: 2,
           child: SingleChildScrollView(
-            padding: const EdgeInsets.all(8),
+            padding: const EdgeInsets.symmetric(vertical: 8),
             child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
+                _buildTopBar(),
                 _buildStatisticsCard(),
-                const SizedBox(height: 12),
                 _buildControlButtons(),
               ],
             ),
@@ -530,249 +355,395 @@ class _ImuCollectorState extends State<ImuCollector>
     );
   }
 
-  Widget _buildCameraPreview({double? height, bool isLandscape = false}) {
-    if (!widget.useCamera) {
-      return Container(
-        height: height ?? 200,
-        margin: const EdgeInsets.all(8),
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(12),
-          color: AppColors.darkBackground,
-          border: Border.all(color: Colors.white24, width: 2),
+  /// The ring in the middle: driving time while recording, "Ready" before.
+  Widget _buildHero() {
+    final vehicle = context.watch<VehicleProvider>().selectedVehicle;
+    final plate = vehicle?.registration.trim() ?? '';
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        _buildRing(),
+        const SizedBox(height: 6),
+        Text(
+          vehicle == null
+              ? 'Pick a car in Garage'
+              : CarAvatarStore.instance.nameFor(vehicle),
+          style: BrandText.display(size: 26),
         ),
-        child: const Center(
-          child: Text(
-            'Camera disabled for this drive',
-            style: TextStyle(color: Colors.white60),
+        if (plate.isNotEmpty) ...[
+          const SizedBox(height: 4),
+          Text(
+            plate,
+            style: TextStyle(
+              fontSize: 13,
+              letterSpacing: 1.2,
+              color: AppColors.textMuted,
+            ),
           ),
-        ),
-      );
-    }
+        ],
+      ],
+    );
+  }
 
+  Widget _buildRing() {
+    final started = _trip.startedAt;
+    final elapsed =
+        isCollecting && started != null
+            ? DateTime.now().toUtc().difference(started)
+            : Duration.zero;
+    final vehicle = context.watch<VehicleProvider>().selectedVehicle;
+    return Center(
+      child: AnimatedBuilder(
+        animation: _pulse,
+        builder: (context, _) {
+          final t = _pulse.value;
+          return SizedBox(
+            width: 290,
+            height: 290,
+            child: Stack(
+              alignment: Alignment.center,
+              children: [
+                if (isCollecting)
+                  Container(
+                    width: 224 + 52 * t,
+                    height: 224 + 52 * t,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      border: Border.all(
+                        color: AppColors.heroTeal.withValues(
+                          alpha: 0.45 * (1 - t),
+                        ),
+                        width: 1.5,
+                      ),
+                    ),
+                  ),
+                Container(
+                  width: 224,
+                  height: 224,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: AppColors.cardFill,
+                    gradient:
+                        isCollecting
+                            ? RadialGradient(
+                              colors: [
+                                AppColors.brandTeal.withValues(alpha: 0.28),
+                                AppColors.cardFill,
+                              ],
+                              radius: 0.9,
+                            )
+                            : null,
+                    border: Border.all(
+                      color:
+                          isCollecting
+                              ? AppColors.heroTeal.withValues(alpha: 0.7)
+                              : AppColors.cardBorder,
+                      width: 1.5,
+                    ),
+                    boxShadow: [
+                      if (isCollecting)
+                        BoxShadow(
+                          color: AppColors.brandTeal.withValues(alpha: 0.35),
+                          blurRadius: 60,
+                        ),
+                    ],
+                  ),
+                  child:
+                      isCollecting
+                          ? Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Icon(
+                                Icons.sensors_rounded,
+                                size: 24,
+                                color: AppColors.heroTeal,
+                              ),
+                              const SizedBox(height: 14),
+                              Text(
+                                _clockText(elapsed),
+                                style: BrandText.metric(size: 50),
+                              ),
+                              const SizedBox(height: 10),
+                              Text(
+                                'driving time',
+                                style: TextStyle(
+                                  fontSize: 13,
+                                  color: AppColors.textMuted,
+                                ),
+                              ),
+                            ],
+                          )
+                          : Padding(
+                            padding: const EdgeInsets.all(26),
+                            child:
+                                vehicle == null
+                                    ? Icon(
+                                      Icons.directions_car_filled_rounded,
+                                      size: 56,
+                                      color: AppColors.textMuted,
+                                    )
+                                    : CarAvatar(vehicle: vehicle),
+                          ),
+                ),
+              ],
+            ),
+          );
+        },
+      ),
+    );
+  }
+
+  static String _clockText(Duration d) {
+    String two(int n) => n.toString().padLeft(2, '0');
+    final h = d.inHours;
+    final m = d.inMinutes % 60;
+    final s = d.inSeconds % 60;
+    return h > 0 ? '$h:${two(m)}:${two(s)}' : '${two(m)}:${two(s)}';
+  }
+
+  /// One quiet line of advice above the numbers.
+  Widget _buildHint() {
+    final text =
+        isCollecting
+            ? 'You can lock your phone. The trip keeps recording.'
+            : 'Put your phone in a holder, then start.';
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(24, 0, 24, 4),
+      child: Text(
+        text,
+        textAlign: TextAlign.center,
+        style: TextStyle(fontSize: 12.5, color: AppColors.textMuted),
+      ),
+    );
+  }
+
+  Widget _previewFrame(Widget child) => Container(
+    margin: const EdgeInsets.fromLTRB(16, 4, 16, 4),
+    decoration: BoxDecoration(
+      color: AppColors.cardFill,
+      borderRadius: BorderRadius.circular(24),
+      border: Border.all(color: AppColors.cardBorder),
+    ),
+    clipBehavior: Clip.antiAlias,
+    child: child,
+  );
+
+  Widget _buildCameraPreview({bool isLandscape = false}) {
     if (_cameraService.isReady && _cameraService.controller != null) {
-      // Use reciprocal aspect ratio for landscape mode
       final aspectRatio =
           isLandscape
               ? _cameraService.controller!.value.aspectRatio
               : 1 / _cameraService.controller!.value.aspectRatio;
-
-      return Container(
-        height: height,
-        margin: const EdgeInsets.all(8),
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: Colors.white24, width: 2),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.white24,
-              blurRadius: 8,
-              offset: const Offset(0, 2),
-            ),
-          ],
-        ),
-        child: ClipRRect(
-          borderRadius: BorderRadius.circular(10),
+      return _previewFrame(
+        Center(
           child: AspectRatio(
             aspectRatio: aspectRatio,
             child: CameraPreview(_cameraService.controller!),
           ),
         ),
       );
-    } else {
-      return Container(
-        height: height ?? 200,
-        margin: const EdgeInsets.all(8),
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(12),
-          color: AppColors.darkBackground,
-          border: Border.all(color: Theme.of(context).primaryColor, width: 2),
-        ),
-        child: const Center(
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Icon(Icons.camera_alt, size: 48, color: Colors.white38),
-              SizedBox(height: 8),
-              Text('Camera not ready', style: TextStyle(color: Colors.white60)),
-            ],
-          ),
-        ),
-      );
     }
+    return _previewFrame(
+      Center(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              widget.useCamera
+                  ? Icons.videocam_outlined
+                  : Icons.videocam_off_outlined,
+              size: 40,
+              color: AppColors.textMuted,
+            ),
+            const SizedBox(height: 8),
+            Text(
+              widget.useCamera ? 'Starting camera…' : 'Camera off',
+              style: TextStyle(color: AppColors.textMuted),
+            ),
+          ],
+        ),
+      ),
+    );
   }
 
   Widget _buildStatisticsCard() {
-    return Container(
-      margin: const EdgeInsets.all(16),
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: AppColors.darkBackground,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(
-          color: Theme.of(context).primaryColor.withOpacity(0.3),
-        ),
-      ),
-      child: Column(
+    final speed = _trip.speedKmh;
+    final km = _trip.distanceKm;
+    final pending = _cameraService.pendingFramesCount;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 14),
+      child: Row(
         children: [
-          const Text(
-            'Data Collection Statistics',
-            style: TextStyle(
-              fontSize: 18,
-              fontWeight: FontWeight.bold,
-              color: Colors.white,
-            ),
+          _buildStatCard(
+            Icons.speed_rounded,
+            'Speed',
+            isCollecting && speed != null ? speed.round().toString() : '–',
+            'km/h',
           ),
-          const SizedBox(height: 12),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceAround,
-            children: [
-              _buildStatCard(
-                'IMU Data',
-                '${_imuDataCount - _uploadedImuCount}',
-                '$_uploadedImuCount',
-              ),
-              _buildStatCard(
+          const SizedBox(width: 10),
+          _buildStatCard(
+            Icons.route_rounded,
+            'Distance',
+            isCollecting ? km.toStringAsFixed(km < 10 ? 2 : 1) : '–',
+            'km',
+          ),
+          const SizedBox(width: 10),
+          widget.useCamera
+              ? _buildStatCard(
+                Icons.photo_camera_outlined,
                 'Images',
-                '${_cameraService.processedCount - _cameraService.uploadedCount}',
-                '${_cameraService.uploadedCount}',
+                _compact(_cameraService.uploadedCount),
+                pending > 0 ? '$pending left' : 'sent',
+              )
+              : _buildStatCard(
+                Icons.sensors_rounded,
+                'Readings',
+                isCollecting ? _compact(_trip.uploadedCount) : '–',
+                'saved',
               ),
-            ],
-          ),
-          const SizedBox(height: 8),
-          Text(
-            'Pending Images: ${_cameraService.pendingFramesCount}',
-            style: const TextStyle(fontSize: 14, color: Colors.white60),
-          ),
         ],
       ),
     );
   }
 
+  static String _compact(int n) =>
+      n >= 1000 ? '${(n / 1000).toStringAsFixed(n >= 10000 ? 0 : 1)}k' : '$n';
+
   Widget _buildControlButtons() {
+    final canUpload = _cameraService.pendingFramesCount > 0;
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16),
       child: Row(
         children: [
           Expanded(
-            child: ElevatedButton.icon(
+            flex: 3,
+            child: BrandButton(
+              label:
+                  isStopping
+                      ? 'Stopping…'
+                      : (isCollecting ? 'Stop drive' : 'Start drive'),
+              icon:
+                  isCollecting ? Icons.stop_rounded : Icons.play_arrow_rounded,
+              loading: isStopping || _isStarting,
+              secondary: isCollecting,
               onPressed:
                   (isCollecting && !isStopping)
                       ? stopCollection
                       : (!isCollecting ? startCollection : null),
-              icon:
-                  isStopping
-                      ? Container(
-                        width: 24,
-                        height: 24,
-                        padding: const EdgeInsets.all(2.0),
-                        child: const CircularProgressIndicator(
-                          color: Colors.white,
-                          strokeWidth: 3,
-                        ),
-                      )
-                      : Icon(isCollecting ? Icons.stop : Icons.play_arrow),
-              label: Text(
-                isStopping
-                    ? 'Stopping...'
-                    : (isCollecting ? 'Stop Collection' : 'Start Collection'),
-              ),
-              style: ElevatedButton.styleFrom(
-                backgroundColor:
-                    isCollecting ? AppColors.danger : AppColors.success,
-                foregroundColor: Colors.white,
-                padding: const EdgeInsets.symmetric(vertical: 12),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12),
-                ),
-              ),
             ),
           ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: ElevatedButton.icon(
-              onPressed: () async {
-                await _cameraService.uploadBatch();
-                if (mounted)
-                  CustomSnackBar.showSuccess(context, 'Upload triggered');
-              },
-              icon: const Icon(Icons.upload),
-              label: const Text('Upload Now'),
-              style: ElevatedButton.styleFrom(
-                backgroundColor:
-                    (_cameraService.pendingFramesCount == 0)
-                        ? Colors.grey
-                        : AppColors.mutedPurple,
-                foregroundColor: Colors.white,
-                padding: const EdgeInsets.symmetric(vertical: 12),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12),
-                ),
+          if (widget.useCamera) ...[
+            const SizedBox(width: 10),
+            Expanded(
+              flex: 2,
+              child: BrandButton(
+                label: 'Upload',
+                icon: Icons.cloud_upload_outlined,
+                secondary: true,
+                onPressed:
+                    canUpload
+                        ? () async {
+                          await _cameraService.uploadBatch();
+                          if (mounted) {
+                            CustomSnackBar.showSuccess(
+                              context,
+                              'Upload started',
+                            );
+                          }
+                        }
+                        : null,
               ),
             ),
-          ),
+          ],
         ],
       ),
     );
   }
 
   Widget _buildStatusIndicator() {
+    final color = isCollecting ? AppColors.liveGreen : AppColors.textMuted;
     return Container(
-      margin: const EdgeInsets.all(16),
-      padding: const EdgeInsets.all(12),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
       decoration: BoxDecoration(
-        color:
-            isCollecting
-                ? AppColors.success.withOpacity(0.2)
-                : AppColors.darkBackground,
-        borderRadius: BorderRadius.circular(8),
-        border: Border.all(
-          color: isCollecting ? AppColors.success : Colors.white24,
-          width: 1,
-        ),
+        color: AppColors.cardFill,
+        borderRadius: BorderRadius.circular(999),
+        border: Border.all(color: AppColors.cardBorder),
       ),
       child: Row(
-        mainAxisAlignment: MainAxisAlignment.center,
+        mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(
-            isCollecting
-                ? Icons.radio_button_checked
-                : Icons.radio_button_unchecked,
-            color: isCollecting ? AppColors.success : Colors.white38,
-          ),
-          const SizedBox(width: 8),
-          Text(
-            isCollecting ? 'Data Collection Active' : 'Data Collection Stopped',
-            style: TextStyle(
-              color: isCollecting ? AppColors.success : Colors.white60,
-              fontWeight: FontWeight.bold,
+          Container(
+            width: 7,
+            height: 7,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: color,
+              boxShadow:
+                  isCollecting
+                      ? [BoxShadow(color: color, blurRadius: 8)]
+                      : null,
             ),
+          ),
+          const SizedBox(width: 7),
+          Text(
+            isCollecting ? 'Recording' : 'Stopped',
+            style: TextStyle(color: AppColors.textBody, fontSize: 12.5),
           ),
         ],
       ),
     );
   }
 
-  Widget _buildStatCard(String title, String processed, String uploaded) {
-    return Column(
-      children: [
-        Text(
-          title,
-          style: const TextStyle(fontSize: 12, color: Colors.white60),
+  Widget _buildStatCard(
+    IconData icon,
+    String title,
+    String value,
+    String unit,
+  ) {
+    return Expanded(
+      child: GlassCard(
+        radius: 20,
+        padding: const EdgeInsets.fromLTRB(14, 14, 12, 14),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Icon(icon, size: 14, color: AppColors.textMuted),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: Text(
+                    title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(fontSize: 12, color: AppColors.textMuted),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.baseline,
+                textBaseline: TextBaseline.alphabetic,
+                children: [
+                  Text(value, style: BrandText.metric(size: 28)),
+                  const SizedBox(width: 4),
+                  Text(
+                    unit,
+                    style: TextStyle(
+                      fontSize: 11.5,
+                      color: AppColors.textMuted,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
         ),
-        const SizedBox(height: 4),
-        Text(
-          processed,
-          style: const TextStyle(
-            fontSize: 20,
-            fontWeight: FontWeight.bold,
-            color: Colors.white,
-          ),
-        ),
-        Text(
-          'Uploaded: $uploaded',
-          style: const TextStyle(fontSize: 10, color: Colors.white38),
-        ),
-      ],
+      ),
     );
   }
 }

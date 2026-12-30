@@ -13,6 +13,10 @@ val hasReleaseKeystore = listOf(
     "storePassword",
 ).all { !keystoreProperties.getProperty(it).isNullOrBlank() }
 
+// Optional key for the test app only (never in git). Without the file, test
+// builds use the normal debug key.
+val testAppKeystore = file("test-app.keystore")
+
 plugins {
     id("com.android.application")
     id("kotlin-android")
@@ -39,9 +43,26 @@ android {
         create("prod") {
             dimension = "environment"
         }
+
+        // Our app on the REAL database, installed next to the real app and the
+        // test app. Registered in the real Firebase project (vehnicatelogin).
+        create("preview") {
+            dimension = "environment"
+            applicationIdSuffix = ".preview"
+            versionNameSuffix = "-preview"
+            manifestPlaceholders["appLabel"] = "vehnWay preview"
+        }
     }
 
     signingConfigs {
+        if (testAppKeystore.exists()) {
+            create("testApp") {
+                storeFile = testAppKeystore
+                storePassword = "android"
+                keyAlias = "testapp"
+                keyPassword = "android"
+            }
+        }
         if (hasReleaseKeystore) {
             create("release") {
                 keyAlias = keystoreProperties.getProperty("keyAlias")!!
@@ -53,13 +74,13 @@ android {
     }
 
     compileOptions {
-        sourceCompatibility = JavaVersion.VERSION_11
-        targetCompatibility = JavaVersion.VERSION_11
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
         isCoreLibraryDesugaringEnabled = true
     }
 
     kotlinOptions {
-        jvmTarget = JavaVersion.VERSION_11.toString()
+        jvmTarget = JavaVersion.VERSION_17.toString()
     }
 
     defaultConfig {
@@ -71,6 +92,7 @@ android {
         targetSdk = flutter.targetSdkVersion
         versionCode = flutter.versionCode
         versionName = flutter.versionName
+        manifestPlaceholders["appLabel"] = "vehnWay"
     }
 
     buildTypes {
@@ -80,6 +102,14 @@ android {
             if (hasReleaseKeystore) {
                 signingConfig = signingConfigs.getByName("release")
             }
+        }
+    }
+}
+
+if (testAppKeystore.exists()) {
+    androidComponents {
+        onVariants(selector().withBuildType("debug").withFlavor("environment" to "dev")) {
+            it.signingConfig.setConfig(android.signingConfigs.getByName("testApp"))
         }
     }
 }

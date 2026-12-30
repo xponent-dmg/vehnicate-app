@@ -1,3 +1,4 @@
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:vehnway/core/constants/app_config.dart';
 import 'package:vehnway/utils/app_logger.dart';
 
@@ -10,6 +11,26 @@ class SupabaseDriveService {
   SupabaseDriveService._internal();
 
   final _core = SupabaseCoreService();
+
+  /// All trips recorded by the signed-in user, newest first. Matches the
+  /// dashboard (orchestrator /analytics/global and /trips?user_id=...),
+  /// which keys sessions by the Firebase uid rather than the vehicle.
+  Future<List<Map<String, dynamic>>> fetchUserDrives() async {
+    final uid = FirebaseAuth.instance.currentUser?.uid;
+    if (uid == null) return [];
+    try {
+      final client = await _core.getAuthenticatedClient();
+      final response = await client
+          .from(AppConfig.tableSessions)
+          .select()
+          .eq('user_id', uid)
+          .order('start_time', ascending: false);
+      return List<Map<String, dynamic>>.from(response);
+    } catch (e, stack) {
+      AppLogger.error('Error fetching drives for user', e, stack);
+      return [];
+    }
+  }
 
   Future<List<Map<String, dynamic>>> fetchDrives(int vehicleId) async {
     try {

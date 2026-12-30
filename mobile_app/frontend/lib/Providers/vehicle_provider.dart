@@ -137,22 +137,26 @@ class VehicleProvider extends ChangeNotifier {
     }
   }
 
+  static const int _userTripsCacheKey = -1;
+
   Future<void> loadDrives() async {
     if (_selectedVehicle == null) return;
 
     _isLoading = true;
 
     // 1. Try Cache First
-    final cachedData = CacheService().getTrips(_selectedVehicle!.id);
+    final cachedData = CacheService().getTrips(_userTripsCacheKey);
     if (cachedData.isNotEmpty) {
-      final allCached = cachedData.map((data) => Drive.fromJson(data)).toList();
-      _drives = allCached.where((drive) => drive.duration.inSeconds > 120).toList();
+      final allCached = Drive.listFromJson(cachedData);
+      _drives =
+          allCached.where((drive) => drive.duration.inSeconds > 120).toList();
       if (_drives.isNotEmpty) {
         _latestDrive = _drives.first;
         final latest = _drives.first;
-        final lastTime = latest.endTime.isAfter(latest.startTime)
-            ? latest.endTime
-            : latest.startTime;
+        final lastTime =
+            latest.endTime.isAfter(latest.startTime)
+                ? latest.endTime
+                : latest.startTime;
         _lastSeenTime = lastTime.toUtc();
       } else {
         _latestDrive = null;
@@ -163,29 +167,32 @@ class VehicleProvider extends ChangeNotifier {
     notifyListeners();
 
     try {
-      final drivesData = await SupabaseDriveService().fetchDrives(
-        _selectedVehicle!.id,
-      );
-      final allDrives = drivesData.map((data) => Drive.fromJson(data)).toList();
-      _drives = allDrives.where((drive) => drive.duration.inSeconds > 120).toList();
+      // Trips are keyed by the user (as on the web dashboard), so drives
+      // recorded under older vehicle ids still show up.
+      final drivesData = await SupabaseDriveService().fetchUserDrives();
+      final allDrives = Drive.listFromJson(drivesData);
+      _drives =
+          allDrives.where((drive) => drive.duration.inSeconds > 120).toList();
 
       // 2. Save to Cache (only saving trips > 2 minutes)
-      final filteredDrivesData = drivesData.where((data) {
-        final startStr = data['start_time'] as String?;
-        final endStr = data['end_time'] as String?;
-        if (startStr == null || endStr == null) return false;
-        final start = DateTime.tryParse(startStr);
-        final end = DateTime.tryParse(endStr);
-        if (start == null || end == null) return false;
-        return end.difference(start).inSeconds > 120;
-      }).toList();
-      await CacheService().setTrips(_selectedVehicle!.id, filteredDrivesData);
+      final filteredDrivesData =
+          drivesData.where((data) {
+            final startStr = data['start_time'] as String?;
+            final endStr = data['end_time'] as String?;
+            if (startStr == null || endStr == null) return false;
+            final start = DateTime.tryParse(startStr);
+            final end = DateTime.tryParse(endStr);
+            if (start == null || end == null) return false;
+            return end.difference(start).inSeconds > 120;
+          }).toList();
+      await CacheService().setTrips(_userTripsCacheKey, filteredDrivesData);
 
       if (_drives.isNotEmpty) {
         _latestDrive = _drives.first;
-        final parsedTime = _latestDrive!.endTime.isAfter(_latestDrive!.startTime)
-            ? _latestDrive!.endTime
-            : _latestDrive!.startTime;
+        final parsedTime =
+            _latestDrive!.endTime.isAfter(_latestDrive!.startTime)
+                ? _latestDrive!.endTime
+                : _latestDrive!.startTime;
         _lastSeenTime = parsedTime.toUtc();
       } else {
         _latestDrive = null;

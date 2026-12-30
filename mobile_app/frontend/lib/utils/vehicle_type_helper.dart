@@ -31,7 +31,9 @@ class VehicleTypeHelper {
       case '8 wheeler':
         return '8 Wheeler';
       default:
-        return type.isEmpty ? type : '${type[0].toUpperCase()}${type.substring(1)}';
+        return type.isEmpty
+            ? type
+            : '${type[0].toUpperCase()}${type.substring(1)}';
     }
   }
 

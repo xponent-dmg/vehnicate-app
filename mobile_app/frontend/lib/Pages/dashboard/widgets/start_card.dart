@@ -1,273 +1,297 @@
-import 'dart:async';
-
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
-import 'package:flutter_foreground_task/flutter_foreground_task.dart';
-import 'package:permission_handler/permission_handler.dart';
+import 'package:vehnway/Widgets/star_loader.dart';
 import 'package:provider/provider.dart';
 import 'package:vehnway/Providers/imu_collection_controller.dart';
 import 'package:vehnway/Providers/vehicle_provider.dart';
-import 'package:vehnway/Widgets/custom_snackbar.dart';
-import 'package:vehnway/Widgets/glass_lite_container.dart';
+import 'package:vehnway/Widgets/brand/brand.dart';
+import 'package:vehnway/Widgets/car_avatar.dart';
 import 'package:vehnway/core/constants/app_gradients.dart';
+import 'package:vehnway/models/vehicle_model.dart';
 
+/// Home hero: selected vehicle's name, status and a swipeable car carousel.
 class StartCard extends StatefulWidget {
-  const StartCard({super.key});
+  const StartCard({
+    super.key,
+    required this.onSwap,
+    required this.onAddVehicle,
+  });
+
+  final VoidCallback onSwap;
+  final VoidCallback onAddVehicle;
 
   @override
   State<StartCard> createState() => _StartCardState();
 }
 
 class _StartCardState extends State<StartCard> {
-  bool _isCollecting = false;
-  Timer? _serviceStateTimer;
-
-  @override
-  void initState() {
-    super.initState();
-    _refreshServiceState();
-    _serviceStateTimer = Timer.periodic(
-      const Duration(seconds: 1),
-      (_) => _refreshServiceState(),
-    );
-  }
-
-  Future<void> _refreshServiceState() async {
-    final isRunning = await FlutterForegroundTask.isRunningService;
-    if (mounted && isRunning != _isCollecting) {
-      setState(() => _isCollecting = isRunning);
-    }
-  }
+  PageController? _pager;
 
   @override
   void dispose() {
-    _serviceStateTimer?.cancel();
+    _pager?.dispose();
     super.dispose();
   }
 
-  Future<bool?> _chooseCameraMode(BuildContext context) {
-    return showDialog<bool>(
-      context: context,
-      barrierDismissible: false,
-      builder: (dialogContext) {
-        return AlertDialog(
-          backgroundColor: AppColors.darkBackground,
-          surfaceTintColor: Colors.transparent,
-          title: const Text(
-            'Start drive',
-            style: TextStyle(color: Colors.white),
-          ),
-          content: const Text(
-            'Would you like to use the camera for this drive?',
-            style: TextStyle(color: Colors.white70),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(dialogContext).pop(false),
-              child: const Text(
-                'Without camera',
-                style: TextStyle(color: AppColors.lightPurple),
-              ),
-            ),
-            FilledButton(
-              style: FilledButton.styleFrom(
-                backgroundColor: AppColors.primary,
-                foregroundColor: Colors.white,
-              ),
-              onPressed: () => Navigator.of(dialogContext).pop(true),
-              child: const Text('With camera'),
-            ),
-          ],
-        );
-      },
-    );
-  }
-
-  Future<bool> _requestDrivePermissions(
-    BuildContext context, {
-    required bool useCamera,
-  }) async {
-    final locationStatus = await Permission.location.request();
-    if (!locationStatus.isGranted && !locationStatus.isLimited) {
-      if (context.mounted) {
-        CustomSnackBar.showError(
-          context,
-          'Location permission is required to start a drive.',
-        );
-      }
-      return false;
-    }
-
-    if (useCamera) {
-      final cameraStatus = await Permission.camera.request();
-      if (!cameraStatus.isGranted && !cameraStatus.isLimited) {
-        if (context.mounted) {
-          CustomSnackBar.showError(
-            context,
-            'Camera permission is required for this drive.',
+  PageController _controllerFor(List<Vehicle> vehicles, Vehicle? selected) {
+    final idx =
+        selected == null
+            ? 0
+            : vehicles.indexWhere((v) => v.id == selected.id).clamp(0, 999);
+    if (_pager == null) {
+      _pager = PageController(initialPage: idx);
+    } else if (_pager!.hasClients && _pager!.page?.round() != idx) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (_pager!.hasClients) {
+          _pager!.animateToPage(
+            idx,
+            duration: const Duration(milliseconds: 300),
+            curve: Curves.easeOut,
           );
         }
-        return false;
-      }
+      });
     }
-
-    return true;
-  }
-
-  Future<void> _showLandscapeTransition(BuildContext context) async {
-    await SystemChrome.setPreferredOrientations([
-      DeviceOrientation.landscapeLeft,
-      DeviceOrientation.landscapeRight,
-    ]);
-
-    if (!context.mounted) return;
-
-    Future<void>.delayed(const Duration(milliseconds: 1200), () {
-      if (context.mounted && Navigator.of(context).canPop()) {
-        Navigator.of(context).pop();
-      }
-    });
-
-    await showDialog<void>(
-      context: context,
-      barrierDismissible: false,
-      builder: (_) {
-        return TweenAnimationBuilder<double>(
-          tween: Tween(begin: 0, end: 1),
-          duration: const Duration(milliseconds: 900),
-          builder: (context, value, child) {
-            return AlertDialog(
-              backgroundColor: AppColors.darkBackground,
-              surfaceTintColor: Colors.transparent,
-              content: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Transform.rotate(
-                    angle: value * 1.5708,
-                    child: const Icon(
-                      Icons.screen_rotation_rounded,
-                      size: 54,
-                      color: AppColors.lightPurple,
-                    ),
-                  ),
-                  const SizedBox(height: 16),
-                  const Text(
-                    'Switching to horizontal view',
-                    style: TextStyle(color: Colors.white),
-                  ),
-                ],
-              ),
-            );
-          },
-        );
-      },
-    );
-  }
-
-  Future<void> _startDrive(BuildContext context) async {
-    final vehicleProvider = Provider.of<VehicleProvider>(
-      context,
-      listen: false,
-    );
-    if (vehicleProvider.vehicleId == null) {
-      CustomSnackBar.showWarning(
-        context,
-        "Please select or add a vehicle before starting your drive.",
-      );
-      return;
-    }
-
-    final useCamera = await _chooseCameraMode(context);
-    if (useCamera == null || !context.mounted) {
-      return;
-    }
-
-    if (!await _requestDrivePermissions(context, useCamera: useCamera) ||
-        !context.mounted) {
-      return;
-    }
-
-    if (useCamera) {
-      await _showLandscapeTransition(context);
-      if (!context.mounted) {
-        return;
-      }
-    }
-
-    Navigator.pushNamed(
-      context,
-      "/loading",
-      arguments: {
-        "duration": const Duration(seconds: 3),
-        "onComplete": () {
-          Navigator.pushReplacementNamed(context, "/imu", arguments: useCamera);
-        },
-      },
-    );
+    return _pager!;
   }
 
   @override
   Widget build(BuildContext context) {
-    final imuCollection = context.watch<ImuCollectionController>();
+    final collecting = context.watch<ImuCollectionController>().isCollecting;
+    final vp = context.watch<VehicleProvider>();
+    final vehicles = vp.vehicles;
+    final vehicle = vp.selectedVehicle;
 
-    return GlassLiteContainer(
-      hasBorder: false,
-      backgroundColor: AppColors.background,
-      padding: const EdgeInsets.all(20),
-      child: Row(
-        children: [
-          if (imuCollection.isCollecting)
-            OutlinedButton.icon(
-              onPressed:
-                  () => Navigator.pushNamed(context, '/imu', arguments: false),
-              label: const Text('Collecting data...'),
-              style: OutlinedButton.styleFrom(
-                foregroundColor: Colors.white,
-                side: const BorderSide(color: Colors.white70),
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 18,
-                  vertical: 12,
+    if (vp.isLoading && vehicle == null) {
+      return const SizedBox(height: 300, child: Center(child: StarLoader()));
+    }
+
+    if (vehicle == null) {
+      return GlassCard(
+        radius: 24,
+        padding: const EdgeInsets.all(22),
+        onTap: widget.onAddVehicle,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('No vehicle yet', style: BrandText.display(size: 26)),
+            const SizedBox(height: 6),
+            Text(
+              'Add your vehicle to start tracking drives.',
+              style: TextStyle(color: AppColors.textMuted, fontSize: 14),
+            ),
+            const SizedBox(height: 18),
+            BrandButton(
+              label: 'Add vehicle',
+              icon: Icons.add_rounded,
+              onPressed: widget.onAddVehicle,
+            ),
+          ],
+        ),
+      );
+    }
+
+    final pager = _controllerFor(vehicles, vehicle);
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        // ── Name + status ──────────────────────────────────────────────
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 4),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    GestureDetector(
+                      onTap: () => showRenameVehicle(context, vehicle),
+                      behavior: HitTestBehavior.opaque,
+                      child: Row(
+                        children: [
+                          Flexible(
+                            child: VehicleName(
+                              vehicle,
+                              style: BrandText.display(size: 30),
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          Icon(
+                            Icons.edit_outlined,
+                            size: 18,
+                            color: AppColors.textMuted,
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      vehicle.formattedRegistration,
+                      style: TextStyle(
+                        color: AppColors.textMuted,
+                        fontSize: 13,
+                        letterSpacing: 0.6,
+                      ),
+                    ),
+                  ],
                 ),
-                shape: const StadiumBorder(),
               ),
-            )
-          else
-            GestureDetector(
-              onTap: () => _startDrive(context),
-              child: Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 24,
-                  vertical: 12,
-                ),
-                decoration: BoxDecoration(
-                  color: Theme.of(context).primaryColor,
-                  borderRadius: BorderRadius.circular(25),
-                ),
-                child: const Text(
-                  'Start Drive',
-                  style: TextStyle(
-                    color: Colors.white,
-                    fontWeight: FontWeight.bold,
-                    fontSize: 16,
+              _StatusDot(
+                label: collecting ? 'Recording' : 'Ready',
+                color:
+                    collecting ? AppColors.brandTealSoft : AppColors.liveGreen,
+              ),
+            ],
+          ),
+        ),
+        // ── Car carousel ───────────────────────────────────────────────
+        SizedBox(
+          height: 210,
+          child: Stack(
+            children: [
+              // soft brand glow under the car
+              Positioned(
+                left: 40,
+                right: 40,
+                bottom: 18,
+                height: 60,
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: RadialGradient(
+                      colors: [
+                        AppColors.brandTeal.withValues(alpha: 0.35),
+                        AppColors.brandDeep.withValues(alpha: 0.12),
+                        Colors.transparent,
+                      ],
+                    ),
                   ),
                 ),
               ),
-            ),
-          const Spacer(),
-          GestureDetector(
-            onTap: () => Navigator.pushNamed(context, "/map-webview"),
-            onLongPress: () => Navigator.pushNamed(context, "/map"),
-            child: Container(
-              padding: const EdgeInsets.all(8),
-              decoration: const BoxDecoration(
-                color: AppColors.surface,
-                shape: BoxShape.circle,
+              PageView.builder(
+                controller: pager,
+                itemCount: vehicles.length,
+                onPageChanged:
+                    (i) => context.read<VehicleProvider>().selectVehicle(
+                      vehicles[i],
+                    ),
+                itemBuilder: (context, i) {
+                  final v = vehicles[i];
+                  return GestureDetector(
+                    onTap:
+                        () => Navigator.pushNamed(
+                          context,
+                          '/vehicle-details',
+                          arguments: v,
+                        ),
+                    onLongPress: () => showCarAvatarPicker(context, v),
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 14, 16, 8),
+                      child: Hero(
+                        tag: 'vehicle_image_${v.id}',
+                        child: CarAvatar(vehicle: v),
+                      ),
+                    ),
+                  );
+                },
               ),
-              child: const Icon(Icons.map, color: Colors.white70, size: 24),
+              Positioned(
+                right: 4,
+                top: 10,
+                child: _MiniIconButton(
+                  icon: Icons.palette_outlined,
+                  tooltip: 'Change car look',
+                  onTap: () => showCarAvatarPicker(context, vehicle),
+                ),
+              ),
+            ],
+          ),
+        ),
+        // ── Page dots ─────────────────────────────────────────────────
+        if (vehicles.length > 1)
+          Center(
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                for (final v in vehicles)
+                  AnimatedContainer(
+                    duration: const Duration(milliseconds: 250),
+                    margin: const EdgeInsets.symmetric(horizontal: 3),
+                    width: v.id == vehicle.id ? 18 : 6,
+                    height: 6,
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(6),
+                      gradient: v.id == vehicle.id ? AppGradients.cta : null,
+                      color:
+                          v.id == vehicle.id
+                              ? null
+                              : AppColors.ink.withValues(alpha: 0.18),
+                    ),
+                  ),
+              ],
             ),
           ),
-          const SizedBox(width: 8),
+      ],
+    );
+  }
+}
+
+class _StatusDot extends StatelessWidget {
+  const _StatusDot({required this.label, required this.color});
+  final String label;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(top: 10),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            width: 7,
+            height: 7,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: color,
+              boxShadow: [BoxShadow(color: color, blurRadius: 8)],
+            ),
+          ),
+          const SizedBox(width: 6),
+          Text(
+            label,
+            style: TextStyle(color: AppColors.textBody, fontSize: 12.5),
+          ),
         ],
+      ),
+    );
+  }
+}
+
+class _MiniIconButton extends StatelessWidget {
+  const _MiniIconButton({
+    required this.icon,
+    required this.onTap,
+    required this.tooltip,
+  });
+  final IconData icon;
+  final VoidCallback onTap;
+  final String tooltip;
+
+  @override
+  Widget build(BuildContext context) {
+    return Tooltip(
+      message: tooltip,
+      child: Material(
+        color: AppColors.cardFill,
+        shape: CircleBorder(side: BorderSide(color: AppColors.cardBorder)),
+        child: InkWell(
+          customBorder: const CircleBorder(),
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.all(9),
+            child: Icon(icon, size: 18, color: AppColors.textBody),
+          ),
+        ),
       ),
     );
   }

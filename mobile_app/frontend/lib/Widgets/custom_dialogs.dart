@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:vehnway/Widgets/star_loader.dart';
 import 'glass_lite_container.dart';
 import 'package:vehnway/core/constants/app_gradients.dart';
 
@@ -72,10 +73,9 @@ class CustomConfirmationDialog extends StatelessWidget {
               title,
               style:
                   titleStyle ??
-                  const TextStyle(
-                    color: Colors.white,
+                  TextStyle(
+                    color: AppColors.text,
                     fontSize: 20,
-                    fontFamily: 'Manrope',
                     fontWeight: FontWeight.w700,
                   ),
             ),
@@ -84,10 +84,9 @@ class CustomConfirmationDialog extends StatelessWidget {
               content,
               style:
                   contentStyle ??
-                  const TextStyle(
-                    color: Colors.white70,
+                  TextStyle(
+                    color: AppColors.ink.withValues(alpha: 0.7),
                     fontSize: 14,
-                    fontFamily: 'Manrope',
                     fontWeight: FontWeight.w500,
                   ),
             ),
@@ -105,7 +104,6 @@ class CustomConfirmationDialog extends StatelessWidget {
                         cancelTextStyle ??
                         const TextStyle(
                           color: Colors.blue,
-                          fontFamily: 'Manrope',
                           fontWeight: FontWeight.w500,
                         ),
                   ),
@@ -119,7 +117,6 @@ class CustomConfirmationDialog extends StatelessWidget {
                     style: TextStyle(
                       color: confirmTextColor ?? const Color(0xA5FF0000),
                       fontSize: 15,
-                      fontFamily: 'Manrope',
                       fontWeight: FontWeight.w600,
                     ),
                   ),
@@ -176,11 +173,11 @@ class CustomLoadingDialog extends StatelessWidget {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            CircularProgressIndicator(color: Theme.of(context).primaryColor),
+            StarLoader(),
             const SizedBox(width: 20),
             Text(
               message,
-              style: messageStyle ?? const TextStyle(color: Colors.white),
+              style: messageStyle ?? TextStyle(color: AppColors.text),
             ),
           ],
         ),

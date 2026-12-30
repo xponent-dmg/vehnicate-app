@@ -4,82 +4,68 @@ import 'package:vehnway/core/constants/app_gradients.dart';
 class ProfileConstants {
   // Colors
   static const Color primaryBackground = AppColors.deepBlack;
-  static const Color cardBackground = AppColors.darkBackground;
-  static const Color accentPurple = AppColors.mutedPurple;
-  static const Color lightPurple = AppColors.vividPurple;
-  static const Color darkPurple = AppColors.deepPurpleAccent;
+  static Color get cardBackground => AppColors.darkBackground;
+  static const Color accentTeal = AppColors.mutedTeal;
+  static const Color lightTeal = AppColors.vividTeal;
+  static const Color darkTeal = AppColors.deepTealAccent;
   static const Color logoutRed = AppColors.logout;
   static const Color deleteRed = AppColors.delete;
-  static const Color dividerColor = AppColors.divider;
+  static Color get dividerColor => AppColors.divider;
 
-  static const LinearGradient gradient = LinearGradient(
-    begin: Alignment.topCenter,
-    end: Alignment.bottomCenter,
-    stops: [0, 0.8, 1],
-    colors: [Colors.black, Color(0xFF191B33), Color(0xFF292D54)],
-  );
+  static LinearGradient gradient = AppGradients.mainBackground;
 
   // Text Styles
-  static const TextStyle nameStyle = TextStyle(
-    color: Colors.white,
+  static TextStyle get nameStyle => TextStyle(
+    color: AppColors.text,
     fontSize: 20,
-    fontFamily: 'Manrope',
     fontWeight: FontWeight.w700,
   );
 
-  static const TextStyle usernameStyle = TextStyle(
-    color: Colors.white,
+  static TextStyle get usernameStyle => TextStyle(
+    color: AppColors.text,
     fontSize: 13,
-    fontFamily: 'Manrope',
     fontWeight: FontWeight.w500,
   );
 
-  static const TextStyle sectionTitleStyle = TextStyle(
-    color: Colors.white,
+  static TextStyle get sectionTitleStyle => TextStyle(
+    color: AppColors.text,
     fontSize: 18,
-    fontFamily: 'Manrope',
     fontWeight: FontWeight.w700,
   );
 
-  static const TextStyle labelStyle = TextStyle(
-    color: Colors.white70,
+  static TextStyle get labelStyle => TextStyle(
+    color: AppColors.ink.withValues(alpha: 0.7),
     fontSize: 14,
-    fontFamily: 'Manrope',
     fontWeight: FontWeight.w500,
   );
 
-  static const TextStyle valueStyle = TextStyle(
-    color: Colors.white,
+  static TextStyle get valueStyle => TextStyle(
+    color: AppColors.text,
     fontSize: 14,
-    fontFamily: 'Manrope',
     fontWeight: FontWeight.w500,
   );
 
   static const TextStyle logoutStyle = TextStyle(
     color: logoutRed,
     fontSize: 10,
-    fontFamily: 'Manrope',
     fontWeight: FontWeight.w600,
   );
 
   static const TextStyle deleteStyle = TextStyle(
     color: deleteRed,
     fontSize: 15,
-    fontFamily: 'Manrope',
     fontWeight: FontWeight.w600,
   );
 
-  static const TextStyle metricValueStyle = TextStyle(
-    color: Colors.white,
+  static TextStyle get metricValueStyle => TextStyle(
+    color: AppColors.text,
     fontSize: 15,
-    fontFamily: 'Manrope',
     fontWeight: FontWeight.w700,
   );
 
-  static const TextStyle metricLabelStyle = TextStyle(
-    color: Colors.white,
+  static TextStyle get metricLabelStyle => TextStyle(
+    color: AppColors.text,
     fontSize: 10,
-    fontFamily: 'Manrope',
     fontWeight: FontWeight.w700,
   );
 

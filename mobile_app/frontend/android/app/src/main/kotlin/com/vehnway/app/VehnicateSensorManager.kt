@@ -8,7 +8,10 @@ import android.hardware.SensorEvent
 import android.hardware.SensorEventListener
 import android.hardware.SensorManager as AndroidSensorManager
 import android.location.Location
+import android.location.LocationListener
+import android.location.LocationManager
 import android.os.Looper
+import android.os.SystemClock
 import androidx.core.app.ActivityCompat
 import com.google.android.gms.location.*
 import java.util.concurrent.Executors
@@ -35,26 +38,81 @@ class VehnicateSensorManager(
     
     private val locationCallback = object : LocationCallback() {
         override fun onLocationResult(locationResult: LocationResult) {
-            locationResult.locations.forEach { location ->
-                latestLocation = location
-            }
+            locationResult.locations.forEach { offer(it) }
         }
     }
 
     @Volatile
     private var latestLocation: Location? = null
+
+    // Google's fused location can quietly slow to one fix every few seconds
+    // (battery saving, some phones always). The GPS chip itself keeps giving
+    // one a second under open sky, so the app listens to both and keeps
+    // whichever fix is newest.
+    private val locationManager: LocationManager? =
+        context.getSystemService(Context.LOCATION_SERVICE) as? LocationManager
+    private val gpsListener = LocationListener { offer(it) }
+
+    private fun offer(location: Location) {
+        val current = latestLocation
+        if (current != null && location.elapsedRealtimeNanos <= current.elapsedRealtimeNanos) return
+        // A rough cell-tower / Wi-Fi fix (no speed, 100 m+ off) must not push
+        // out a GPS-chip fix that is only a moment old.
+        if (current != null && current.hasSpeed() && !location.hasSpeed() &&
+            location.elapsedRealtimeNanos - current.elapsedRealtimeNanos < CHIP_FIX_FRESH_NS) return
+        latestLocation = location
+    }
     private var gpsEmissionTask: ScheduledFuture<*>? = null
+
+    // The fix sent last, so the same fix is never sent twice.
+    @Volatile
+    private var lastSentFixNanos = -1L
+
+    // The fix sent last, to work out speed for fixes that come without one.
+    @Volatile
+    private var lastSent: Location? = null
+
+    // When the last fix was sent (elapsed realtime, ms).
+    @Volatile
+    private var lastSentAtMs = 0L
 
     private fun emitLatestLocation() {
         val location = latestLocation ?: return
+        // No new fix since the last second: sending it again would put the car
+        // in the same spot at two times and confuse the road matching.
+        if (location.elapsedRealtimeNanos == lastSentFixNanos) return
+        // A rough fix (near tall buildings, under a flyover) can be 50 m off.
+        // Skip it only while good ones keep coming: in a dense area every fix
+        // can be rough for minutes, and skipping them all would leave a hole
+        // in the trip. The server drops the ones that jump off the road.
+        val now = SystemClock.elapsedRealtime()
+        if (location.hasAccuracy() && location.accuracy > MAX_FIX_ERROR_M &&
+            now - lastSentAtMs < MAX_SKIP_MS) return
+        // A fix without speed (not from the GPS chip) would read as 0 km/h
+        // while moving. Work speed and direction out from the last fix sent.
+        var speed = location.speed
+        var bearing = location.bearing
+        val prev = lastSent
+        if (!location.hasSpeed() && prev != null) {
+            val dt = (location.elapsedRealtimeNanos - prev.elapsedRealtimeNanos) / 1e9
+            if (dt >= 0.5) {
+                val d = prev.distanceTo(location)
+                // Faster than ~200 km/h is a rough fix jumping, not driving.
+                speed = (d / dt).toFloat().takeIf { it < 55f } ?: 0f
+                if (d > 5f && speed > 0f) bearing = (prev.bearingTo(location) + 360f) % 360f
+            }
+        }
+        lastSentFixNanos = location.elapsedRealtimeNanos
+        lastSentAtMs = now
+        lastSent = location
         val locationMap = mapOf(
             "type" to "gps",
             // This is the time the fixed-rate collector emitted the record.
             "timestamp" to System.currentTimeMillis(),
             "latitude" to location.latitude,
             "longitude" to location.longitude,
-            "speed" to location.speed,
-            "bearing" to location.bearing
+            "speed" to speed,
+            "bearing" to bearing
         )
         onDataCallback(locationMap)
     }
@@ -94,6 +152,9 @@ class VehnicateSensorManager(
         Executors.newSingleThreadScheduledExecutor()
     private val IMU_INTERVAL_MS = 20L // Fixed output rate: 50 Hz
     private val GPS_INTERVAL_MS = 1000L // Fixed output rate: 1 Hz
+    private val MAX_FIX_ERROR_M = 30f // fixes less sure than this are skipped...
+    private val MAX_SKIP_MS = 3000L // ...but never for more than 3 s in a row
+    private val CHIP_FIX_FRESH_NS = 3_000_000_000L
 
     /**
      * Starts listening to all sensors and location updates.
@@ -157,6 +218,19 @@ class VehnicateSensorManager(
             locationCallback,
             Looper.getMainLooper()
         )
+        try {
+            if (locationManager?.isProviderEnabled(LocationManager.GPS_PROVIDER) == true) {
+                locationManager.requestLocationUpdates(
+                    LocationManager.GPS_PROVIDER,
+                    GPS_INTERVAL_MS,
+                    0f,
+                    gpsListener,
+                    Looper.getMainLooper()
+                )
+            }
+        } catch (e: Exception) {
+            // Fused location alone still works.
+        }
     }
 
     /**
@@ -167,9 +241,13 @@ class VehnicateSensorManager(
         
         sensorManager.unregisterListener(this)
         fusedLocationClient.removeLocationUpdates(locationCallback)
+        try { locationManager?.removeUpdates(gpsListener) } catch (e: Exception) {}
         gpsEmissionTask?.cancel(false)
         gpsEmissionTask = null
         latestLocation = null
+        lastSentFixNanos = -1L
+        lastSentAtMs = 0L
+        lastSent = null
         isRunning = false
     }
 

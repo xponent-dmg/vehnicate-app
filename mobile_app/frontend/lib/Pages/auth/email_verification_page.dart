@@ -128,11 +128,9 @@ class _EmailVerificationPageState extends State<EmailVerificationPage> {
       });
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text("Error sending verification email: $e"),
-            backgroundColor: Colors.red,
-          ),
+        CustomSnackBar.showError(
+          context,
+          "Error sending verification email: $e",
         );
       }
     }
@@ -157,11 +155,9 @@ class _EmailVerificationPageState extends State<EmailVerificationPage> {
       if (verified) {
         _navigateToNextScreen();
       } else {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text("Email not verified yet. Please check your inbox."),
-            backgroundColor: Colors.orange,
-          ),
+        CustomSnackBar.showWarning(
+          context,
+          "Email not verified yet. Please check your inbox.",
         );
       }
     }
@@ -177,18 +173,18 @@ class _EmailVerificationPageState extends State<EmailVerificationPage> {
         body: Container(
           width: double.infinity,
           height: double.infinity,
-          decoration: const BoxDecoration(
+          decoration: BoxDecoration(
             gradient: LinearGradient(
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
               colors: [
                 AppColors.deepBlueBackground,
-                Color(0xFF16213e),
-                Color(0xFF0f3460),
+                Color(0xFF03080B),
+                Color(0xFF06202A),
               ],
             ),
           ),
-          child: const SafeArea(
+          child: SafeArea(
             child: Center(
               child: Column(
                 mainAxisSize: MainAxisSize.min,
@@ -204,13 +200,16 @@ class _EmailVerificationPageState extends State<EmailVerificationPage> {
                     style: TextStyle(
                       fontSize: 22,
                       fontWeight: FontWeight.bold,
-                      color: Colors.white,
+                      color: AppColors.text,
                     ),
                   ),
                   SizedBox(height: 8),
                   Text(
                     'Taking you to the app…',
-                    style: TextStyle(fontSize: 14, color: Colors.white54),
+                    style: TextStyle(
+                      fontSize: 14,
+                      color: AppColors.ink.withValues(alpha: 0.54),
+                    ),
                   ),
                 ],
               ),
@@ -225,14 +224,14 @@ class _EmailVerificationPageState extends State<EmailVerificationPage> {
       body: Container(
         width: double.infinity,
         height: double.infinity,
-        decoration: const BoxDecoration(
+        decoration: BoxDecoration(
           gradient: LinearGradient(
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
             colors: [
               AppColors.deepBlueBackground,
-              Color(0xFF16213e),
-              Color(0xFF0f3460),
+              Color(0xFF03080B),
+              Color(0xFF06202A),
             ],
           ),
         ),
@@ -248,28 +247,28 @@ class _EmailVerificationPageState extends State<EmailVerificationPage> {
                   height: 88,
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
-                    color: Colors.white.withOpacity(0.07),
+                    color: AppColors.ink.withOpacity(0.07),
                     border: Border.all(
                       color: Theme.of(context).primaryColor.withOpacity(0.5),
                       width: 1.5,
                     ),
                   ),
-                  child: const Icon(
+                  child: Icon(
                     Icons.mark_email_unread_outlined,
                     size: 50,
-                    color: Colors.white70,
+                    color: AppColors.ink.withValues(alpha: 0.7),
                   ),
                 ),
 
                 const SizedBox(height: 32),
 
                 // Headline
-                const Text(
+                Text(
                   'Check your inbox',
                   style: TextStyle(
                     fontSize: 24,
                     fontWeight: FontWeight.bold,
-                    color: Colors.white,
+                    color: AppColors.text,
                     letterSpacing: 0.3,
                   ),
                 ),
@@ -283,14 +282,14 @@ class _EmailVerificationPageState extends State<EmailVerificationPage> {
                     vertical: 8,
                   ),
                   decoration: BoxDecoration(
-                    color: Colors.white.withOpacity(0.08),
+                    color: AppColors.ink.withOpacity(0.08),
                     borderRadius: BorderRadius.circular(20),
                   ),
                   child: Text(
                     email,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 14,
-                      color: Colors.white70,
+                      color: AppColors.ink.withValues(alpha: 0.7),
                       fontWeight: FontWeight.w500,
                     ),
                   ),
@@ -299,12 +298,12 @@ class _EmailVerificationPageState extends State<EmailVerificationPage> {
                 const SizedBox(height: 16),
 
                 // Single calm instruction line
-                const Text(
+                Text(
                   'Click the link in the email to verify your account.',
                   textAlign: TextAlign.center,
                   style: TextStyle(
                     fontSize: 14,
-                    color: Colors.white54,
+                    color: AppColors.ink.withValues(alpha: 0.54),
                     height: 1.5,
                   ),
                 ),
@@ -312,12 +311,12 @@ class _EmailVerificationPageState extends State<EmailVerificationPage> {
                 const SizedBox(height: 6),
 
                 // Subtle tip — italic, smaller
-                const Text(
+                Text(
                   'If you sent multiple emails, use the latest one.',
                   textAlign: TextAlign.center,
                   style: TextStyle(
                     fontSize: 12,
-                    color: Colors.white38,
+                    color: AppColors.ink.withValues(alpha: 0.38),
                     fontStyle: FontStyle.italic,
                   ),
                 ),
@@ -331,8 +330,8 @@ class _EmailVerificationPageState extends State<EmailVerificationPage> {
                   child: ElevatedButton(
                     onPressed: _handleManualCheck,
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xFF6C63FF), // 1mary color
-                      foregroundColor: Colors.white,
+                      backgroundColor: const Color(0xFF0A7791), // 1mary color
+                      foregroundColor: AppColors.text,
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(25),
                       ),
@@ -378,7 +377,7 @@ class _EmailVerificationPageState extends State<EmailVerificationPage> {
                           fontSize: 16,
                           color:
                               canResendEmail
-                                  ? const Color(0xFF6C63FF)
+                                  ? const Color(0xFF0A7791)
                                   : Colors.grey,
                         ),
                       ),

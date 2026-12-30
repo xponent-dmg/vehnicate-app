@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:vehnway/Widgets/custom_snackbar.dart';
+import 'package:vehnway/Widgets/star_loader.dart';
+import 'package:vehnway/Widgets/car_avatar.dart';
 import 'package:vehnway/Widgets/glass_lite_container.dart';
 import 'package:vehnway/Widgets/star_refresh_indicator.dart';
 import 'package:provider/provider.dart';
@@ -36,14 +39,13 @@ class GaragePageState extends State<GaragePage> {
     String selectedFuelType = 'Petrol';
     bool isSubmitting = false;
     final formKey = GlobalKey<FormState>();
-    final messenger = ScaffoldMessenger.of(context);
-    final successColor = Theme.of(context).primaryColor;
+    final pageContext = context;
 
     // Reuse these controllers if they are not disposed
     final vehicleModelController = TextEditingController();
     final registrationController = TextEditingController();
     final mileageController = TextEditingController();
-    
+
     showGeneralDialog(
       context: context,
       barrierDismissible: false,
@@ -56,7 +58,9 @@ class GaragePageState extends State<GaragePage> {
             return Center(
               child: Dialog(
                 backgroundColor: Colors.transparent,
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(20),
+                ),
                 child: GlassLiteContainer(
                   backgroundColor: AppColors.darkBackground,
                   borderRadius: BorderRadius.circular(20),
@@ -74,18 +78,45 @@ class GaragePageState extends State<GaragePage> {
                           Row(
                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: [
-                              const Text('Add Vehicle', style: TextStyle(color: Colors.white, fontSize: 24, fontWeight: FontWeight.bold)),
+                              Text(
+                                'Add Vehicle',
+                                style: TextStyle(
+                                  color: AppColors.text,
+                                  fontSize: 24,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
                               if (!isSubmitting)
-                                IconButton(icon: const Icon(Icons.close, color: Colors.white70), onPressed: () {
-                                  Navigator.pop(context);
-                                }),
+                                IconButton(
+                                  icon: Icon(
+                                    Icons.close,
+                                    color: AppColors.ink.withValues(alpha: 0.7),
+                                  ),
+                                  onPressed: () {
+                                    Navigator.pop(context);
+                                  },
+                                ),
                             ],
                           ),
                           const SizedBox(height: 16),
-                          _buildCustomTextField(context, 'Model', 'e.g. Honda City', Icons.directions_car, vehicleModelController, isRequired: true),
+                          _buildCustomTextField(
+                            context,
+                            'Model',
+                            'e.g. Honda City',
+                            Icons.directions_car,
+                            vehicleModelController,
+                            isRequired: true,
+                          ),
                           const SizedBox(height: 16),
                           // Type Dropdown
-                          const Text('Vehicle Type *', style: TextStyle(color: Colors.white70, fontSize: 14, fontWeight: FontWeight.w500)),
+                          Text(
+                            'Vehicle Type *',
+                            style: TextStyle(
+                              color: AppColors.ink.withValues(alpha: 0.7),
+                              fontSize: 14,
+                              fontWeight: FontWeight.w500,
+                            ),
+                          ),
                           const SizedBox(height: 8),
                           ButtonTheme(
                             alignedDropdown: true,
@@ -94,9 +125,15 @@ class GaragePageState extends State<GaragePage> {
                               isExpanded: true,
                               dropdownColor: AppColors.surface,
                               borderRadius: BorderRadius.circular(16),
-                              icon: const Icon(Icons.keyboard_arrow_down_rounded, color: Colors.white70),
+                              icon: Icon(
+                                Icons.keyboard_arrow_down_rounded,
+                                color: AppColors.ink.withValues(alpha: 0.7),
+                              ),
                               elevation: 4,
-                              style: const TextStyle(color: Colors.white, fontSize: 14),
+                              style: TextStyle(
+                                color: AppColors.text,
+                                fontSize: 14,
+                              ),
                               decoration: InputDecoration(
                                 filled: true,
                                 fillColor: AppColors.surface,
@@ -115,52 +152,85 @@ class GaragePageState extends State<GaragePage> {
                                     width: 2,
                                   ),
                                 ),
-                                contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-                              ),
-                              items: VehicleTypeHelper.types.map((type) => DropdownMenuItem(
-                                value: type,
-                                child: Row(
-                                  children: [
-                                    Icon(
-                                      VehicleTypeHelper.getIcon(type),
-                                      size: 18,
-                                      color: Colors.white70,
-                                    ),
-                                    const SizedBox(width: 12),
-                                    Text(
-                                      VehicleTypeHelper.formatName(type),
-                                      style: const TextStyle(color: Colors.white, fontSize: 14),
-                                    ),
-                                  ],
+                                contentPadding: const EdgeInsets.symmetric(
+                                  horizontal: 16,
+                                  vertical: 14,
                                 ),
-                              )).toList(),
+                              ),
+                              items:
+                                  VehicleTypeHelper.types
+                                      .map(
+                                        (type) => DropdownMenuItem(
+                                          value: type,
+                                          child: Row(
+                                            children: [
+                                              Icon(
+                                                VehicleTypeHelper.getIcon(type),
+                                                size: 18,
+                                                color: AppColors.ink.withValues(
+                                                  alpha: 0.7,
+                                                ),
+                                              ),
+                                              const SizedBox(width: 12),
+                                              Text(
+                                                VehicleTypeHelper.formatName(
+                                                  type,
+                                                ),
+                                                style: TextStyle(
+                                                  color: AppColors.text,
+                                                  fontSize: 14,
+                                                ),
+                                              ),
+                                            ],
+                                          ),
+                                        ),
+                                      )
+                                      .toList(),
                               selectedItemBuilder: (context) {
-                                return VehicleTypeHelper.types.map((type) => Row(
-                                  children: [
-                                    Icon(
-                                      VehicleTypeHelper.getIcon(type),
-                                      color: Theme.of(context).primaryColor,
-                                      size: 20,
-                                    ),
-                                    const SizedBox(width: 12),
-                                    Expanded(
-                                      child: Text(
-                                        VehicleTypeHelper.formatName(type),
-                                        style: const TextStyle(color: Colors.white, fontSize: 14),
-                                        overflow: TextOverflow.ellipsis,
+                                return VehicleTypeHelper.types
+                                    .map(
+                                      (type) => Row(
+                                        children: [
+                                          Icon(
+                                            VehicleTypeHelper.getIcon(type),
+                                            color:
+                                                Theme.of(context).primaryColor,
+                                            size: 20,
+                                          ),
+                                          const SizedBox(width: 12),
+                                          Expanded(
+                                            child: Text(
+                                              VehicleTypeHelper.formatName(
+                                                type,
+                                              ),
+                                              style: TextStyle(
+                                                color: AppColors.text,
+                                                fontSize: 14,
+                                              ),
+                                              overflow: TextOverflow.ellipsis,
+                                            ),
+                                          ),
+                                        ],
                                       ),
-                                    ),
-                                  ],
-                                )).toList();
+                                    )
+                                    .toList();
                               },
                               onChanged: (val) {
-                                if (val != null) setState(() => selectedType = val);
+                                if (val != null)
+                                  setState(() => selectedType = val);
                               },
                             ),
                           ),
                           const SizedBox(height: 16),
                           // Fuel Type Dropdown
-                          const Text('Fuel Type *', style: TextStyle(color: Colors.white70, fontSize: 14, fontWeight: FontWeight.w500)),
+                          Text(
+                            'Fuel Type *',
+                            style: TextStyle(
+                              color: AppColors.ink.withValues(alpha: 0.7),
+                              fontSize: 14,
+                              fontWeight: FontWeight.w500,
+                            ),
+                          ),
                           const SizedBox(height: 8),
                           ButtonTheme(
                             alignedDropdown: true,
@@ -169,9 +239,15 @@ class GaragePageState extends State<GaragePage> {
                               isExpanded: true,
                               dropdownColor: AppColors.surface,
                               borderRadius: BorderRadius.circular(16),
-                              icon: const Icon(Icons.keyboard_arrow_down_rounded, color: Colors.white70),
+                              icon: Icon(
+                                Icons.keyboard_arrow_down_rounded,
+                                color: AppColors.ink.withValues(alpha: 0.7),
+                              ),
                               elevation: 4,
-                              style: const TextStyle(color: Colors.white, fontSize: 14),
+                              style: TextStyle(
+                                color: AppColors.text,
+                                fontSize: 14,
+                              ),
                               decoration: InputDecoration(
                                 filled: true,
                                 fillColor: AppColors.surface,
@@ -190,58 +266,131 @@ class GaragePageState extends State<GaragePage> {
                                     width: 2,
                                   ),
                                 ),
-                                contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                                contentPadding: const EdgeInsets.symmetric(
+                                  horizontal: 16,
+                                  vertical: 14,
+                                ),
                               ),
-                              items: ['Petrol', 'Diesel', 'CNG', 'Electric'].map((type) => DropdownMenuItem(
-                                value: type,
-                                child: Text(type, style: const TextStyle(color: Colors.white, fontSize: 14)),
-                              )).toList(),
+                              items:
+                                  ['Petrol', 'Diesel', 'CNG', 'Electric']
+                                      .map(
+                                        (type) => DropdownMenuItem(
+                                          value: type,
+                                          child: Text(
+                                            type,
+                                            style: TextStyle(
+                                              color: AppColors.text,
+                                              fontSize: 14,
+                                            ),
+                                          ),
+                                        ),
+                                      )
+                                      .toList(),
                               onChanged: (val) {
-                                if (val != null) setState(() => selectedFuelType = val);
+                                if (val != null)
+                                  setState(() => selectedFuelType = val);
                               },
                             ),
                           ),
                           const SizedBox(height: 16),
                           // Registration
-                          _buildCustomTextField(context, 'Registration Number', 'KA01AB1234', Icons.confirmation_number, registrationController, validator: registrationNumberValidator),
+                          _buildCustomTextField(
+                            context,
+                            'Registration Number',
+                            'KA01AB1234',
+                            Icons.confirmation_number,
+                            registrationController,
+                            validator: registrationNumberValidator,
+                          ),
                           const SizedBox(height: 16),
                           // Average Mileage
-                          _buildCustomTextField(context, 'Average Mileage', '15', Icons.speed, mileageController, 
-                           suffixText: selectedFuelType == 'Electric' ? 'km/kWh' : 'km/L', isNumber: true),
+                          _buildCustomTextField(
+                            context,
+                            'Average Mileage',
+                            '15',
+                            Icons.speed,
+                            mileageController,
+                            suffixText:
+                                selectedFuelType == 'Electric'
+                                    ? 'km/kWh'
+                                    : 'km/L',
+                            isNumber: true,
+                          ),
                           const SizedBox(height: 24),
                           SizedBox(
                             width: double.infinity,
                             child: ElevatedButton(
-                              onPressed: isSubmitting ? null : () async {
-                                if (!formKey.currentState!.validate()) return;
-                                setState(() => isSubmitting = true);
-                                var submitted = false;
-                                try {
-                                  await SupabaseVehicleService().createVehicle(
-                                    model: vehicleModelController.text.trim(),
-                                    registration: registrationController.text.trim().toUpperCase(),
-                                    vehicleType: selectedType,
-                                    fuelType: selectedFuelType.toLowerCase(),
-                                    averageMileage: double.tryParse(mileageController.text.trim()),
-                                  );
-                                  if (context.mounted) {
-                                    await Provider.of<VehicleProvider>(context, listen: false).refresh();
-                                    submitted = true;
-                                    Navigator.pop(context);
-                                    messenger.showSnackBar(SnackBar(content: const Text('Vehicle added successfully!'), backgroundColor: successColor));
-                                  }
-                                } catch (e) {
-                                  if (context.mounted) messenger.showSnackBar(SnackBar(content: Text('Failed: $e'), backgroundColor: Colors.red));
-                                } finally {
-                                  if (!submitted && context.mounted) setState(() => isSubmitting = false);
-                                }
-                              },
+                              onPressed:
+                                  isSubmitting
+                                      ? null
+                                      : () async {
+                                        if (!formKey.currentState!.validate())
+                                          return;
+                                        setState(() => isSubmitting = true);
+                                        var submitted = false;
+                                        try {
+                                          await SupabaseVehicleService()
+                                              .createVehicle(
+                                                model:
+                                                    vehicleModelController.text
+                                                        .trim(),
+                                                registration:
+                                                    registrationController.text
+                                                        .trim()
+                                                        .toUpperCase(),
+                                                vehicleType: selectedType,
+                                                fuelType:
+                                                    selectedFuelType
+                                                        .toLowerCase(),
+                                                averageMileage: double.tryParse(
+                                                  mileageController.text.trim(),
+                                                ),
+                                              );
+                                          if (context.mounted) {
+                                            await Provider.of<VehicleProvider>(
+                                              context,
+                                              listen: false,
+                                            ).refresh();
+                                            submitted = true;
+                                            Navigator.pop(context);
+                                            CustomSnackBar.showSuccess(
+                                              pageContext,
+                                              'Vehicle added',
+                                            );
+                                          }
+                                        } catch (e) {
+                                          if (context.mounted)
+                                            CustomSnackBar.showError(
+                                              pageContext,
+                                              'Could not add the vehicle: $e',
+                                            );
+                                        } finally {
+                                          if (!submitted && context.mounted)
+                                            setState(
+                                              () => isSubmitting = false,
+                                            );
+                                        }
+                                      },
                               style: ElevatedButton.styleFrom(
                                 backgroundColor: Theme.of(context).primaryColor,
-                                padding: const EdgeInsets.symmetric(vertical: 16),
-                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                                padding: const EdgeInsets.symmetric(
+                                  vertical: 16,
+                                ),
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(12),
+                                ),
                               ),
-                              child: isSubmitting ? const SizedBox(width:20, height:20, child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2)) : const Text('Add Vehicle', style: TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold)),
+                              child:
+                                  isSubmitting
+                                      ? StarLoader.small(color: AppColors.text)
+                                      : Text(
+                                        'Add Vehicle',
+                                        style: TextStyle(
+                                          color: AppColors.text,
+                                          fontSize: 16,
+                                          fontWeight: FontWeight.bold,
+                                        ),
+                                      ),
                             ),
                           ),
                         ],
@@ -257,30 +406,74 @@ class GaragePageState extends State<GaragePage> {
     );
   }
 
-  Widget _buildCustomTextField(BuildContext context, String label, String hint, IconData icon, TextEditingController controller, {String? suffixText, bool isNumber = false, bool isRequired = true, String? Function(String?)? validator}) {
+  Widget _buildCustomTextField(
+    BuildContext context,
+    String label,
+    String hint,
+    IconData icon,
+    TextEditingController controller, {
+    String? suffixText,
+    bool isNumber = false,
+    bool isRequired = true,
+    String? Function(String?)? validator,
+  }) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(isRequired ? '$label *' : label, style: const TextStyle(color: Colors.white70, fontSize: 14, fontWeight: FontWeight.w500)),
+        Text(
+          isRequired ? '$label *' : label,
+          style: TextStyle(
+            color: AppColors.ink.withValues(alpha: 0.7),
+            fontSize: 14,
+            fontWeight: FontWeight.w500,
+          ),
+        ),
         const SizedBox(height: 8),
         TextFormField(
           controller: controller,
-          style: const TextStyle(color: Colors.white),
-          keyboardType: isNumber ? const TextInputType.numberWithOptions(decimal: true) : TextInputType.text,
+          style: TextStyle(color: AppColors.text),
+          keyboardType:
+              isNumber
+                  ? const TextInputType.numberWithOptions(decimal: true)
+                  : TextInputType.text,
           decoration: InputDecoration(
             hintText: hint,
-            hintStyle: const TextStyle(color: Colors.white24),
-            prefixIcon: Icon(icon, color: Theme.of(context).primaryColor, size: 20),
+            hintStyle: TextStyle(color: AppColors.ink.withValues(alpha: 0.24)),
+            prefixIcon: Icon(
+              icon,
+              color: Theme.of(context).primaryColor,
+              size: 20,
+            ),
             suffixText: suffixText,
-            suffixStyle: const TextStyle(color: Colors.white70),
+            suffixStyle: TextStyle(color: AppColors.ink.withValues(alpha: 0.7)),
             filled: true,
             fillColor: AppColors.surface,
-            border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
-            focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: Theme.of(context).primaryColor, width: 2)),
-            errorBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: Colors.red, width: 1)),
-            contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+            border: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(12),
+              borderSide: BorderSide.none,
+            ),
+            focusedBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(12),
+              borderSide: BorderSide(
+                color: Theme.of(context).primaryColor,
+                width: 2,
+              ),
+            ),
+            errorBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(12),
+              borderSide: const BorderSide(color: Colors.red, width: 1),
+            ),
+            contentPadding: const EdgeInsets.symmetric(
+              horizontal: 16,
+              vertical: 14,
+            ),
           ),
-          validator: validator ?? (value) => isRequired && (value == null || value.trim().isEmpty) ? 'Required' : null,
+          validator:
+              validator ??
+              (value) =>
+                  isRequired && (value == null || value.trim().isEmpty)
+                      ? 'Required'
+                      : null,
         ),
       ],
     );
@@ -293,6 +486,7 @@ class GaragePageState extends State<GaragePage> {
         return Scaffold(
           backgroundColor: Colors.transparent,
           body: SafeArea(
+            bottom: false,
             child: StarRefreshIndicator(
               onRefresh: () async {
                 await vehicleProvider.refresh();
@@ -311,12 +505,9 @@ class GaragePageState extends State<GaragePage> {
     if (vehicles.isEmpty) {
       return LayoutBuilder(
         builder: (context, constraints) {
-          final bottomNavigationOffset = MediaQuery.of(context).padding.bottom + 104.0;
-          final visibleHeight =
-              (constraints.maxHeight - bottomNavigationOffset).clamp(
-                0.0,
-                constraints.maxHeight,
-              );
+          final bottomNavigationOffset = MediaQuery.paddingOf(context).bottom;
+          final visibleHeight = (constraints.maxHeight - bottomNavigationOffset)
+              .clamp(0.0, constraints.maxHeight);
 
           return ListView(
             physics: const AlwaysScrollableScrollPhysics(),
@@ -324,20 +515,20 @@ class GaragePageState extends State<GaragePage> {
             children: [
               SizedBox(
                 height: visibleHeight,
-                child: const Center(
+                child: Center(
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       Icon(
                         Icons.directions_car_filled_rounded,
-                        color: Colors.white54,
+                        color: AppColors.ink.withValues(alpha: 0.54),
                         size: 42,
                       ),
                       SizedBox(height: 14),
                       Text(
                         'Add your first car',
                         style: TextStyle(
-                          color: Colors.white,
+                          color: AppColors.text,
                           fontSize: 20,
                           fontWeight: FontWeight.bold,
                         ),
@@ -346,7 +537,10 @@ class GaragePageState extends State<GaragePage> {
                       SizedBox(height: 8),
                       Text(
                         'Your garage will appear here once you add a vehicle.',
-                        style: TextStyle(color: Colors.white70, fontSize: 14),
+                        style: TextStyle(
+                          color: AppColors.ink.withValues(alpha: 0.7),
+                          fontSize: 14,
+                        ),
                         textAlign: TextAlign.center,
                       ),
                     ],
@@ -361,7 +555,12 @@ class GaragePageState extends State<GaragePage> {
 
     return ListView.builder(
       physics: const AlwaysScrollableScrollPhysics(),
-      padding: const EdgeInsets.symmetric(horizontal: 24.0, vertical: 10),
+      padding: EdgeInsets.fromLTRB(
+        24,
+        10,
+        24,
+        MediaQuery.paddingOf(context).bottom + 4,
+      ),
       itemCount: vehicles.length,
       itemBuilder: (context, index) {
         return _buildVehicleCard(vehicles[index]);
@@ -370,9 +569,6 @@ class GaragePageState extends State<GaragePage> {
   }
 
   Widget _buildVehicleCard(Vehicle vehicle) {
-    // Placeholder data
-    final String image = 'assets/images/vehicle_def.png';
-
     return GlassLiteContainer(
       margin: const EdgeInsets.only(bottom: 20),
       height: 150,
@@ -391,15 +587,10 @@ class GaragePageState extends State<GaragePage> {
                 // Car Image Area
                 Hero(
                   tag: 'vehicle_image_${vehicle.id}',
-                  child: Container(
+                  child: SizedBox(
                     width: 110,
                     height: 100,
-                    decoration: BoxDecoration(
-                      image: DecorationImage(
-                        image: AssetImage(image),
-                        fit: BoxFit.contain,
-                      ),
-                    ),
+                    child: CarAvatar(vehicle: vehicle),
                   ),
                 ),
                 const SizedBox(width: 16),
@@ -412,10 +603,10 @@ class GaragePageState extends State<GaragePage> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       mainAxisAlignment: MainAxisAlignment.start,
                       children: [
-                        Text(
-                          vehicle.model,
-                          style: const TextStyle(
-                            color: Colors.white,
+                        VehicleName(
+                          vehicle,
+                          style: TextStyle(
+                            color: AppColors.text,
                             fontSize: 20,
                             fontWeight: FontWeight.bold,
                           ),
@@ -426,7 +617,7 @@ class GaragePageState extends State<GaragePage> {
                         Text(
                           vehicle.formattedRegistration,
                           style: TextStyle(
-                            color: Colors.grey[400],
+                            color: AppColors.textMuted,
                             fontSize: 12,
                           ),
                         ),
@@ -443,7 +634,7 @@ class GaragePageState extends State<GaragePage> {
                               child: VehicleLocationText(
                                 vehicleId: vehicle.id,
                                 style: TextStyle(
-                                  color: Colors.grey[400],
+                                  color: AppColors.textMuted,
                                   fontSize: 12,
                                 ),
                               ),
@@ -465,7 +656,7 @@ class GaragePageState extends State<GaragePage> {
 
             child: Icon(
               Icons.arrow_right_rounded,
-              color: Colors.grey[500],
+              color: AppColors.textMuted,
               size: 30,
             ),
           ),
