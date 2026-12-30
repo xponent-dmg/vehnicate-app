@@ -432,7 +432,7 @@ class _LoginPageState extends State<LoginPage> {
                       width: double.infinity,
                       child: BrandButton(
                         label: 'Continue with Google',
-                        icon: FontAwesomeIcons.google,
+                        icon: FontAwesomeIcons.google.data,
                         secondary: true,
                         onPressed: _isLoading ? null : _googleSignIn,
                       ),
