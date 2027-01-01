@@ -10,12 +10,15 @@ import 'package:vehnway/Providers/vehicle_provider.dart';
 import 'package:vehnway/Widgets/custom_snackbar.dart';
 import 'package:vehnway/core/constants/app_config.dart';
 import 'package:vehnway/services/foreground_collection_service.dart';
+import 'package:vehnway/services/proximity_alert_service.dart';
 import 'package:vehnway/services/sensor_service.dart';
 import 'package:vehnway/utils/app_logger.dart';
 
 /// Session state that outlives the IMU collector route for camera-off drives.
 class ImuCollectionController extends ChangeNotifier {
   final SensorService _sensorService = SensorService();
+  final ProximityAlertService _proximityAlertService =
+      ProximityAlertService();
   final SupabaseClient _supabase = Supabase.instance.client;
 
   bool _isCollecting = false;
@@ -33,6 +36,29 @@ class ImuCollectionController extends ChangeNotifier {
   bool get isStopping => _isStopping;
   int get processedCount => _processedCount;
   int get uploadedCount => _uploadedCount;
+
+  /// Waits for the first valid GPS event from the existing sensor stream.
+  Future<Map> _waitForFirstGpsFix() async {
+    final event = await _sensorService.sensorStream.firstWhere((event) {
+      if (event is! Map || event['type'] != 'gps') {
+        return false;
+      }
+
+      final latitude = event['latitude'];
+      final longitude = event['longitude'];
+
+      return latitude is num &&
+          longitude is num &&
+          latitude.isFinite &&
+          longitude.isFinite &&
+          latitude >= -90 &&
+          latitude <= 90 &&
+          longitude >= -180 &&
+          longitude <= 180;
+    }).timeout(const Duration(seconds: 15));
+
+    return event as Map;
+  }
 
   Future<bool> start(BuildContext context) async {
     if (_isCollecting || _isStopping) return _isCollecting;
@@ -57,6 +83,8 @@ class ImuCollectionController extends ChangeNotifier {
     }
 
     var foregroundStarted = false;
+    var sensorStarted = false;
+
     try {
       final user = FirebaseAuth.instance.currentUser;
       if (user == null) throw Exception('User not logged in');
@@ -96,18 +124,72 @@ class ImuCollectionController extends ChangeNotifier {
           notifyListeners();
         },
       );
+      sensorStarted = true;
+
+      // Use the first GPS fix from the same stream used by sensor collection.
+      final gpsEvent = await _waitForFirstGpsFix();
+
+      await _proximityAlertService.start(
+        latitude: (gpsEvent['latitude'] as num).toDouble(),
+        longitude: (gpsEvent['longitude'] as num).toDouble(),
+      );
 
       _isCollecting = true;
       notifyListeners();
       return true;
     } catch (error, stackTrace) {
-      AppLogger.error('Failed to start IMU-only collection', error, stackTrace);
-      if (foregroundStarted) await ForegroundCollectionService.stop();
+      AppLogger.error(
+        'Failed to start IMU-only collection',
+        error,
+        stackTrace,
+      );
+
+      // Clean up any services that successfully started before the failure.
+      try {
+        await _proximityAlertService.stop();
+      } catch (cleanupError, cleanupStackTrace) {
+        AppLogger.error(
+          'Failed to stop proximity monitoring after startup failure',
+          cleanupError,
+          cleanupStackTrace,
+        );
+      }
+
+      if (sensorStarted) {
+        try {
+          await _sensorService.stop(context);
+        } catch (cleanupError, cleanupStackTrace) {
+          AppLogger.error(
+            'Failed to stop sensors after startup failure',
+            cleanupError,
+            cleanupStackTrace,
+          );
+        }
+      }
+
+      if (foregroundStarted) {
+        try {
+          await ForegroundCollectionService.stop();
+        } catch (cleanupError, cleanupStackTrace) {
+          AppLogger.error(
+            'Failed to stop foreground service after startup failure',
+            cleanupError,
+            cleanupStackTrace,
+          );
+        }
+      }
+
+      _isCollecting = false;
       _driveStartTime = null;
       _sessionId = '';
+
       if (context.mounted) {
-        CustomSnackBar.showError(context, 'Failed to start collection: $error');
+        CustomSnackBar.showError(
+          context,
+          'Failed to start collection: $error',
+        );
       }
+
       notifyListeners();
       return false;
     }
@@ -115,11 +197,15 @@ class ImuCollectionController extends ChangeNotifier {
 
   Future<void> stop([BuildContext? context]) async {
     if (!_isCollecting || _isStopping) return;
+
     _isStopping = true;
     notifyListeners();
 
     try {
+      // Stop proximity monitoring before stopping the GPS event stream.
+      await _proximityAlertService.stop();
       await _sensorService.stop(context);
+
       if (_driveStartTime != null && _sessionId.isNotEmpty) {
         await _supabase
             .from(AppConfig.tableSessions)
@@ -130,16 +216,26 @@ class ImuCollectionController extends ChangeNotifier {
             .eq('session_id', _sessionId);
       }
     } catch (error, stackTrace) {
-      AppLogger.error('Failed to stop IMU-only collection', error, stackTrace);
+      AppLogger.error(
+        'Failed to stop IMU-only collection',
+        error,
+        stackTrace,
+      );
+
       if (context?.mounted ?? false) {
-        CustomSnackBar.showError(context!, 'Failed to stop collection: $error');
+        CustomSnackBar.showError(
+          context!,
+          'Failed to stop collection: $error',
+        );
       }
     } finally {
       await ForegroundCollectionService.stop();
+
       _isCollecting = false;
       _isStopping = false;
       _driveStartTime = null;
       _sessionId = '';
+
       notifyListeners();
     }
   }
@@ -156,6 +252,7 @@ class ImuCollectionController extends ChangeNotifier {
   @override
   void dispose() {
     FlutterForegroundTask.removeTaskDataCallback(_onForegroundTaskData);
+    unawaited(_proximityAlertService.dispose());
     _sensorService.dispose();
     super.dispose();
   }
