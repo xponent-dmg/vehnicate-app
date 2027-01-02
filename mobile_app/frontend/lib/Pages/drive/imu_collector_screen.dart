@@ -1,7 +1,10 @@
 // ignore_for_file: deprecated_member_use
 
 import 'dart:async';
+import 'dart:math' as math;
 import 'package:flutter/material.dart';
+import 'package:flutter_map/flutter_map.dart';
+import 'package:latlong2/latlong.dart';
 import 'package:vehnway/Widgets/brand/brand.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
@@ -11,8 +14,13 @@ import 'package:vehnway/Providers/imu_collection_controller.dart';
 import 'package:vehnway/Providers/vehicle_provider.dart';
 import 'package:vehnway/Widgets/car_avatar.dart';
 import 'package:vehnway/Widgets/custom_snackbar.dart';
+import 'package:vehnway/Widgets/drive_vehicle_marker.dart';
+import 'package:vehnway/config/config.dart';
 import 'package:vehnway/services/camera_service_rgb.dart';
 import 'package:vehnway/services/device_id_service.dart';
+import 'package:vehnway/services/hazard_speech_service.dart';
+import 'package:vehnway/services/proximity_alert_service.dart';
+import 'package:vehnway/services/sensor_service.dart';
 import 'package:location/location.dart' as loc;
 import 'package:vehnway/core/constants/app_gradients.dart';
 import 'package:vehnway/utils/app_logger.dart';
@@ -35,7 +43,27 @@ class _ImuCollectorState extends State<ImuCollector>
     with WidgetsBindingObserver, SingleTickerProviderStateMixin {
   final CameraServiceRGB _cameraService = CameraServiceRGB();
   final DeviceIdService _deviceIdService = DeviceIdService();
+  final SensorService _sensorService = SensorService();
+  final ProximityAlertService _proximityAlertService = ProximityAlertService();
+  final HazardSpeechService _hazardSpeechService = HazardSpeechService();
   late final ImuCollectionController _trip;
+
+  StreamSubscription<HazardAlert>? _hazardAlertSubscription;
+  StreamSubscription<dynamic>? _gpsMapSubscription;
+  Timer? _hazardBannerTimer;
+  HazardAlert? _activeHazardAlert;
+  int _proximitySessionToken = 0;
+
+  // Google Maps-style driving UI state (used when !widget.useCamera)
+  final MapController _mapController = MapController();
+  LatLng _driverLocation = const LatLng(
+    Config.defaultLatitude,
+    Config.defaultLongitude,
+  );
+  double _driverBearing = 0.0;
+  double _driverSpeedMps = 0.0;
+  bool _followDriver = true;
+  bool _mapReady = false;
 
   bool _isStarting = false;
   bool _wasCollecting = false;
@@ -68,6 +96,9 @@ class _ImuCollectorState extends State<ImuCollector>
     _trip.addListener(_onTripChanged);
     _syncMotion();
     _initAll();
+    if (_trip.isCollecting) {
+      unawaited(_startProximityMonitoring());
+    }
 
     // Listen to camera service stats updates
     _cameraService.onStatsUpdated = () {
@@ -78,13 +109,18 @@ class _ImuCollectorState extends State<ImuCollector>
   /// The trip can also end from the notification or by itself.
   void _onTripChanged() {
     if (!mounted) return;
-    if (_wasCollecting && !_trip.isCollecting && widget.useCamera) {
-      unawaited(
-        _cameraService.stopStreaming().catchError((Object e, StackTrace st) {
-          AppLogger.error('Failed to stop camera', e, st);
-        }),
-      );
-      unawaited(WakelockPlus.disable());
+    if (!_wasCollecting && _trip.isCollecting) {
+      unawaited(_startProximityMonitoring());
+    } else if (_wasCollecting && !_trip.isCollecting) {
+      unawaited(_stopProximityMonitoring());
+      if (widget.useCamera) {
+        unawaited(
+          _cameraService.stopStreaming().catchError((Object e, StackTrace st) {
+            AppLogger.error('Failed to stop camera', e, st);
+          }),
+        );
+        unawaited(WakelockPlus.disable());
+      }
     }
     _wasCollecting = _trip.isCollecting;
     _syncMotion();
@@ -162,10 +198,132 @@ class _ImuCollectorState extends State<ImuCollector>
           permission == LocationPermission.deniedForever) {
         throw Exception('Location permissions are permanently denied');
       }
+
+      if (!widget.useCamera) {
+        final pos =
+            await Geolocator.getLastKnownPosition() ??
+            await Geolocator.getCurrentPosition(
+              desiredAccuracy: LocationAccuracy.high,
+            );
+        if (mounted) {
+          setState(() {
+            _driverLocation = LatLng(pos.latitude, pos.longitude);
+            _driverBearing = pos.heading;
+            _driverSpeedMps = pos.speed < 0 ? 0.0 : pos.speed;
+          });
+          if (_mapReady && _followDriver) {
+            _mapController.move(_driverLocation, 17.0);
+          }
+        }
+      }
     } catch (e) {
       if (mounted)
         CustomSnackBar.showError(context, 'Location initialization failed: $e');
     }
+  }
+
+  Future<Map> _waitForFirstGpsFix() async {
+    final event = await _sensorService.sensorStream
+        .firstWhere((event) {
+          if (event is! Map || event['type'] != 'gps') return false;
+
+          final latitude = event['latitude'];
+          final longitude = event['longitude'];
+
+          return latitude is num &&
+              longitude is num &&
+              latitude.isFinite &&
+              longitude.isFinite &&
+              latitude >= -90 &&
+              latitude <= 90 &&
+              longitude >= -180 &&
+              longitude <= 180;
+        })
+        .timeout(const Duration(seconds: 15));
+
+    return event as Map;
+  }
+
+  void _listenForGpsUpdates() {
+    _gpsMapSubscription?.cancel();
+    _gpsMapSubscription = _sensorService.sensorStream.listen((event) {
+      if (!mounted || event is! Map || event['type'] != 'gps') return;
+      final lat = event['latitude'];
+      final lon = event['longitude'];
+      if (lat is! num || lon is! num || !lat.isFinite || !lon.isFinite) return;
+
+      final speed = (event['speed'] as num?)?.toDouble() ?? 0.0;
+      final bearing = (event['bearing'] as num?)?.toDouble() ?? _driverBearing;
+      final nextLocation = LatLng(lat.toDouble(), lon.toDouble());
+
+      setState(() {
+        _driverLocation = nextLocation;
+        _driverSpeedMps = speed < 0 ? 0.0 : speed;
+        if (speed > 1.0 && bearing.isFinite) {
+          _driverBearing = bearing;
+        }
+      });
+
+      if (_mapReady && _followDriver && !widget.useCamera) {
+        _mapController.move(nextLocation, 17.0);
+      }
+    });
+  }
+
+  void _listenForHazardAlerts() {
+    _hazardAlertSubscription?.cancel();
+    _hazardAlertSubscription = _proximityAlertService.alerts.listen(
+      (alert) {
+        if (!mounted) return;
+        _hazardBannerTimer?.cancel();
+        setState(() => _activeHazardAlert = alert);
+        _hazardBannerTimer = Timer(const Duration(seconds: 8), () {
+          if (mounted) {
+            setState(() => _activeHazardAlert = null);
+          }
+        });
+        unawaited(_hazardSpeechService.announceHazard(alert));
+      },
+      onError: (Object error, StackTrace stackTrace) {
+        AppLogger.error('Proximity alert stream failed', error, stackTrace);
+      },
+    );
+  }
+
+  Future<void> _startProximityMonitoring() async {
+    final token = ++_proximitySessionToken;
+    try {
+      _listenForGpsUpdates();
+      _listenForHazardAlerts();
+      unawaited(_hazardSpeechService.initialize());
+      final gpsEvent = await _waitForFirstGpsFix();
+      if (!mounted || token != _proximitySessionToken) return;
+
+      await _proximityAlertService.start(
+        latitude: (gpsEvent['latitude'] as num).toDouble(),
+        longitude: (gpsEvent['longitude'] as num).toDouble(),
+      );
+      if (mounted) setState(() {});
+    } catch (e, stackTrace) {
+      AppLogger.warning(
+        'Proximity monitoring unavailable for this drive',
+        e,
+        stackTrace,
+      );
+    }
+  }
+
+  Future<void> _stopProximityMonitoring() async {
+    _proximitySessionToken++;
+    _hazardBannerTimer?.cancel();
+    _hazardBannerTimer = null;
+    await _gpsMapSubscription?.cancel();
+    _gpsMapSubscription = null;
+    await _hazardAlertSubscription?.cancel();
+    _hazardAlertSubscription = null;
+    await _proximityAlertService.stop();
+    await _hazardSpeechService.stop();
+    if (mounted) setState(() => _activeHazardAlert = null);
   }
 
   Future<void> startCollection() async {
@@ -239,6 +397,12 @@ class _ImuCollectorState extends State<ImuCollector>
     ImuCollector._open--;
     WidgetsBinding.instance.removeObserver(this);
     _trip.removeListener(_onTripChanged);
+    _hazardBannerTimer?.cancel();
+    _gpsMapSubscription?.cancel();
+    _hazardAlertSubscription?.cancel();
+    unawaited(_proximityAlertService.dispose());
+    unawaited(_hazardSpeechService.dispose());
+    _mapController.dispose();
     _clock?.cancel();
     _pulse.dispose();
     if (widget.useCamera) WakelockPlus.disable();
@@ -254,6 +418,10 @@ class _ImuCollectorState extends State<ImuCollector>
 
   @override
   Widget build(BuildContext context) {
+    if (!widget.useCamera) {
+      return _buildGoogleMapsDriveScaffold();
+    }
+
     return PopScope(
       canPop: true,
       child: Scaffold(
@@ -261,15 +429,467 @@ class _ImuCollectorState extends State<ImuCollector>
         backgroundColor: AppColors.darkBackground,
         body: BrandBackground(
           child: SafeArea(
-            child: OrientationBuilder(
-              builder: (context, orientation) {
-                if (!widget.useCamera) return _buildImuOnlyLayout();
-                return orientation == Orientation.landscape
-                    ? _buildLandscapeLayout()
-                    : _buildPortraitLayout();
-              },
+            child: Stack(
+              children: [
+                OrientationBuilder(
+                  builder: (context, orientation) {
+                    return orientation == Orientation.landscape
+                        ? _buildLandscapeLayout()
+                        : _buildPortraitLayout();
+                  },
+                ),
+                if (_activeHazardAlert != null)
+                  Positioned(
+                    top: 8,
+                    left: 56,
+                    right: 16,
+                    child: Align(
+                      alignment: Alignment.topCenter,
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 460),
+                        child: _buildHazardAlertBanner(_activeHazardAlert!),
+                      ),
+                    ),
+                  ),
+              ],
             ),
           ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildGoogleMapsDriveScaffold() {
+    final hazards = _proximityAlertService.monitoredHazards;
+    final speedKmh =
+        _trip.speedKmh?.round() ?? (_driverSpeedMps * 3.6).round();
+
+    return PopScope(
+      canPop: true,
+      child: Scaffold(
+        resizeToAvoidBottomInset: false,
+        body: Stack(
+          children: [
+            FlutterMap(
+              mapController: _mapController,
+              options: MapOptions(
+                initialCenter: _driverLocation,
+                initialZoom: 17.0,
+                minZoom: 4.0,
+                maxZoom: 19.0,
+                onMapReady: () {
+                  _mapReady = true;
+                  if (_followDriver) {
+                    _mapController.move(_driverLocation, 17.0);
+                  }
+                },
+                onPositionChanged: (_, hasGesture) {
+                  if (hasGesture && _followDriver) {
+                    setState(() => _followDriver = false);
+                  }
+                },
+              ),
+              children: [
+                TileLayer(
+                  urlTemplate: Config.cartoPositronUrl,
+                  userAgentPackageName: 'com.vehnway.app',
+                ),
+                MarkerLayer(
+                  markers: [
+                    ...hazards.map((hazard) {
+                      final isActiveAlert =
+                          _activeHazardAlert?.hazard.id == hazard.id;
+                      final dotColor = _getEventColor(hazard.parameter);
+                      final size = isActiveAlert ? 18.0 : 12.0;
+                      return Marker(
+                        point: LatLng(hazard.latitude, hazard.longitude),
+                        width: size,
+                        height: size,
+                        child: Container(
+                          decoration: BoxDecoration(
+                            color: dotColor.withOpacity(0.9),
+                            shape: BoxShape.circle,
+                            border: Border.all(
+                              color: isActiveAlert ? Colors.white : dotColor,
+                              width: isActiveAlert ? 2.5 : 1.5,
+                            ),
+                            boxShadow:
+                                isActiveAlert
+                                    ? const [
+                                      BoxShadow(
+                                        color: Colors.black45,
+                                        blurRadius: 6,
+                                      ),
+                                    ]
+                                    : null,
+                          ),
+                        ),
+                      );
+                    }),
+                    Marker(
+                      point: _driverLocation,
+                      width: 64,
+                      height: 64,
+                      child: DriveVehicleMarker(
+                        vehicleType:
+                            context
+                                .watch<VehicleProvider>()
+                                .selectedVehicle
+                                ?.vehicleType,
+                        bearingDegrees: _driverBearing,
+                        isMoving: isCollecting && _driverSpeedMps > 0.5,
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+            SafeArea(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(12, 10, 12, 0),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    if (_activeHazardAlert != null)
+                      _buildHazardAlertBanner(_activeHazardAlert!)
+                    else
+                      Row(
+                        children: [
+                          Material(
+                            color: const Color(0xFF1E2230).withOpacity(0.92),
+                            shape: const CircleBorder(),
+                            elevation: 4,
+                            child: IconButton(
+                              icon: const Icon(
+                                Icons.arrow_back_ios_new_rounded,
+                                color: Colors.white,
+                                size: 20,
+                              ),
+                              onPressed: () => Navigator.maybePop(context),
+                            ),
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 14,
+                                vertical: 10,
+                              ),
+                              decoration: BoxDecoration(
+                                color: const Color(
+                                  0xFF1E2230,
+                                ).withOpacity(0.92),
+                                borderRadius: BorderRadius.circular(24),
+                                boxShadow: const [
+                                  BoxShadow(
+                                    color: Colors.black26,
+                                    blurRadius: 8,
+                                    offset: Offset(0, 2),
+                                  ),
+                                ],
+                              ),
+                              child: Row(
+                                children: [
+                                  Container(
+                                    width: 10,
+                                    height: 10,
+                                    decoration: BoxDecoration(
+                                      color:
+                                          isCollecting
+                                              ? const Color(0xFF34A853)
+                                              : Colors.amber,
+                                      shape: BoxShape.circle,
+                                    ),
+                                  ),
+                                  const SizedBox(width: 8),
+                                  Expanded(
+                                    child: Text(
+                                      isCollecting
+                                          ? 'Driving • ${hazards.length} hazards nearby'
+                                          : 'Ready to start drive',
+                                      overflow: TextOverflow.ellipsis,
+                                      style: const TextStyle(
+                                        color: Colors.white,
+                                        fontWeight: FontWeight.w600,
+                                        fontSize: 13,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                  ],
+                ),
+              ),
+            ),
+            if (!_followDriver)
+              Positioned(
+                right: 16,
+                bottom: 112,
+                child: FloatingActionButton.small(
+                  heroTag: 'recenter_drive_map',
+                  backgroundColor: const Color(0xFF1E2230),
+                  foregroundColor: Colors.white,
+                  onPressed: () {
+                    setState(() => _followDriver = true);
+                    _mapController.move(_driverLocation, 17.0);
+                  },
+                  child: const Icon(Icons.my_location_rounded),
+                ),
+              ),
+            Align(
+              alignment: Alignment.bottomCenter,
+              child: Container(
+                padding: EdgeInsets.fromLTRB(
+                  20,
+                  14,
+                  20,
+                  MediaQuery.of(context).padding.bottom + 14,
+                ),
+                decoration: BoxDecoration(
+                  color: const Color(0xFF181B26),
+                  borderRadius: const BorderRadius.vertical(
+                    top: Radius.circular(24),
+                  ),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black.withOpacity(0.45),
+                      blurRadius: 16,
+                      offset: const Offset(0, -4),
+                    ),
+                  ],
+                ),
+                child: Row(
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 8,
+                      ),
+                      decoration: BoxDecoration(
+                        color: Colors.white.withOpacity(0.08),
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            '$speedKmh',
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 22,
+                              fontWeight: FontWeight.bold,
+                              height: 1.0,
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          const Text(
+                            'km/h',
+                            style: TextStyle(
+                              color: Colors.white60,
+                              fontSize: 11,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 14),
+                    Expanded(
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            isCollecting ? 'Collecting drive' : 'Drive paused',
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontWeight: FontWeight.w700,
+                              fontSize: 15,
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            'IMU: ${_trip.processedCount} pts • Synced: ${_trip.uploadedCount}',
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              color: Colors.white60,
+                              fontSize: 12,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    if (!isCollecting)
+                      ElevatedButton.icon(
+                        onPressed:
+                            (_isStarting || isStopping) ? null : startCollection,
+                        icon: const Icon(Icons.play_arrow_rounded),
+                        label: const Text('Start'),
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: const Color(0xFF1A73E8),
+                          foregroundColor: Colors.white,
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 20,
+                            vertical: 14,
+                          ),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(28),
+                          ),
+                        ),
+                      )
+                    else
+                      ElevatedButton.icon(
+                        onPressed: isStopping ? null : stopCollection,
+                        icon: const Icon(Icons.close_rounded),
+                        label: const Text('End Ride'),
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: AppColors.danger,
+                          foregroundColor: Colors.white,
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 18,
+                            vertical: 14,
+                          ),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(28),
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Color _getEventColor(double parameter) {
+    final value = parameter.clamp(0.0, 1.0);
+    if (value < 0.3) {
+      final x = math.pow(value / 0.3, 2);
+      return Color.fromARGB(255, 0, (120 + 135 * x).round(), 0);
+    }
+    if (value < 0.5) {
+      final x = math.pow((value - 0.3) / 0.2, 2);
+      return Color.fromARGB(255, 255, (140 - 90 * x).round(), 0);
+    }
+    final x = math.pow((value - 0.5) / 0.5, 2);
+    return Color.fromARGB(255, 255, (50 * (1 - x)).round(), 0);
+  }
+
+  Widget _buildHazardAlertBanner(HazardAlert alert) {
+    final categoryLabel = alert.hazard.categoryLabel;
+    final severity = alert.hazard.severity;
+    final distanceText = '${alert.distanceMeters.round()} m';
+
+    return Material(
+      color: Colors.transparent,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+        decoration: BoxDecoration(
+          color: const Color(0xFFB71C1C).withOpacity(0.96),
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(color: Colors.amberAccent, width: 1.5),
+          boxShadow: const [
+            BoxShadow(
+              color: Colors.black54,
+              blurRadius: 14,
+              offset: Offset(0, 6),
+            ),
+          ],
+        ),
+        child: Row(
+          children: [
+            Container(
+              width: 52,
+              height: 52,
+              decoration: BoxDecoration(
+                color: Colors.black.withOpacity(0.22),
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: const Icon(
+                Icons.warning_amber_rounded,
+                color: Colors.amberAccent,
+                size: 34,
+              ),
+            ),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.center,
+                    children: [
+                      Text(
+                        distanceText,
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontWeight: FontWeight.w900,
+                          fontSize: 22,
+                          height: 1.0,
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 7,
+                          vertical: 3,
+                        ),
+                        decoration: BoxDecoration(
+                          color: severity.color,
+                          borderRadius: BorderRadius.circular(6),
+                        ),
+                        child: Text(
+                          severity.label.toUpperCase(),
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontWeight: FontWeight.bold,
+                            fontSize: 10,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    '$categoryLabel ahead',
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontWeight: FontWeight.w700,
+                      fontSize: 16,
+                    ),
+                  ),
+                  const Text(
+                    'ROAD HAZARD AHEAD',
+                    style: TextStyle(
+                      color: Colors.amberAccent,
+                      fontWeight: FontWeight.w700,
+                      fontSize: 11,
+                      letterSpacing: 0.6,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            IconButton(
+              tooltip: 'Dismiss alert',
+              constraints: const BoxConstraints(),
+              padding: const EdgeInsets.all(6),
+              onPressed: () {
+                _hazardBannerTimer?.cancel();
+                setState(() => _activeHazardAlert = null);
+              },
+              icon: const Icon(Icons.close, color: Colors.white, size: 22),
+            ),
+          ],
         ),
       ),
     );
@@ -304,6 +924,7 @@ class _ImuCollectorState extends State<ImuCollector>
     );
   }
 
+  // ignore: unused_element
   Widget _buildImuOnlyLayout() {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
