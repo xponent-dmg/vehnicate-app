@@ -15,6 +15,10 @@ class Config {
   static String get cartoVoyagerUrl =>
       'https://basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}.png?key=$cartoBasemapsApiKey';
 
+  // CARTO Basemaps Positron (Light) Tile URL
+  static String get cartoPositronUrl =>
+      'https://basemaps.cartocdn.com/light_all/{z}/{x}/{y}.png?key=$cartoBasemapsApiKey';
+
   // OpenRouteService API Base URL
   static const String openRouteServiceBaseUrl =
       'https://api.openrouteservice.org';
